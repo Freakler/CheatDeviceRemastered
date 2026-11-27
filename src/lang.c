@@ -351,7 +351,7 @@ void langTableSetup(LangID langID)
   if ( langID == LANG_ENGLISH ) return;
 
   ReadTranslationsFromINI(main_lang_table, "GENERAL", langID);
-  ReadTranslationsFromINI(main_lang_table, BOOLGTA_NAME(), langID);
+  ReadTranslationsFromINI(main_lang_table, BOOLGTA_NAME, langID);
 }
 
 #endif

@@ -205,7 +205,7 @@ static CFWType GetCFWType()
   if ( SEVer == 0x00000500 ) return CFW_OE; // 3.03 OE-A
   if ( SEVer > 0x00030000 && PlatformManager.Platform.type == PLTF_PSVITA ) return CFW_ADRENALINE; // v3 - v7
 
-  // @todo Detect SE, IE, HX, GEN and TDP for a complete and global implementation
+  // TODO: Detect SE, IE, HX, GEN and TDP for a complete and global implementation
   return CFW_UNKNOWN;
 }
 

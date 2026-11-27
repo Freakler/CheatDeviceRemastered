@@ -166,7 +166,13 @@ static void Initialise()
   GameManager.Initialised = true;
 }
 
+static bool IsJapanese()
+{
+  return GameManager.gameEboot == GTA_LCS_ULJM05255_1_01 || GameManager.gameEboot == GTA_VCS_ULJM05297_1_01;
+}
+
 struct GameMgr GameManager =
 {
   .Initialise = Initialise,
+  .IsJapanese = IsJapanese
 };

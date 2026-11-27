@@ -101,8 +101,8 @@ extern void (* DoHoverSuspensionRatios)(int handle);
 extern int (* IsPlayerOnAMission)(void);
 extern void (* SetBridgeState)(int state);
 
-extern int (* LoadStringFromGXT)(int gxt_adr,char *string,int param_3,int param_4,int param_5, int param_6,int param_7,int param_8);
-extern int LoadStringFromGXT_patched(int gxt_adr,char *string, int param_3, int param_4, int param_5, int param_6,int param_7,int param_8);
+extern int (* LoadStringFromGXT)(int gxt_adr,char *string);
+extern int LoadStringFromGXT_patched(int gxt_adr,char *string);
 
 extern int (* GetTEST)(); // for testing
 
@@ -156,160 +156,165 @@ extern void (*CHud_DrawArmourBar_VCS)(void *param_1);
 extern void CHud_DrawArmourBar_VCS_Patched(void *param_1);
 
 /// Cheat functions
-extern void *debug_monitor(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *debug_vars(int calltype, int keypress, bool defaultstatus, int defaultval UNUSED);
+extern void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *debug_vars(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
-extern void *fps_toggle(int calltype, int keypress, bool defaultstatus);
-extern void *mem_toggle(int calltype, int keypress, bool defaultstatus);
-extern void *coords_toggle(int calltype, int keypress, bool defaultstatus);
-extern void *speedometer_toggle(int calltype, int keypress, bool defaultstatus, int defaultval);
+extern void *fps_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *mem_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *coords_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *speedometer_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
-extern void *fps_cap(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *neverfalloffbike(int calltype, int keypress, bool defaultstatus);
-extern void *skip_intros(int calltype, int keypress, bool defaultstatus);
-extern void *teleporter(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval);
-extern void *godmode(int calltype, int keypress, bool defaultstatus);
-extern void *warp_out_water(int calltype, int keypress, bool defaultstatus);
-extern void *warp_out_water_veh(int calltype, int keypress, bool defaultstatus);
-extern void *invisible(int calltype, int keypress, bool defaultstatus);
-extern void *ignored(int calltype, int keypress, bool defaultstatus);
-extern void *unlimited_ammo(int calltype, int keypress, bool defaultstatus);
-extern void *heavy_player(int calltype, int keypress, bool defaultstatus);
-extern void *aim_of_death(int calltype, int keypress, bool defaultstatus);
-extern void *indestr_vehicle(int calltype, int keypress, bool defaultstatus);
-extern void *lockdoors(int calltype, int keypress, bool defaultstatus);
-extern void *hover_vehicle(int calltype, int keypress, bool defaultstatus);
-extern void *heavy_vehicle(int calltype, int keypress, bool defaultstatus);
-extern void *world_weather(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *world_gravity(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *vehicle_base_color(int calltype, int keypress, bool defaultstatus UNUSED);
-extern void *vehicle_stripe_color(int calltype, int keypress, bool defaultstatus UNUSED);
-extern void stepthroughwall();
-extern void *traffic_density(int calltype, int keypress, bool defaultstatus);
-extern void *traffic_freeze(int calltype, int keypress, bool defaultstatus);
-extern void *peds_density(int calltype, int keypress, bool defaultstatus);
-extern void *peds_killaiming(int calltype, int keypress, bool defaultstatus);
-extern void *peds_freeze(int calltype, int keypress, bool defaultstatus);
-extern void *max_health(int calltype, int keypress);
-extern void *max_armor(int calltype, int keypress);
-extern void *powerjump(int calltype, int keypress, bool defaultstatus);
-extern void *mission_select(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval);
-// extern void *load_building(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *wanted_level(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *world_time(int calltype, int keypress, bool defaultstatus, int defaultval UNUSED);
-extern void *world_realtimeclock(int calltype, int keypress, bool defaultstatus);
-extern void *no_cheating_warning(int calltype, int keypress, bool defaultstatus UNUSED);
-extern void *traffic_radiostation(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *world_waterlevel(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *world_waveheight(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *powerbrake(int calltype, int keypress, bool defaultstatus);
-extern void *nitro(int calltype, int keypress, bool defaultstatus);
-extern void *tank(int calltype, int keypress, bool defaultstatus);
-extern void *driveonwater(int calltype, int keypress, bool defaultstatus);
-extern void *automaticflipover(int calltype, int keypress, bool defaultstatus) ;
-extern void *driveonwalls(int calltype, int keypress, bool defaultstatus);
-extern void *unlimited_sprinting(int calltype, int keypress, bool defaultstatus);
-extern void *unlimited_swimming(int calltype, int keypress, bool defaultstatus);
-extern void *fireproof_cheat(int calltype, int keypress, bool defaultstatus);
-extern void *pickup_spawner(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval);
-extern void *player_model(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval);
-extern void *vehicle_spawner(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval);
-extern void *teleport_next(int calltype, int keypress);
-extern void teleport_next_sub();
-extern void teleport_marker();
-extern void teleport_mission();
-extern void kill_all_targets();
-extern void freeze_all_targets();
-extern void mission_selector();
-extern void *down_button(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *up_button(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *markonmap(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *debug_loadscreens(int calltype, int keypress, bool defaultstatus);
-extern void *random_loadscreens(int calltype, int keypress, bool defaultstatus);
-extern void *disable_textures(int calltype, int keypress, bool defaultstatus);
-extern void *touch_pedestrian(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *touch_vehicle(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *touch_object(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *camera_centered(int calltype, int keypress, bool defaultstatus);
-extern void *fieldofview(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *camera_topdown(int calltype, int keypress, bool defaultstatus);
-extern void *gamespeed(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *dev_flag(int calltype, int keypress, bool defaultstatus);
-extern void *freeze_timers(int calltype, int keypress, bool defaultstatus);
-extern void *onmission(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *world_liftcontrol(int calltype, int keypress, bool defaultstatus, int defaultval UNUSED);
-extern void *walking_speed(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *pedwalking_speed(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *gather_spell(int calltype, int keypress, bool defaultstatus);
-extern void *rocketboost(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *untouchable(int calltype, int keypress, bool defaultstatus);
-extern void *bmxjumpheight(int calltype, int keypress, bool defaultstatus, int defaultval);
-extern void *policechaseheli(int calltype, int keypress, bool defaultstatus, int defaultval UNUSED);
-extern void *fake_swimming(int calltype, int keypress, bool defaultstatus, int defaultval UNUSED);
+extern void *fps_cap(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *neverfalloffbike(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *skip_intros(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *teleporter(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *godmode(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *warp_out_water(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *warp_out_water_veh(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *invisible(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *ignored(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *unlimited_ammo(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *heavy_player(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *aim_of_death(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *indestr_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *lockdoors(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *heavy_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *world_weather(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *vehicle_base_color(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *vehicle_stripe_color(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *stepthroughwall(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *traffic_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *traffic_freeze(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *peds_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *peds_killaiming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *peds_freeze(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *max_health(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *max_armor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *powerjump(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *mission_select(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+// extern void *load_building(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *wanted_level(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *world_time(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *world_realtimeclock(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *no_cheating_warning(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *traffic_radiostation(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *world_waterlevel(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *world_waveheight(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *powerbrake(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *nitro(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *tank(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *driveonwater(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *automaticflipover(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) ;
+extern void *driveonwalls(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *unlimited_sprinting(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *unlimited_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *fireproof_cheat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *pickup_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *player_model(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *teleport_next(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_teleport_marker(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_teleport_mission(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_kill_all_targets(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_freeze_all_targets(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_mission_selector(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *down_button(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *up_button(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *markonmap(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *debug_loadscreens(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *random_loadscreens(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *disable_textures(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *touch_pedestrian(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *touch_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *touch_object(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *camera_centered(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *fieldofview(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *camera_topdown(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *gamespeed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *dev_flag(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *freeze_timers(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *onmission(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *world_liftcontrol(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *walking_speed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *pedwalking_speed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *gather_spell(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *rocketboost(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *untouchable(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *bmxjumpheight(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *policechaseheli(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *fake_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
+extern void *menu_bttncht_givehealth(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_givearmor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_givemoney(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_weaponset1(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_weaponset2(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_weaponset3(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_carsonwater(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue); // LCS only
+extern void *menu_bttncht_playcredits(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue); // LCS only
+extern void *bttncht_randomplayer(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue); // LCS only
+extern void *menu_bttncht_unlockmult100(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_perftraction(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_blowupcars(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_spawnrhino(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_bubblehead(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue); // LCS only
+extern void *menu_bttncht_pedsweapons(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_pedsattack(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_pedsriot(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_agrodrivers(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_bttncht_traffichrome(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
-extern void bttncht_givehealth();
-extern void bttncht_givearmor();
-extern void bttncht_givemoney();
-extern void bttncht_weaponset1();
-extern void bttncht_weaponset2();
-extern void bttncht_weaponset3();
-extern void bttncht_carsonwater(); // LCS only
-extern void bttncht_playcredits(); // LCS only
-extern void *bttncht_randomplayer(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval); // LCS only
-extern void bttncht_unlockmult100();
-extern void bttncht_perftraction();
-extern void bttncht_blowupcars();
-extern void bttncht_spawnrhino();
-extern void bttncht_bubblehead(); // LCS only
-extern void bttncht_pedsweapons();
-extern void bttncht_pedsattack();
-extern void bttncht_pedsriot();
-extern void bttncht_agrodrivers();
-extern void bttncht_traffichrome();
+extern void *cdr_showpopular(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *cdr_collapsecats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *cdr_alternativefont(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *cdr_autostartmenu(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *cdr_freezegameinmenu(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *cdr_uselegend(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *cdr_allowuiblocking(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *cdr_liveconfig(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *cdr_swapacceleration(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *cdr_swapinteractbutton(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
-
-extern void *cdr_showpopular(int calltype, int keypress, bool defaultstatus);
-extern void *cdr_collapsecats(int calltype, int keypress, bool defaultstatus);
-extern void *cdr_alternativefont(int calltype, int keypress, bool defaultstatus);
-extern void *cdr_autostartmenu(int calltype, int keypress, bool defaultstatus);
-extern void *cdr_freezegameinmenu(int calltype, int keypress, bool defaultstatus);
-extern void *cdr_uselegend(int calltype, int keypress, bool defaultstatus);
-extern void *cdr_allowuiblocking(int calltype, int keypress, bool defaultstatus);
-extern void *cdr_liveconfig(int calltype, int keypress, bool defaultstatus);
-extern void *cdr_swapacceleration(int calltype, int keypress, bool defaultstatus);
-
-#ifdef LANG
-extern void updateLangStrings();
-extern void *cdr_changelang(int calltype, int keypress, bool defaultstatus, int defaultval);
+#ifdef CONFIG
+void *menu_save_config(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+void *menu_load_config(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
 
-extern void load_defaults(const CDRMenuItem *menu_list, usize menu_max);
-extern void exit_game();
+#ifdef LANG
+extern void *update_lang_strings(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *cdr_changelang(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+#endif
+
+extern void load_defaults();
+extern void *menu_load_defaults(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *menu_exit_game(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
 #ifdef PREVIEW
-extern void user_cheats(int calltype, int keypress, bool defaultstatus UNUSED);
+extern void *user_cheats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
 
 #ifdef USERSCRIPTS
-extern void user_scripts(int calltype, int keypress, bool defaultstatus UNUSED);
+extern void *user_scripts(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
 
 #ifdef FREECAM
-extern void freecam(int calltype, int keypress, bool defaultstatus UNUSED);
+extern void *freecam(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
 
 #ifdef HEXEDITOR
-extern void hexeditor();
-extern void hexeditpplayer();
-extern void hexeditpcar();
+extern void *hexeditor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *hexeditpplayer(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *hexeditpcar(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
 
-extern void *mp_test(int calltype, int keypress, bool defaultstatus);
+extern void *mp_test(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
 #ifdef PREVIEW
-extern void test_func();
-extern void *test_switch(int calltype, int keypress, bool defaultstatus);
+extern void *menu_test_func(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *test_switch(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
 
 #ifdef GAME_LOGGING

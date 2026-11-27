@@ -31,8 +31,8 @@
 #ifdef CONFIG
 
 extern func_stat save_config();
-extern func_stat load_config(const CDRMenuItem *menu_list, usize menu_max);
-extern func_stat create_config(const CDRMenuItem *menu_list, usize menu_max);
+extern func_stat load_config();
+extern func_stat create_config();
 
 extern func_stat load_config_block(const u8str magic, uaddr address);
 

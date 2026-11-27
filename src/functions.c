@@ -2642,15 +2642,58 @@ usize createCustomMapIconsForWeaponsInRange(float range) {
 /// Misc ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 uint8 getClockHours() {
-  return getByte(global_clockmultiplier + gp_ + 0x4);
+  switch (GameManager.gameEboot)
+  {
+    case GTA_LCS_ULJM05255_1_01:
+      return getByte(global_clockmultiplier - 0x30);
+
+    case GTA_VCS_ULJM05297_1_01:
+      return getByte(global_clockmultiplier + gp - 0x4F);
+
+    default:
+      return getByte(global_clockmultiplier + gp_ + 0x4);
+  }
+}
+
+void setClockHours(uint8 hours) {
+
+  switch (GameManager.gameEboot)
+  {
+    case GTA_LCS_ULJM05255_1_01:
+      return setByte(global_clockmultiplier - 0x30, hours);
+
+    case GTA_VCS_ULJM05297_1_01:
+      return setByte(global_clockmultiplier + gp - 0x4F, hours);
+
+    default:
+      return setByte(global_clockmultiplier + gp_ + 0x4, hours);
+  }
 }
 
 uint8 getClockMinutes() {
-  return getByte(global_clockmultiplier + gp_ + 0x5);
+  switch (GameManager.gameEboot)
+  {
+    case GTA_LCS_ULJM05255_1_01:
+      return getByte(global_clockmultiplier - 0x2F);
+
+    case GTA_VCS_ULJM05297_1_01:
+      return getByte(global_clockmultiplier + gp - 0x4E);
+
+    default:
+      return getByte(global_clockmultiplier + gp_ + 0x5);
+  }
 }
 
 uint8 getClockSeconds() {
-  return getByte(global_clockmultiplier + gp_ + 0x6);
+  switch (GameManager.gameEboot)
+  {
+    case GTA_LCS_ULJM05255_1_01:
+    case GTA_VCS_ULJM05297_1_01:
+      return getByte(global_clockmultiplier + gp_ + 0x4);
+
+    default:
+      return getByte(global_clockmultiplier + gp_ + 0x6);
+  }
 }
 
 int16 getClockMultiplier() { // actually int (but we use upper bits for "time freezing")
@@ -2668,13 +2711,26 @@ void setClockFreeze(bool boolean) {
 }
 
 void setClockTime(uint8 hours, uint8 minutes, uint8 seconds) {
-  setByte(global_clockmultiplier + 0x4 + gp_, hours);
-  setByte(global_clockmultiplier + 0x5 + gp_, minutes);
-  setByte(global_clockmultiplier + 0x6 + gp_, seconds);
-}
+  switch (GameManager.gameEboot)
+  {
+    case GTA_LCS_ULJM05255_1_01:
+      setByte(global_clockmultiplier - 0x30, hours);
+      setByte(global_clockmultiplier - 0x2F, minutes);
+      setByte(global_clockmultiplier + 0x4, seconds);
+      break;
 
-void setClockHours(uint8 hours) {
-  setByte(global_clockmultiplier + 0x4 + gp_, hours);
+    case GTA_VCS_ULJM05297_1_01:
+      setByte(global_clockmultiplier + gp - 0x4F, hours);
+      setByte(global_clockmultiplier + gp - 0x4E, minutes);
+      setByte(global_clockmultiplier + gp + 0x4, seconds);
+      break;
+
+    default:
+      setByte(global_clockmultiplier + 0x4 + gp_, hours);
+      setByte(global_clockmultiplier + 0x5 + gp_, minutes);
+      setByte(global_clockmultiplier + 0x6 + gp_, seconds);
+      break;
+  }
 }
 
 uint32 getGametime() {
@@ -2765,7 +2821,7 @@ void setTimedTextbox(u8str sentence, float duration) {
     if ( !isInMemBounds(global_helpbox_string) ) return;
     base = global_helpbox_string; // DAT_00649dc0_string (0x8E4DDC0)
   }
-  if( GameManager.game == GTA_VCS ) {
+  else {
     if ( global_helpbox == 0 ) return;
     if ( !isInMemBounds(global_helpbox+gp) ) return;
     uaddr helpbox = (uaddr)getInt(global_helpbox+gp);
@@ -3133,8 +3189,13 @@ u8str getModelNameViaID(uint32 id, uint32 time) {
 //extern int (* LoadStringFromGXT)(int gxt_adr,char *string,int param_3,int param_4,int param_5, int param_6,int param_7,int param_8); // hooked
 
 u8str getGxtTranslation(u8str identifier) { // entering "MAFIACR" returns "Leone Sentinel"
-  // TODO: understand ARGS??
-  return getString(LoadStringFromGXT(getInt(ptr_gxtloadadr + gp_), identifier, 0x00000002, 0x000000FF, 0x000000FF, 0x00000000, 0x00FF0000, 0x00FFFFFF), 1); // mode 1 -> wide char
+  static u8char finalGXTTranslation[32] = { 0 };
+  u8str gxt = getString(LoadStringFromGXT(getInt(ptr_gxtloadadr + gp_), identifier), 1); // mode 1 -> wide char
+  
+  if ( GameManager.gameEboot == GTA_VCS_ULJM05297_1_01 )
+    return convertVCSJPStrToStr(gxt, finalGXTTranslation, sizeof(finalGXTTranslation));
+
+  return gxt;
 }
 
 u8str getRealVehicleNameViaID(uint16 id) { // 0x82 "Deimos", 0x83 "Landstalker" ...
@@ -3157,6 +3218,13 @@ u8str removeColor(u8str string) { // fix - sindacco chronicles gave radio statio
 
 u8str getRadioStationName(uint32 no) { // for LCS: 0 = Head Radio, 1 = Double Clef, .... 10 = Radio Off
   static u8char buf[32];
+
+  // TODO: Add support for Japanese characters (not that it should be implemented for this)
+  if ( GameManager.IsJapanese() && no == 10 )
+  {
+    strcpy(buf, "Radio Off");
+    return buf;
+  }
 
   if( no == var_radios ) // highest possible is "radio off"
     return removeColor(getGxtTranslation("FEA_NON"));

@@ -104,6 +104,7 @@ struct GameMgr
 {
   bool Initialised;
   void (*Initialise)();
+  bool (*IsJapanese)();
 
   GTAEbootID gameEboot;
   GTAGame game;
@@ -118,7 +119,7 @@ struct GameMgr
 #define GTA_ADDR(base, lcs_offset, vcs_offset) (uaddr)((base) + (GameManager.game == GTA_LCS ? (lcs_offset) : (vcs_offset)))
 
 // Returns "LCS" or "VCS" depending on game
-#define BOOLGTA_NAME() BOOLSTRCUSTOM(GameManager.game == GTA_LCS, STRINGIFY(LCS), STRINGIFY(VCS))
+#define BOOLGTA_NAME BOOLSTRCUSTOM(GameManager.game == GTA_LCS, STRINGIFY(LCS), STRINGIFY(VCS))
 
 extern struct GameMgr GameManager;
 

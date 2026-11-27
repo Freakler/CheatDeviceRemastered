@@ -28,6 +28,7 @@
 #include <systemctrl.h>
 #include <math.h>
 #include <psprtc.h>
+#include <controls.h>
 
 #include "config.h"
 #include "cheats.h"
@@ -39,6 +40,7 @@
 #include "logs.h"
 #include "platform.h"
 #include "game.h"
+#include "main.h"
 
 register uaddr gp __asm__("gp"); // for VCS
 uaddr gp_ = 0; // helper (also used in configs extern)
@@ -97,13 +99,9 @@ extern array_size vcs_pickupsize;
 extern short showoptions;
 extern bool category_index[];
 
-extern u32 current_buttons, pressed_buttons, hold_buttons;
-extern float xstick, ystick, xstick_, ystick_;
-
 extern uint8 flag_menu_start;
 extern bool flag_menu_show;
 extern bool flag_menu_running;
-extern bool flag_keys_disable;
 extern bool flag_draw_FPS;
 extern bool flag_draw_MEM;
 extern bool flag_draw_COORDS;
@@ -116,7 +114,6 @@ extern bool flag_freecam;
 extern bool flag_use_cataltfont;
 extern bool flag_ui_blocking;
 extern bool flag_use_legend;
-extern bool flag_swapxr;
 
 extern uint8 L,R,UP,DOWN,LEFT,RIGHT,CROSS,CIRCLE,SQUARE,TRIANGLE,NONE;
 extern uint32 key_to_pad;
@@ -736,7 +733,9 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
   }
 
   /// for stopMenu(); [in pause menu]
-  if( !FUN_002db0c0 && ((_lw(addr + 0xC) == 0x00808025  && _lw(addr + 0x10) == 0x341101DD && _lw(addr + 0x28) == 0xAFB20018) || (_lw(addr + 0x8) == 0x00808025  && _lw(addr + 0xC) == 0x340401DD && _lw(addr + 0x28) == 0xAFBF0018)) ) { //0x002DB0C0 || 0x002433D0 for ulux
+  if( !FUN_002db0c0 && ((_lw(addr + 0xC) == 0x00808025 && _lw(addr + 0x10) == 0x341101DD && _lw(addr + 0x28) == 0xAFB20018) || /* Normal  0x002DB0C0 */
+                        (_lw(addr + 0x8) == 0x00808025 && _lw(addr + 0xC ) == 0x340401DD && _lw(addr + 0x28) == 0xAFBF0018) || /* ULUX    0x002433D0 */
+                        (_lw(addr + 0xC) == 0x00808025 && _lw(addr + 0x10) == 0x341101DD && _lw(addr + 0x28) == 0xAFB20008)) ) { /* JP    0x002E3020 */
     PATCH_LOG("0x%08X (0x%08X) --> FUN_002db0c0()", FROMTEXTADDR(addr), addr);
     HIJACK_FUNCTION(addr, FUN_002db0c0_patched, FUN_002db0c0); //
     return true;
@@ -1003,7 +1002,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
 
 
   /// SetWantedLevel function
-  if( !SetWantedLevel && _lw(addr + 0x64) == 0x00409025 && _lw(addr - 0xE0) == 0x340400CA ) { // 0x00140DF4
+  if( !SetWantedLevel && _lw(addr + 0x64) == 0x00409025 && (_lw(addr - 0xE0) == 0x340400CA || /* JP */ _lw(addr - 0xE4) == 0x340400CA) ) { // 0x00140DF4
     PATCH_LOG("0x%08X (0x%08X) -> SetWantedLevel()", FROMTEXTADDR(addr), addr);
     SetWantedLevel = (void*)(addr);
     return true;
@@ -1119,9 +1118,9 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
   }
 
 
-  /** UNCENSOR GERMAN VERSION **************** https://www.eg.bucknell.edu/~csci320/mips_web/ ********************************
+  /** UNCENSOR GERMAN/JAPANESE VERSION **************** https://www.eg.bucknell.edu/~csci320/mips_web/ ********************************
   *
-  * If the flag is set to 0x0 like in the German version it will have the following effects on the gameplay:
+  * If the flag is set to 0x0 like in the German/Japanese version it will have the following effects on the gameplay:
   * - player can't kick peds on ground
   * - no head exploding with sniper when headshot
   * - dead peds don't drop money
@@ -1133,7 +1132,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
   * - Rampages missing
   ****************************************************************************************************************************/
   if( _lw(addr+0x4) == 0xA4440082 && _lw(addr) == 0x34040002 && _lw(addr+0x8) == 0x34150002 ) { // 0x001BCE54 (in FUN_001BCDE8 called once at game startup)
-    PATCH_LOG("UNCENSOR GERMAN VERSION 1/2! (0x%08X)", FROMTEXTADDR(addr));
+    PATCH_LOG("UNCENSOR GERMAN/JAPANESE VERSION 1/2! (0x%08X)", FROMTEXTADDR(addr));
 
     /// set "isUncut" flag to 0x1
     /*******************************************************************
@@ -1156,13 +1155,13 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
 
     return true;
   }
-  if( _lw(addr) == 0x34040994 && _lw(addr-0xDC) == 0x34150001 && (_lw(addr+0x40) == _lw(addr+0x90)) ) {  //0x002D695C (in FUN_002D6838 called when ???)
-    PATCH_LOG("UNCENSOR GERMAN VERSION 2/2! (0x%08X)", FROMTEXTADDR(addr));
+  if( _lw(addr) == 0x34040994 && (_lw(addr-0xDC) == 0x34150001 || /* JP */ _lw(addr-0xDC) == 0x34140001) && (_lw(addr+0x40) == _lw(addr+0x90)) ) {  //0x002D695C (in FUN_002D6838 called when ???)
+    PATCH_LOG("UNCENSOR GERMAN/JAPANESE VERSION 2/2! (0x%08X)", FROMTEXTADDR(addr));
 
     /*******************************************************************
      *  0xA2C04C74  sb  $zr, 19572($s6)   ->  0xA2D54C74  sb   $s5 19572 $s6          [$s5 holds 0x1]
      *******************************************************************/
-    if( _lh(addr+0x42) == 0xA2C0 ) _sh(0xA2D5, addr+0x42); // 0x002D699C - set "isUncut" flag 0x1
+    if( _lh(addr+0x42) == 0xA2C0 || /* JP */ _lh(addr+0x42) == 0xA2A0 ) _sh(0xA2D5, addr+0x42); // 0x002D699C - set "isUncut" flag 0x1
 
     /// set "isGerman" 0x0 here -> set if language matches right after
     /*******************************************************************
@@ -1173,7 +1172,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
     /*******************************************************************
      *  0xA2C04C74 sb   $zr, 19572($s6)   ->  0xA2D54C76 (create "isGerman" flag instead like other gameversions use)
      *******************************************************************/
-    if( _lh(addr+0x92) == 0xA2C0 ) { // replace flag from "isGerman" to "isUncut" like the other game versions and enable
+    if( _lh(addr+0x92) == 0xA2C0 || /* JP */ _lh(addr+0x92) == 0xA2A0 ) { // replace flag from "isGerman" to "isUncut" like the other game versions and enable
       _sh(0xA2D5, addr+0x92);
       _sh(_lh(addr+0x3C), addr+0x90);
     }
@@ -1195,7 +1194,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
 
 
   /// global_ptr_water
-  if ( !global_ptr_water && _lw(addr + 0x118) == 0x90A50129 && _lw(addr + 0x40) == 0x3404000C ) {
+  if ( !global_ptr_water && ((_lw(addr + 0x118) == 0x90A50129 && _lw(addr + 0x40) == 0x3404000C) || /* JP */ (_lw(addr + 0x3C4) == 0x90840129 && _lw(addr + 0x2F4) == 0x3404000C))) {
     /*******************************************************************
      *  0x00109ADC: 0x3C040033 '3..<' - lui        $a0, 0x33
      *  0x00109AE8: 0xAC851FE0 '....' - sw         $a1, 8160($a0)
@@ -1546,7 +1545,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
    * ULET-00362 v0.01 |
    * ULUX-80142 v0.02 |
    **************************************/
-   if ( !ptr_pedstatTable && _lw(addr - 0x34) == 0x24A50088 && _lw(addr + 0x14) == 0x8C840000 ) { // 0x0017DBEC (inside FUN_0017db24)
+   if ( !ptr_pedstatTable && (_lw(addr - 0x34) == 0x24A50088 || /* JP */ _lw(addr - 0x38) == 0x24A50088) && (_lw(addr + 0x14) == 0x8C840000 || /* JP */ _lw(addr + 0xC) == 0x8C840000) ) { // 0x0017DBEC (inside FUN_0017db24)
     /*******************************************************************
      *  0x0017DBEC: 0x3C050036 '6..<' - lui        $a1, 0x36
      *  0x0017DBF0: 0x8CA5A14C 'L...' - lw         $a1, -24244($a1)
@@ -1660,7 +1659,8 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
   } */
 
   /// loadStringFromGXT
-  if( !LoadStringFromGXT && _lw(addr + 0x44) == 0x92240022 && _lw(addr + 0x70) == 0x03E00008 ) { // FUN_0010fad4_loadStringFromGXT aka CTextGet
+  if( !LoadStringFromGXT && (_lw(addr + 0x44) == 0x92240022 || /* JP */ _lw(addr + 0x3C) == 0x92240022) && (_lw(addr + 0x70) == 0x03E00008 || /* JP */ _lw(addr + 0x64) == 0x03E00008) ) { // FUN_0010fad4_loadStringFromGXT aka CTextGet
+
     PATCH_LOG("0x%08X (0x%08X) --> LoadStringFromGXT()", FROMTEXTADDR(addr), addr);
     LoadStringFromGXT = (void*)(addr); // FUN_0010fad4_loadStringFromGXT
     HIJACK_FUNCTION(addr, LoadStringFromGXT_patched, LoadStringFromGXT);
@@ -1865,7 +1865,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
   }
 
   /// warp ped to vehicle
-  if( !WarpPedIntoVehicle && _lw(addr + 0x10) == 0x34120012  && _lw(addr + 0x3C) == 0x34040001 ) {
+  if( !WarpPedIntoVehicle && _lw(addr + 0x10) == 0x34120012  && (_lw(addr + 0x3C) == 0x34040001 || /* JP */ _lw(addr + 0x38) == 0x34040001)) {
     PATCH_LOG("0x%08X (0x%08X) -> WarpPedIntoVehicle()", FROMTEXTADDR(addr), addr);
     WarpPedIntoVehicle = (void*)(addr); // 0x1b90ec
     return true;
@@ -1938,18 +1938,17 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
    * ULET-00362 v0.01 |
    * ULUX-80142 v0.02 | func too different for my patch
    **************************************/
-   if( !DrawLoadingBar && _lw(addr + 0x34) == 0x3C053E80 && _lw(addr + 0x18) == 0x3C044040 ) { // FUN_001bdbf8_DrawLoadingBar
+  if( !DrawLoadingBar && _lw(addr + 0x34) == 0x3C053E80 && _lw(addr + 0x18) == 0x3C044040 ) { // FUN_001bdbf8_DrawLoadingBar
     PATCH_LOG("0x%08X (0x%08X) --> DrawLoadingBar()", FROMTEXTADDR(addr), addr);
     HIJACK_FUNCTION(addr, DrawLoadingBar_patched, DrawLoadingBar); // ULUX OK!
     return true;
   }
-  if( !Loadscreen && _lh(addr + 0x18) == 0x00FF && _lw(addr + 0x14) == 0x00C09825 ) { // FUN_001bde98_DrawLoadscreen
+
+  if( !Loadscreen && _lh(addr + 0x18) == 0x00FF && _lw(addr + 0x14) == 0x00C09825 && _lw(addr + 0x40) == 0x3C0408B2 ) { // FUN_001bde98_DrawLoadscreen
     PATCH_LOG("0x%08X (0x%08X) --> DrawLoadscreen()", FROMTEXTADDR(addr), addr);
     HIJACK_FUNCTION(addr, Loadscreen_patched, Loadscreen);
     return true;
   }
-
-
 
   /// addr_heliheight
   if ( !addr_heliheight && _lh(addr) == 0x42A0 && _lh(addr +0x20) == 0x428C && _lw(addr + 0x14) == 0x00000000 ) {  // 0x0009F778
@@ -2120,7 +2119,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
 
 
   /// DoHoverSuspensionRatios
-  if( !DoHoverSuspensionRatios && _lw(addr + 0x60) == 0x84A40058  && _lw(addr + 0xB8) == 0x34160000 ) { // FUN_00009138
+  if( !DoHoverSuspensionRatios && _lw(addr + 0x60) == 0x84A40058  && (_lw(addr + 0xB8) == 0x34160000 || _lw(addr + 0xB8) == 0x34150000 /* JP version */) ) { // FUN_00009138
     PATCH_LOG("0x%08X (0x%08X) -> DoHoverSuspensionRatios()", FROMTEXTADDR(addr), addr);
     DoHoverSuspensionRatios = (void*)(addr); //
     return true;
@@ -2246,6 +2245,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
    **************************************/
   if ( _lw(addr + 0x98) == 0xC4ED04B8 )
   {
+    if ( GameManager.IsJapanese() ) addr += 0x4; // lazy but whatever...
     PATCH_LOG("0x%08X (0x%08X) -> CHud::DrawHealthBar", FROMTEXTADDR(addr), addr);
     HIJACK_FUNCTION(addr, CHud_DrawHealthBar_LCS_Patched, CHud_DrawHealthBar_LCS);
     return true;
@@ -2270,6 +2270,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
    **************************************/
   if ( _lw(addr + 0x98) == 0xC4ED04BC )
   {
+    if ( GameManager.IsJapanese() ) addr += 0x4; // lazy but whatever...
     PATCH_LOG("0x%08X (0x%08X) -> CHud::DrawArmourBar", FROMTEXTADDR(addr), addr);
     HIJACK_FUNCTION(addr, CHud_DrawArmourBar_LCS_Patched, CHud_DrawArmourBar_LCS);
     return true;
@@ -2323,7 +2324,7 @@ void FUN_test_patched() {
 
 
 void (*testfuncv)(int a, int b);
-void testfuncv_patched(int a UNUSED, int b UNUSED) {
+void testfuncv_patched(int a, int b) {
   //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 20.0f, RED, "z = %.2f, xstick = %.2f, ystick = %.2f", test[0], xstick, ystick);
 
   DEBUG_LOG("a: 0x%08X, b: 0x%08X", a, b);
@@ -2493,10 +2494,13 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     /*******************************************************************
      *  0x00026BB8: 0x8F851DEC '....' - lw         $a1, 7660($gp)
     *******************************************************************/
+
+    bool jp = GameManager.IsJapanese();
+
     global_gametimer = (int16) _lh(addr); // WITHOUT GP!!
     PATCH_LOG("[1] 0x%08X --> global_gametimer", global_gametimer); // 0x1DEC
 
-    global_timescale = global_gametimer + 0xC;
+    global_timescale = global_gametimer + (jp ? 0x30 : 0xC);
     return true;
   }
 
@@ -2756,12 +2760,13 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
    * ULUS-10160 v1.03 | 0x0013D91C
    * ULES-00502 v1.02 |
    * ULES-00503 v1.02 |
-   * ULJM-05297 v1.01 |
+   * ULJM-05297 v1.01 | 0x00049AB8
    * ULET-00417 v0.06 |
    **************************************/
   //if( _lw(addr + 0x8) == 0x3404000C && _lw(addr + 0x18) == 0x3C043F80 && _lw(addr + 0x20) == 0x44846000 && _lw(addr + 0x50) == 0x00000000  ) { // 0x0013D91C
   if ( !global_clockmultiplier && ((_lw(addr - 0x3C) == 0x3C0242C8 && _lw(addr - 0x30) == 0x34050006 && _lw(addr + 0x8) == 0x3404000C) ||  // 0x0013D91C
-      (_lw(addr - 0x80) == 0x3C0242C8 && _lw(addr - 0x74) == 0x34050006 && _lw(addr + 0x8) == 0x3404000C)) ) { // ULUS v1.01 - 0x00130590
+      (_lw(addr - 0x80) == 0x3C0242C8 && _lw(addr - 0x74) == 0x34050006 && _lw(addr + 0x8) == 0x3404000C) || // ULUS v1.01 - 0x00130590
+      (_lw(addr - 0x40) == 0x27848DEC && _lw(addr - 0x3C) == 0x8F8416AC && _lw(addr - 0x38) == 0x54800005) ) ) { // ULJM-05297 - 0x00049AB8
     /*******************************************************************
      *  0x0013D91C: 0xAF841DDC '....' - sw         $a0, 7644($gp)
     *******************************************************************/
@@ -2833,9 +2838,9 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
   }
 
 
-  /** UNCENSOR GERMAN VERSION **************** https://www.eg.bucknell.edu/~csci320/mips_web/ ********************************
+  /** UNCENSOR GERMAN/JAPANESE VERSION **************** https://www.eg.bucknell.edu/~csci320/mips_web/ ********************************
   *
-  * If the flag is set to 0x0 like in the German version it will have the following effects on the gameplay:
+  * If the flag is set to 0x0 like in the German/Japanese version it will have the following effects on the gameplay:
   * - player can't kick peds on ground
   * - no head exploading with sniper when headshot
   * - dead peds don't bleed
@@ -2845,20 +2850,24 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
   * - people wasted stat missing in stats menu
   *
   ****************************************************************************************************************************/
-  if( _lw(addr+0x54) == 0x34120002 && _lw(addr+0xA0) == 0x34040008 && _lw(addr+0x180) == 0x28850004 ) { // FUN_00132e84
-    PATCH_LOG("UNCENSOR GERMAN VERSION! (0x%08X)", FROMTEXTADDR(addr));
+  if( _lw(addr+0x54) == 0x34120002 && _lw(addr+0xA0) == 0x34040008 && (_lw(addr+0x180) == 0x28850004 || /* JP */ _lw(addr+0x11C) == 0x28850004) ) { // FUN_00132e84
+    PATCH_LOG("UNCENSOR GERMAN/JAPANESE VERSION! (0x%08X)", FROMTEXTADDR(addr));
+
+    bool jp = GameManager.IsJapanese();
 
     /// set "isUncut" flag to 0x1    [$s0 holds 0x1]
     //if( _lh(addr+0x7A) == 0xA380 ) _sh(0xA390, addr+0x2A); // one of these makes
     //if( _lh(addr+0xAE) == 0xA380 ) _sh(0xA390, addr+0xAE); // PauseMenu crash???
-    if( _lh(addr+0x2B6) == 0xA380 ) _sh(0xA390, addr+0x2B6); // but works with this alone, so..
+    
+    if( _lh(addr + (jp ? 0x252 : 0x2B6) ) == 0xA380 ) _sh(0xA390, addr + (jp ? 0x252 : 0x2B6)); // but works with this alone, so..
 
     return true;
   }
 
   /// global_ptr_water
   if ( !global_ptr_water && ((_lw(addr - 0x28) == 0x03A03025 && _lw(addr + 0x34) == 0x00094F82) ||  // 0x002F40FC
-      (_lw(addr - 0x3C) == 0x02803025 && _lw(addr + 0x58) == 0x00074883)) ) { // ULUS v1.01
+      (_lw(addr - 0x3C) == 0x02803025 && _lw(addr + 0x58) == 0x00074883) || // ULUS v1.01
+      (_lw(addr + 0x38) == 0xAFB10020 && _lw(addr + 0x34) == 0x00094F82 && _lw(addr - 0x38) == 0x8F8416B0) ) ) { // ULJM v1.01 - 0x000F9770
     /*******************************************************************
      *  0x002F40FC: 0xAF85052C ',...' - sw         $a1, 1324($gp)
     *******************************************************************/
@@ -3070,7 +3079,11 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
    * ULET-00417 v0.06 |
    * ULET-00417 v0.07 |
    **************************************/
-   if ( !ptr_memory_main && _lw(addr + 0xA4) == 0x3C044754 /*&& _lw(addr + 0xA8) == 0x24844147*/ ) { // FUN_0024f6f0
+   if ( !ptr_memory_main && (_lw(addr + 0xA4) == 0x3C044754) /*&& _lw(addr + 0xA8) == 0x24844147*/ ) { // FUN_0024f6f0
+
+    bool jp = GameManager.IsJapanese();
+    if ( jp ) addr -= 0x4;
+
     /*******************************************************************
      *  0x0024F720: 0x3C04003C '<..<' - lui        $a0, 0x3C
      *  0x0024F72C: 0x24842500 '.%.$' - addiu      $a0, $a0, 9472
@@ -3093,28 +3106,28 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     /*******************************************************************
      *  0024f7e4 a0 c1 84 af     sw         a0,-0x3e60(gp)
     *******************************************************************/
-    ptr_buildingsIPL = (int16) _lh(addr+0xF4); // WITHOUT GP!!
+    ptr_buildingsIPL = (int16) _lh(addr + (jp ? 0x10C : 0xF4)); // WITHOUT GP!!
     var_buildingsIPLslotsize = 0x60; // TODO:
     PATCH_LOG("0x%08X -> ptr_buildingsIPL", ptr_buildingsIPL); // uGpffffc1a0
 
     /*******************************************************************
      * 0024f7ec a4 c1 84 af     sw         a0,-0x3e5c(gp)
     *******************************************************************/
-    ptr_treadablesIPL = (int16) _lh(addr+0xFC); // WITHOUT GP!!
+    ptr_treadablesIPL = (int16) _lh(addr + (jp ? 0x114 : 0xFC)); // WITHOUT GP!!
     var_treadablesIPLslotsize = 0x60; // TODO:
     PATCH_LOG("0x%08X -> ptr_treadablesIPL", ptr_treadablesIPL); // uGpffffc1a4
 
     /*******************************************************************
      * 0024f7f4 b0 c1 84 af     sw         a0,-0x3e50(gp)
     *******************************************************************/
-    ptr_dummysIPL = (int16) _lh(addr+0x104); // WITHOUT GP!!
+    ptr_dummysIPL = (int16) _lh(addr + (jp ? 0x11C : 0x104)); // WITHOUT GP!!
     var_dummysIPLslotsize = 0x60; // TODO:
     PATCH_LOG("0x%08X -> ptr_dummysIPL", ptr_dummysIPL); // uGpffffc1b0
 
     /*******************************************************************
      * 0x0024F95C: 0xAF842270 'p"..' - sw         $a0, 8816($gp)
     *******************************************************************/
-    ptr_particleCFG = (int16) _lh(addr+0x26C); // WITHOUT GP!!
+    ptr_particleCFG = (int16) _lh(addr + (jp ? 0x274 : 0x26C)); // WITHOUT GP!!
     var_particleCFGslots   = 90; // TODO: where to find?
     var_particleCFGslotsize = 0x84; // TODO: where to find?
     PATCH_LOG("0x%08X -> ptr_particleCFG", ptr_particleCFG); // uGp00002270
@@ -3122,7 +3135,7 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     /*******************************************************************
      * 0x0024f8dc d0 16 84 8f     lw         a0,LAB_000016d0(gp)
     *******************************************************************/
-    ptr_carcolsDAT = (int16) _lh(addr+0x1EC); // WITHOUT GP!!
+    ptr_carcolsDAT = (int16) _lh(addr + (jp ? 0x1F4 : 0x1EC)); // WITHOUT GP!!
     PATCH_LOG("0x%08X -> ptr_carcolsDAT", ptr_carcolsDAT); // ptr at iGp000016d0 + 8
     var_carcolsdatslots   = 128; // TODO: where to find?
     var_carcolsdatslotsize   = 0x3; // TODO: where to find?
@@ -3130,7 +3143,7 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     /*******************************************************************
      * 0x0024F93C: 0x8F85A470 'p...' - lw         $a1, -23440($gp)
     *******************************************************************/
-    ptr_timecycDAT = (int16) _lh(addr+0x24C); // WITHOUT GP!!
+    ptr_timecycDAT = (int16) _lh(addr + (jp ? 0x254 : 0x24C)); // WITHOUT GP!!
     PATCH_LOG("0x%08X -> ptr_timecycDAT", ptr_timecycDAT); // ptr at piGpffffa470
 
     return true;
@@ -3559,7 +3572,7 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
    * ULUS-10160 v1.03 | 0x002BBEAC | OK!
    * ULES-00502 v1.02 | 0x002BC240 | OK!
    * ULES-00503 v1.02 | 0x002BC0B8 | OK!
-   * ULJM-05297 v1.01 | Unknown    | Not Tested
+   * ULJM-05297 v1.01 | 0x002FD80C | OK!
    * ULET-00417 v0.06 | 0x002B00E4 | OK!
    **************************************/
   static uaddr jalSceKernelMaxFreeMemSizeInstruction = 0;
@@ -3726,12 +3739,12 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
 
     /// config read/create & default values
     DEBUG_LOG("> setting menu and cheat defaults.. (plus config)");
-    load_defaults(main_menu, menu_size); // to be save
+    load_defaults(); // to be save
 
 
     #ifdef CONFIG
     if( doesFileExist(PLUGIN_CONFIG_FILE) )
-      load_config(main_menu, menu_size); // load config
+      load_config(); // load config
     #endif
 
     debug_skgstwp = false;
@@ -3933,7 +3946,7 @@ void CPad_UpdatePatched(CPad *this, int16 pad) { // LCS & VCS
 
   static bool debug_btap = true;
   if( debug_btap ) {
-    DEBUG_LOG("%lu: CPad_UpdatePatched() ran the first time", getGametime() );
+    DEBUG_LOG("%lu: CPad::UpdatePatched() ran the first time", getGametime() );
     debug_btap = false;
   }
 
@@ -3941,7 +3954,7 @@ void CPad_UpdatePatched(CPad *this, int16 pad) { // LCS & VCS
   buttonInput();
 
   /// block button inputs for game
-  if( flag_keys_disable ) {
+  if( Control.blockMainGameControls ) {
     this->NewState.LeftShoulder1   = 0;
     this->NewState.RightShoulder1  = 0;
     this->NewState.DPadUp          = 0;
@@ -3967,7 +3980,7 @@ void cWorldStream_Render_Patched(void *this, int mode) { // World is rendered ->
 
   static bool debug_cwsrp = true;
   if( debug_cwsrp ) {
-    DEBUG_LOG("%lu: cWorldStream_Render_Patched() ran the first time", getGametime() );
+    DEBUG_LOG("%lu: cWorldStream::Render_Patched() ran the first time", getGametime() );
     debug_cwsrp = false;
   }
 
@@ -3977,13 +3990,13 @@ void cWorldStream_Render_Patched(void *this, int mode) { // World is rendered ->
   #endif
 
   #ifdef MEMORY
-  if( GameManager.game == GTA_LCS && mode == 0 )
+  if( GameManager.gameEboot == GTA_LCS_ULUS10041_3_00 && mode == 0 )
     drawMemoryUsage(); // TODO: move to different hooked func
   #endif
 
   if( mode == 0 )
   {
-    if( gametimer >= menuopendelay) // delay after new game
+    if( gametimer >= menuopendelay ) // delay after new game
       draw();
 
     if ( gametimer >= 1000 )
@@ -4047,7 +4060,7 @@ void Loadscreen_patched(char * string1, char * string2, char *txdname, uint32 pa
   msg1 = string1;
   msg2 = string2;
 
-  if( random_loadscreens(FUNC_GET_STATUS, -1, -1) ) {
+  if( random_loadscreens(FUNC_CT(FUNC_GET_STATUS), false, -1) ) {
     static int prev = -1;
     int new = -1;
 
@@ -4125,7 +4138,7 @@ void Loadscreen_patched(char * string1, char * string2, char *txdname, uint32 pa
 void (*DrawLoadingBar)(float param_1);
 void DrawLoadingBar_patched(float param_1) {
   DrawLoadingBar(param_1);
-  if( debug_loadscreens(FUNC_GET_STATUS,-1,-1) ) { // only if CHEAT status is ON
+  if( debug_loadscreens(FUNC_CT(FUNC_GET_STATUS), false, -1) ) { // only if CHEAT status is ON
     if( msg1 != NULL ) {
       if( GameManager.game == GTA_LCS ) drawStringLCS(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, 32.0f, 200.0f, WHITE, msg1);
       else drawStringVCS(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, 25.0f,  25.0f, WHITE, msg1); // alt. 210.0f (right above bar)
@@ -4138,10 +4151,10 @@ void DrawLoadingBar_patched(float param_1) {
   }
 }
 
-int (* LoadStringFromGXT)(int gxt_adr,char *string,int param_3,int param_4,int param_5, int param_6,int param_7,int param_8);
-int LoadStringFromGXT_patched(int gxt_adr,char *string, int param_3, int param_4, int param_5, int param_6,int param_7,int param_8) {
+int (* LoadStringFromGXT)(int gxt_adr,char *string);
+int LoadStringFromGXT_patched(int gxt_adr,char *string) {
   //unsinged short *text = testfunc(param_1, param_2, param_3, param_4, param_5, param_6, param_7, param_8);
-  int ret = LoadStringFromGXT(gxt_adr, string, param_3, param_4, param_5, param_6, param_7, param_8);
+  int ret = LoadStringFromGXT(gxt_adr, string);
 
   // USERSCRIPT_LOG("CTextGet 0x%08X: 0x%08X %s", ret, gxt_adr, string);
   // USERSCRIPT_LOG("0x%08X", &string);
@@ -4169,7 +4182,7 @@ int LoadStringFromGXT_patched(int gxt_adr,char *string, int param_3, int param_4
 /// fake swimming
 int (*FUN_000e7d70_CCam_IsTargetInWater)(int param_1);
 int FUN_000e7d70_CCam_IsTargetInWater_patched(int param_1) {
-  return (fake_swimming(FUNC_GET_STATUS, -1, -1, -1) ? 0 : FUN_000e7d70_CCam_IsTargetInWater(param_1));
+  return (fake_swimming(FUNC_CT(FUNC_GET_STATUS), -1, -1) ? 0 : FUN_000e7d70_CCam_IsTargetInWater(param_1));
 }
 
 void (*FUN_001a8d9c_CPed_ProcessBuoyancy)(int param_1);
@@ -4179,13 +4192,13 @@ void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1) {
 
   //DEBUG_LOG("> %.2f %.2f 0%.2f Car: 0x%08X -> 0x%08X 0x%08X 0x%08X 0x%08X 0x%02X", param_1, param_2, param_3, param_4, param_5, param_6, param_7, param_8, param_9);
 
-  if( fake_swimming(FUNC_GET_STATUS, -1, -1, -1) && checkPedIsInWater(pplayer) ) {
+  if( fake_swimming(FUNC_CT(FUNC_GET_STATUS), -1, -1) && checkPedIsInWater(pplayer) ) {
     float test[4];
     FUN_00109dac_CWaterLevel_GetWaterLevel(getFloat(pplayer+0x30),getFloat(pplayer+0x34), test);
 
     float boost = 0.05f;
-    int cross = (!flag_menu_running && (current_buttons & PSP_CTRL_CROSS)) ? 1 : 0; // is cross pressed bool
-    float crawl = ((ystick < 0.0f) && cross) ? -ystick*0.3f : 0.0f; // only if stick forward & cross pressed
+    int cross = (!flag_menu_running && (Control.BeingPressed(Control.config.controlsMenu.InteractItem))) ? 1 : 0; // is cross pressed bool
+    float crawl = ((Control.LeftStick.y < 0.0f) && cross) ? -Control.LeftStick.y*0.3f : 0.0f; // only if stick forward & cross pressed
 
     //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 20.0f, RED, "z = %.2f, xstick = %.2f, ystick = %.2f", test[0], xstick, ystick);
 
@@ -4203,8 +4216,8 @@ void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1) {
 
 
     /// turn with stick
-    if( xstick < -0.20 || xstick > 0.20 ) {
-      setFloat(pplayer + 0xA8, -0.005 * xstick); //turn player
+    if( Control.LeftStick.x < -0.20 || Control.LeftStick.x > 0.20 ) {
+      setFloat(pplayer + 0xA8, -0.005 * Control.LeftStick.x); //turn player
     } else { // stop turning (since game thinks we are falling)
       setFloat(pplayer + 0x88, 0.0f);
     }
@@ -4215,15 +4228,21 @@ void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1) {
     }
 
     /// small jump
-    if( (pressed_buttons & PSP_CTRL_SQUARE) && !cross ) {
+    if( (Control.WasPressedThisFrame(INPUT_SQUARE)) && !cross ) {
      setFloat(pplayer+0x98, 0.1f );
     }
 
     /// forward-thrust
-    if( ystick < -0.25 ) { // stick forward
-      extern float walkspd_mult; // to allow "Walking Speed" cheat have effect on swim speed as well
-      setFloat(GTA_ADDR(pplayer, 0x70, 0x140), -getFloat(pplayer+4)*fabsf(ystick*boost*walkspd_mult)); // thrust
-      setFloat(GTA_ADDR(pplayer, 0x74, 0x144), getFloat(pplayer)*fabsf(ystick*boost*walkspd_mult));  // thrust
+    if( Control.LeftStick.y < -0.25 ) { // stick forward
+      float walkingspeed_mult = 1.0f;
+      if ( walking_speed(FUNC_CT(FUNC_GET_STATUS), false, -1) )
+      {
+        extern float walkspd_mult; // to allow "Walking Speed" cheat have effect on swim speed as well
+        walkingspeed_mult = walkspd_mult;
+      }
+
+      setFloat(GTA_ADDR(pplayer, 0x70, 0x140), -getFloat(pplayer+4)*fabsf(Control.LeftStick.y*boost*walkingspeed_mult)); // thrust
+      setFloat(GTA_ADDR(pplayer, 0x74, 0x144), getFloat(pplayer)*fabsf(Control.LeftStick.y*boost*walkingspeed_mult));  // thrust
     }
 
     /// adjust player height in water
@@ -4232,10 +4251,10 @@ void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1) {
     }
 
     /// lean forward
-    if( ystick < 0.05f ) { // only forward
-     setFloat(pplayer + 0x18,  ystick*0.4f); // just a little
+    if( Control.LeftStick.y < 0.05f ) { // only forward
+     setFloat(pplayer + 0x18,  Control.LeftStick.y*0.4f); // just a little
      if( cross ) // even more when cross pressed
-       setFloat(pplayer + 0x18,  ystick); // -0.9f
+       setFloat(pplayer + 0x18,  Control.LeftStick.y); // -0.9f
     }
 
     /// disable roll after falling (when getting on land again)
@@ -4259,68 +4278,105 @@ void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1) {
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #ifdef PREVIEW
-void user_cheats(int calltype, int keypress, bool defaultstatus UNUSED) {
-  switch( calltype ) {
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
-        #ifdef PREVIEW
+void *user_cheats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch( callInfo.callType ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         usercheats_create();
-        #endif
       }
       break;
+    
+    default:
+      break;
   }
+  return NULL;
 }
 #endif
 
 #ifdef USERSCRIPTS
-void user_scripts(int calltype, int keypress, bool defaultstatus UNUSED) {
-  switch( calltype ) {
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+void *user_scripts(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch( callInfo.callType ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         userscripts_create();
       }
       #ifdef HEXEDITOR
-      else if( keypress == PSP_CTRL_SQUARE ) {
+      else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
         //hexeditor_create(getInt(global_ScriptSpace + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ScriptSpace");
         int scriptspace = getInt(global_ScriptSpace + gp_);
         hexeditor_create(scriptspace, 1, scriptspace, scriptspace + getInt(global_MainScriptSize + gp_) + getInt(global_LargestMissionScriptSize + gp_), "> ScriptSpace");
 
-      //} else if( keypress == PSP_CTRL_TRIANGLE ) {
+      //} else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
       //  hexeditor_create(getInt(global_ScriptSpace + gp_) + getInt(global_MainScriptSize + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ScriptSpace + MainScriptSize");
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         hexeditor_create(getInt(global_ScriptSpace + gp_) + getInt(global_MainScriptSize + gp_) + getInt(global_LargestMissionScriptSize + gp_) - 4096, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ScriptSpace + MainScriptSize + LargestMission - 4096");
       }
       #endif
       break;
+    default:
+      break;
   }
+  return NULL;
 }
 #endif
 
 #ifdef HEXEDITOR
-void hexeditor() {
-  address_create();
+void *hexeditor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        address_create();
+
+    default:
+      break;
+  }
+
+  return NULL;
 }
 
-void hexeditpplayer() {
-  hexeditor_create(pplayer, 1, pplayer, pplayer + var_pedobjsize, "> pplayer"); // (GameManager.game == GTA_LCS ? 0xCB0 : 0xD10)
+void *hexeditpplayer(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) && pplayer )
+        hexeditor_create(pplayer, 1, pplayer, pplayer + var_pedobjsize, "> pplayer"); // (GameManager.game == GTA_LCS ? 0xCB0 : 0xD10)
+
+    default:
+      break;
+  }
+
+  return NULL;
 }
 
-void hexeditpcar() {
-  if( pcar )
-    hexeditor_create(pcar, 1, pcar, pcar + var_vehobjsize, "> pcar"); // (GameManager.game == GTA_LCS ? 0x6E0 : 0x820)
+void *hexeditpcar(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) && pcar )
+        hexeditor_create(pcar, 1, pcar, pcar + var_vehobjsize, "> pcar"); // (GameManager.game == GTA_LCS ? 0x6E0 : 0x820)
+
+    default:
+      break;
+  }
+
+  return NULL;
 }
 #endif
 
 #ifdef FREECAM
-void freecam(int calltype, int keypress, bool defaultstatus UNUSED) {
+void *freecam(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
 
-  switch( calltype ) {
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+  switch( callInfo.callType ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         freecam_create();
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
 
@@ -4343,54 +4399,56 @@ void freecam(int calltype, int keypress, bool defaultstatus UNUSED) {
         #endif
       }
       break;
+    
+    default:
+      break;
   }
+  return NULL;
 }
 #endif
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void *fps_toggle(int calltype, int keypress, bool defaultstatus) {
+void *fps_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         flag_draw_FPS = status = !status;
       } break;
-
-    case FUNC_TOGGLE_CHEAT:
-      flag_draw_FPS = status = keypress; // keypress reused as on/off boolean
-      break;
-
+    
     case FUNC_SET:
-      flag_draw_FPS = status = defaultstatus;
+      flag_draw_FPS = status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
 
-void *mem_toggle(int calltype, int keypress, bool defaultstatus) {
+void *mem_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         flag_draw_MEM = status = !status;
       } break;
 
-    case FUNC_TOGGLE_CHEAT:
-      flag_draw_MEM = status = keypress; // keypress reused as on/off boolean
-      break;
-
     case FUNC_SET:
-      flag_draw_MEM = status = defaultstatus;
+      flag_draw_MEM = status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -4398,20 +4456,23 @@ void *mem_toggle(int calltype, int keypress, bool defaultstatus) {
 }
 
 
-void *coords_toggle(int calltype, int keypress, bool defaultstatus) {
+void *coords_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         flag_draw_COORDS = status = !status;
       } break;
 
     case FUNC_SET:
-      flag_draw_COORDS = status = defaultstatus;
+      flag_draw_COORDS = status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -4420,12 +4481,12 @@ void *coords_toggle(int calltype, int keypress, bool defaultstatus) {
 
 char speed[16];
 char gear[16];
-void *speedometer_toggle(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *speedometer_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static bool real = false;
   static uint8 unit = 0; // 0 -> mp/h, 1 -> km/h
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -4445,22 +4506,25 @@ void *speedometer_toggle(int calltype, int keypress, bool defaultstatus, int def
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         flag_draw_SPEEDO = status = !status;
-      } else if( keypress == PSP_CTRL_SQUARE ) { // SQUARE
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) { // SQUARE
         real = !real;
-      } else if( keypress == PSP_CTRL_LEFT ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) { // LEFT
         unit = 0; // mp/h
-      } else if( keypress == PSP_CTRL_RIGHT ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { // RIGHT
         unit = 1; // km/h
       } break;
 
     case FUNC_SET:
-      flag_draw_SPEEDO = status = defaultstatus;
-      if( defaultval >= 0 ) unit = defaultval;
+      flag_draw_SPEEDO = status = defaultStatus;
+
+      if( defaultValue >= 0 && defaultValue < 2 ) unit = (uint8)defaultValue;
       else unit = 0; // mp/h
-      if( unit > 1 ) unit = 0; // fix for bad config value
+      break;
+    
+    default:
       break;
   }
 
@@ -4470,27 +4534,30 @@ void *speedometer_toggle(int calltype, int keypress, bool defaultstatus, int def
 
 #ifdef DEBUG
 extern bool flag_draw_DBGVALS;
-void *debug_vars(int calltype, int keypress, bool defaultstatus, int defaultval UNUSED) {
+void *debug_vars(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem)) { // CROSS
         flag_draw_DBGVALS = status = !status;
       }
       break;
 
     case FUNC_SET:
-      status = flag_draw_DBGVALS = defaultstatus;
+      status = flag_draw_DBGVALS = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
-void *debug_monitor(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
 
   static bool status;
   static array_uidx i = 0; // default position
@@ -4503,7 +4570,7 @@ void *debug_monitor(int calltype, int keypress, bool defaultstatus, int defaultv
 
   static array_size list_size = ARRAY_SIZE(list_names) - 1;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -4607,8 +4674,8 @@ void *debug_monitor(int calltype, int keypress, bool defaultstatus, int defaultv
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem)) { // CROSS
         if( status ) {
           flag_draw_DEBUG = false;
           status = false;
@@ -4617,20 +4684,23 @@ void *debug_monitor(int calltype, int keypress, bool defaultstatus, int defaultv
           status = true;
         }
 
-      } else if( keypress == PSP_CTRL_LEFT && i > 0) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0) { // LEFT
         i--;
 
-      } else if( keypress == PSP_CTRL_RIGHT && i < list_size) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < list_size) { // RIGHT
         i++;
 
       }
       break;
 
     case FUNC_SET:
-      status = flag_draw_DEBUG = defaultstatus;
+      status = flag_draw_DEBUG = defaultStatus;
       i = 0;
-      if( defaultval >= 0 && defaultval < list_size )
-        i = defaultval;
+      if( defaultValue >= 0 && defaultValue < list_size )
+        i = defaultValue;
+      break;
+    
+    default:
       break;
   }
 
@@ -4640,22 +4710,31 @@ void *debug_monitor(int calltype, int keypress, bool defaultstatus, int defaultv
 
 
 #ifdef LANG
-
-void updateLangStrings()
+void *update_lang_strings(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
 {
-  langTableUpdate(currLanguageID);
-}
+  switch ( callInfo.callType )
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasReleasedThisFrame(Control.config.controlsMenu.InteractItem) )
+        langTableUpdate(currLanguageID);
+      break;
 
+    default:
+      break;
+  }
+  
+  return NULL;
+}
 #endif
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
-void *cdr_freezegameinmenu(int calltype, int keypress, bool defaultstatus) {
+void *cdr_freezegameinmenu(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static int state = 0; // merry-go-round to acomplish one-time-apply only
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS: return (int*)status;
     case FUNC_APPLY:
       if( state == 1 ) {
@@ -4675,8 +4754,8 @@ void *cdr_freezegameinmenu(int calltype, int keypress, bool defaultstatus) {
       if( state == 2 && !flag_menu_running ) state = 3; // to be unfrozen
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           setFreezeGame(OFF);
           state = 0;
@@ -4684,27 +4763,12 @@ void *cdr_freezegameinmenu(int calltype, int keypress, bool defaultstatus) {
         status = !status;
       } break;
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       if(status && flag_menu_running ) goto freezegame_enable;
       else if(status && flag_menu_running ) goto freezegame_disable;
       break;
-  }
-
-  return NULL;
-}
-
-
-void *cdr_allowuiblocking(int calltype, int keypress, bool defaultstatus) {
-  static bool status;
-
-  switch( calltype ) {
-    case FUNC_GET_STATUS: return (int*)status;
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
-        flag_ui_blocking = status = !status;
-      } break;
-    case FUNC_SET:
-      flag_ui_blocking = status = defaultstatus;
+    
+    default:
       break;
   }
 
@@ -4712,55 +4776,108 @@ void *cdr_allowuiblocking(int calltype, int keypress, bool defaultstatus) {
 }
 
 
-void *cdr_uselegend(int calltype, int keypress, bool defaultstatus) {
+void *cdr_allowuiblocking(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS: return (int*)status;
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
+        flag_ui_blocking = status = !status;
+      } break;
+    case FUNC_SET:
+      flag_ui_blocking = status = defaultStatus;
+      break;
+    
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+
+void *cdr_uselegend(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  static bool status;
+
+  switch( callInfo.callType ) {
+    case FUNC_GET_STATUS: return (int*)status;
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         flag_use_legend = status;
         showoptions = status ? 13 : 15;
         status = !status;
       } break;
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       flag_use_legend = !status;
       showoptions = !status ? 13 : 15;
       break;
+    
+    default:
+      break;
   }
   return NULL;
 }
 
 
-void *cdr_alternativefont(int calltype, int keypress, bool defaultstatus) {
+void *cdr_alternativefont(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS: return (int*)status;
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         flag_use_cataltfont = status = !status;
       } break;
     case FUNC_SET:
-      flag_use_cataltfont = status = defaultstatus;
+      flag_use_cataltfont = status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
 
-void *cdr_swapacceleration(int calltype, int keypress, bool defaultstatus) {
-  static bool status;
-
-  switch( calltype ) {
-    case FUNC_GET_STATUS: return (int*)status;
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
-        flag_swapxr = status = !status;
+void *cdr_swapacceleration(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch( callInfo.callType ) {
+    case FUNC_GET_STATUS: return (int*)(Control.config.controlsOthers.AccelerateVehicle == INPUT_R);
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
+        Control.config.controlsOthers.AccelerateVehicle = Control.config.controlsOthers.AccelerateVehicle == INPUT_CROSS ? INPUT_R : INPUT_CROSS;
       } break;
     case FUNC_SET:
-      flag_swapxr = status = defaultstatus;
+      Control.config.controlsOthers.AccelerateVehicle = defaultStatus ? INPUT_R : INPUT_CROSS;
+      break;
+    
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+void *cdr_swapinteractbutton(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  static bool status;
+  switch( callInfo.callType ) {
+    case FUNC_GET_STATUS: return (int*)(status);
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
+        status = !status;
+
+        SETCONTROLFROMSTATUS:
+        Control.config.controlsMenu.InteractItem = status ? INPUT_CIRCLE : INPUT_CROSS;
+        Control.config.controlsMenu.DisableItem = status ? INPUT_CROSS : INPUT_CIRCLE;
+        Control.config.controlsMenu.ExitEditor = status ? INPUT_CROSS : INPUT_CIRCLE;
+      } break;
+    case FUNC_SET:
+      status = defaultStatus;
+      goto SETCONTROLFROMSTATUS;
+      break;
+    
+    default:
       break;
   }
 
@@ -4768,17 +4885,20 @@ void *cdr_swapacceleration(int calltype, int keypress, bool defaultstatus) {
 }
 
 #ifdef CONFIG
-void *cdr_liveconfig(int calltype, int keypress, bool defaultstatus) {
+void *cdr_liveconfig(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS: return (int*)status;
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         flag_use_liveconfig = status = !status;
       } break;
     case FUNC_SET:
-      flag_use_liveconfig = status = defaultstatus;
+      flag_use_liveconfig = status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -4786,30 +4906,33 @@ void *cdr_liveconfig(int calltype, int keypress, bool defaultstatus) {
 }
 #endif
 
-void *cdr_showpopular(int calltype, int keypress, bool defaultstatus) {
+void *cdr_showpopular(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS: return (int*)status;
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         category_index[CAT_ALIAS] = status = !status;
       } break;
     case FUNC_SET:
-      category_index[CAT_ALIAS] = status = defaultstatus;
+      category_index[CAT_ALIAS] = status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
 
-void *cdr_collapsecats(int calltype, int keypress, bool defaultstatus) {
+void *cdr_collapsecats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS: return (int*)status;
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         flag_coll_cats = status = !status;
         if( status ) {
           collapsecats_disable:
@@ -4818,25 +4941,31 @@ void *cdr_collapsecats(int calltype, int keypress, bool defaultstatus) {
         }
       } break;
     case FUNC_SET:
-      flag_coll_cats = status = defaultstatus;
+      flag_coll_cats = status = defaultStatus;
       if( !status ) goto collapsecats_disable;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
 
-void *cdr_autostartmenu(int calltype, int keypress, bool defaultstatus) {
+void *cdr_autostartmenu(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS: return (int*)status;
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         flag_menu_start = status = !status;
       } break;
     case FUNC_SET:
-      flag_menu_start = status = defaultstatus;
+      flag_menu_start = status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -4847,11 +4976,11 @@ void *cdr_autostartmenu(int calltype, int keypress, bool defaultstatus) {
 
 char langBuf[48];
 
-void *cdr_changelang(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *cdr_changelang(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static LangID langID = LANG_ENGLISH;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_STATUS:
       return (int*)status;
@@ -4876,23 +5005,23 @@ void *cdr_changelang(int calltype, int keypress, bool defaultstatus, int default
       snprintf(langBuf, sizeof(langBuf), "%s", main_file_table->lang_files[langID]->lang_name);
       return (void*)langBuf;
 
-    case FUNC_CHANGE_VALUE:
-      if ( keypress == PSP_CTRL_CROSS && currLanguageID != langID ) {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) && currLanguageID != langID ) {
         langTableUpdate(langID);
         status = true;
       }
 
-      else if( keypress == PSP_CTRL_LEFT && langID > 0 && ( main_file_table && main_file_table->size > 1 )) {
+      else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && langID > 0 && ( main_file_table && main_file_table->size > 1 )) {
         langID--;
         status = (currLanguageID == langID);
       }
 
-      else if ( keypress == PSP_CTRL_RIGHT && main_file_table && (usize)langID < main_file_table->size-1 ) {
+      else if ( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && main_file_table && (usize)langID < main_file_table->size-1 ) {
         langID++;
         status = (currLanguageID == langID);
       }
 
-	    else if ( keypress == PSP_CTRL_CIRCLE ) {
+	    else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) {
         langID = LANG_ENGLISH;
         langTableUpdate(langID);
         status = true;
@@ -4900,14 +5029,17 @@ void *cdr_changelang(int calltype, int keypress, bool defaultstatus, int default
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
-      if ( defaultval >= 0 && defaultval <= LANG_FILES_LIMIT-1 ) {
-        langID = defaultval;
+      status = defaultStatus;
+      if ( defaultValue >= 0 && defaultValue <= LANG_FILES_LIMIT-1 ) {
+        langID = (LangID)defaultValue;
       } else {
         langID = LANG_ENGLISH;
       }
       currLanguageID = langID;
       status = true;
+      break;
+    
+    default:
       break;
   }
 
@@ -4916,23 +5048,69 @@ void *cdr_changelang(int calltype, int keypress, bool defaultstatus, int default
 
 #endif
 
-void load_defaults(const CDRMenuItem *menu_list, usize menu_max) { // set all cheats to default value (values from main_menu_sp)
+void load_defaults() { // set all cheats to default value (values from main_menu_sp)
   // DEBUG_LOG("%lu: load_defaults()", getGametime());
 
-  for( usize i = 0; i < menu_max; i++ ) {
-    void (* func)(int calltype, int keypress, bool defaultstatus, int defaultval) = (void (*)(int, int, bool, int))(menu_list[i].value);
-    if( menu_list[i].conf_id != 0 && menu_list[i].def_stat != -1 ) {
-      DEBUG_LOG("%lu: for: '0x%04X'", getGametime(), menu_list[i].conf_id);
-      if (func) func(FUNC_SET, menu_list[i].cat, menu_list[i].def_stat, 0xDEADBEEF); // set def_stat from CDRMenuItem  -> the cheats have to reset themself to default value
-      ///arg2: is keypress but not used by FUNC_SET -> we use it for categories)
-      ///arg4: is default_value of cheat but is set inside FUNC_SET if necessary
+  for( usize i = 0; i < main_menu_size; i++ ) {
+    if( main_menu[i].conf_id != 0 && main_menu[i].def_stat != -1 ) {
+      DEBUG_LOG("%lu: for: '0x%04X'", getGametime(), main_menu[i].conf_id);
+      main_menu[i].function(FUNC_CI(FUNC_SET, .category = main_menu[i].cat), main_menu[i].def_stat, 0xDEADBEEF); // set def_stat from CDRMenuItem  -> the cheats have to reset themself to default value
+      ///arg2: is default_value of cheat but is set inside FUNC_SET if necessary
     }
   }
 
+  // For the 3 guys that happen to play the japanese version
+  cdr_swapinteractbutton(FUNC_CT(FUNC_SET), GameManager.IsJapanese(), 0);
 }
 
+void *menu_load_defaults(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch ( callInfo.callType )
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasReleasedThisFrame(Control.config.controlsMenu.InteractItem) )
+        load_defaults();
 
-void exit_game() {
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+#ifdef CONFIG
+void *menu_save_config(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch ( callInfo.callType )
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasReleasedThisFrame(Control.config.controlsMenu.InteractItem) )
+        save_config();
+
+    default:
+      break;
+  }
+  
+  return NULL;
+}
+
+void *menu_load_config(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch ( callInfo.callType )
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasReleasedThisFrame(Control.config.controlsMenu.InteractItem) )
+        load_config();
+
+    default:
+      break;
+  }
+  
+  return NULL;
+}
+#endif
+
+static void exit_game() {
   INFO_LOG("%lu: exit_game()", getGametime());
 
   /// TODO: needs a save_thread still running check probably
@@ -4943,25 +5121,72 @@ void exit_game() {
   sceKernelExitGame();
 }
 
+void *menu_exit_game(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch ( callInfo.callType )
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasReleasedThisFrame(Control.config.controlsMenu.InteractItem) )
+        exit_game();
+
+    default:
+      break;
+  }
+  
+  return NULL;
+}
+
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void bttncht_givehealth() {
+static void bttncht_givehealth() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(L, R, CROSS, L, R, SQUARE, L, R);
   else activateCheatCode(UP, DOWN, LEFT, RIGHT, CIRCLE, CIRCLE, L, R);
 }
-void bttncht_givearmor() {
+
+void *menu_bttncht_givehealth(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_givehealth();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_givearmor() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(L, R, CIRCLE, L, R, CROSS, L, R);
   else activateCheatCode(UP, DOWN, LEFT, RIGHT, SQUARE, SQUARE, L, R);
 }
-void bttncht_givemoney() { // int calltype, int keypress, bool defaultstatus
 
-  /* switch( calltype ) {
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {*/
+void *menu_bttncht_givearmor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_givearmor();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_givemoney() { // MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue
+
+  /* switch( callInfo.callType ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {*/
         if( GameManager.game == GTA_LCS ) activateCheatCode(L, R, TRIANGLE, L, R, CIRCLE, L, R);
         else activateCheatCode(UP, DOWN, LEFT, RIGHT, CROSS, CROSS, L, R);
 
-      /*} else if( keypress == PSP_CTRL_TRIANGLE ) {
+      /*} else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
 
@@ -4973,58 +5198,226 @@ void bttncht_givemoney() { // int calltype, int keypress, bool defaultstatus
       }
       break;
   } */
-
 }
 
-void bttncht_weaponset1() {
+void *menu_bttncht_givemoney(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_givemoney();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_weaponset1() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(UP, SQUARE, SQUARE, DOWN, LEFT, SQUARE, SQUARE, RIGHT);
   else activateCheatCode(LEFT, RIGHT, CROSS, UP, DOWN, SQUARE, LEFT, RIGHT);
 }
 
-void bttncht_weaponset2() {
+void *menu_bttncht_weaponset1(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_weaponset1();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_weaponset2() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(UP, CIRCLE, CIRCLE, DOWN, LEFT, CIRCLE, CIRCLE, RIGHT);
   else activateCheatCode(LEFT, RIGHT, SQUARE, UP, DOWN, TRIANGLE, LEFT, RIGHT);
 }
 
-void bttncht_weaponset3() {
+void *menu_bttncht_weaponset2(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_weaponset2();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_weaponset3() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(UP, CROSS, CROSS, DOWN, LEFT, CROSS, CROSS, RIGHT);
   else activateCheatCode(LEFT, RIGHT, TRIANGLE, UP, DOWN, CIRCLE, LEFT, RIGHT);
 }
 
-void bttncht_carsonwater() {
+void *menu_bttncht_weaponset3(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_weaponset3();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_carsonwater() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(CIRCLE, CROSS, DOWN, CIRCLE, CROSS, UP, L, L);
 }
 
-void bttncht_blowupcars() {
+void *menu_bttncht_carsonwater(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_carsonwater();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_blowupcars() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(L, L, LEFT, L, L, RIGHT, CROSS, SQUARE);
   else activateCheatCode(L, R, R, LEFT, RIGHT, SQUARE, DOWN, R);
 }
 
-void bttncht_perftraction() {
+void *menu_bttncht_blowupcars(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_blowupcars();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_perftraction() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(L, UP, LEFT, R, TRIANGLE, CIRCLE, DOWN, CROSS);
   else activateCheatCode(DOWN, LEFT, UP, L, R, TRIANGLE, CIRCLE, CROSS);
 }
 
-void bttncht_unlockmult100() {
+void *menu_bttncht_perftraction(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_perftraction();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_unlockmult100() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(UP, UP, UP, TRIANGLE, TRIANGLE, SQUARE, L, R );
   else activateCheatCode(UP, UP, UP, TRIANGLE, TRIANGLE, CIRCLE, L, R );
 }
 
-void bttncht_spawnrhino() {
+void *menu_bttncht_unlockmult100(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_unlockmult100();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_spawnrhino() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(L, L, LEFT, L, L, RIGHT, TRIANGLE, CIRCLE);
   else activateCheatCode(UP, L, DOWN, R, LEFT, L, RIGHT, R);
 }
 
-void bttncht_playcredits() {
+void *menu_bttncht_spawnrhino(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_spawnrhino();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_playcredits() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(L, R, L, R, UP, DOWN, L, R);
 }
-/* void bttncht_randomplayer() {
+
+void *menu_bttncht_playcredits(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_playcredits();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+/*
+static void bttncht_randomplayer() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(L, L, LEFT, L, L, RIGHT, SQUARE, TRIANGLE);
-} */
-void *bttncht_randomplayer(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval) {
+}
+
+void *menu_bttncht_randomplayer(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_randomplayer();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+*/
+
+void *bttncht_randomplayer(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static int model = -1;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_VALUE: // for config
       return (int*)model;
 
@@ -5038,27 +5431,27 @@ void *bttncht_randomplayer(int calltype, int keypress, bool defaultstatus UNUSED
       #endif
       } return (void *)retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_LEFT && model > -1) { // LEFT
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && model > -1) { // LEFT
         model--;
     if( model == 8 ) model = 7; // skip crashing
     if( model == 78 ) model = 68;
 
-      } else if( keypress == PSP_CTRL_RIGHT && model < 104) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && model < 104) { // RIGHT
         model++;
     if( model == 8 ) model = 9; // skip crashing
     if( model == 69 ) model = 79;
 
-      } else if( keypress == PSP_CTRL_CROSS ) { // CROSS
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         activateCheatCode(L, L, LEFT, L, L, RIGHT, SQUARE, TRIANGLE);
 
-      } else if( keypress == PSP_CTRL_CIRCLE ) { // CIRCLE
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) { // CIRCLE
         model = -1; // random
 
-      } else if( keypress == PSP_CTRL_SQUARE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
         // TODO: unstuck player
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(addr_randompedcheat, sizeof(int));
@@ -5069,44 +5462,136 @@ void *bttncht_randomplayer(int calltype, int keypress, bool defaultstatus UNUSED
       break;
 
     case FUNC_SET:
-      if( defaultval >= 0 && defaultval <= 104 ) { // TODO:
-        model = defaultval;
-    setRandomPedCheat(model);
+      if( defaultValue >= 0 && defaultValue<= 104 ) { // TODO:
+        model = defaultValue;
+        setRandomPedCheat(model);
       } else model = -1;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
 
-void bttncht_bubblehead() {
+static void bttncht_bubblehead() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(DOWN,DOWN,DOWN,CIRCLE,CIRCLE,CROSS,L,R);
 }
 
+void *menu_bttncht_bubblehead(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_bubblehead();
 
-void bttncht_pedsweapons() {
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_pedsweapons() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(R, R, L, R, R, L, RIGHT, CIRCLE);
   else activateCheatCode(UP, L, DOWN, R, LEFT, CIRCLE, RIGHT, TRIANGLE);
 }
 
-void bttncht_pedsattack() {
+void *menu_bttncht_pedsweapons(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_pedsweapons();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_pedsattack() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(L, L, R, L, L, R, UP, TRIANGLE);
   else activateCheatCode(DOWN, TRIANGLE, UP, CROSS, L, R, L, R);
 }
 
-void bttncht_pedsriot() {
+void *menu_bttncht_pedsattack(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_pedsattack();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_pedsriot() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(L, L, R, L, L, R, LEFT, SQUARE);
   else activateCheatCode(R, L, L, DOWN, LEFT, CIRCLE, DOWN, L);
 }
 
-void bttncht_agrodrivers() {
+void *menu_bttncht_pedsriot(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_pedsriot();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_agrodrivers() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(SQUARE, SQUARE, R, CROSS, CROSS, L, CIRCLE, CIRCLE);
   else activateCheatCode(UP, UP, RIGHT, LEFT, TRIANGLE, CIRCLE, CIRCLE, SQUARE);
 }
 
-void bttncht_traffichrome() {
+void *menu_bttncht_agrodrivers(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_agrodrivers();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void bttncht_traffichrome() {
   if( GameManager.game == GTA_LCS ) activateCheatCode(TRIANGLE, R, L, DOWN, DOWN, R, R, TRIANGLE);
   else activateCheatCode(RIGHT, UP, LEFT, DOWN, TRIANGLE, TRIANGLE, L, R);
+}
+
+void *menu_bttncht_traffichrome(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        bttncht_traffichrome();
+
+    default:
+      break;
+  }
+
+  return NULL;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -5121,11 +5606,11 @@ void bttncht_traffichrome() {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *gamespeed(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *gamespeed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static float speed = 1.0f; // game default
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -5144,23 +5629,23 @@ void *gamespeed(int calltype, int keypress, bool defaultstatus, int defaultval) 
       setGamespeed(speed);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if ( keypress == PSP_CTRL_LEFT && speed > 0.1f ) { // LEFT
+    case FUNC_READ_INPUT:
+      if ( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && speed > 0.1f ) { // LEFT
         speed -= 0.1f;
         status = true;
 
-      } else if ( keypress == PSP_CTRL_RIGHT && speed < 3.9f ) { // RIGHT
+      } else if ( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && speed < 3.9f ) { // RIGHT
         speed += 0.1f;
         status = true;
 
-      } else if ( keypress == PSP_CTRL_CROSS ) { // CROSS
+      } else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
-      } else if ( keypress == PSP_CTRL_CIRCLE ) { // CIRCLE
+      } else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) { // CIRCLE
         status = false;
         setGamespeed(1.0f);
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_timescale + gp_, sizeof(float));
@@ -5171,10 +5656,13 @@ void *gamespeed(int calltype, int keypress, bool defaultstatus, int defaultval) 
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
-      if( defaultval > 0 && defaultval <= 40 ) {
-        speed = (float)((float)(defaultval)/10.0f);
+      status = defaultStatus;
+      if( defaultValue > 0 && defaultValue <= 40 ) {
+        speed = (float)defaultValue / 10.0f;
       } else speed = 1.0f;
+      break;
+    
+    default:
       break;
   }
 
@@ -5188,11 +5676,11 @@ void *gamespeed(int calltype, int keypress, bool defaultstatus, int defaultval) 
  *
  * Notes:     Example:   60 / 2 = 30 FPS
  **************************************************************************************************************************************/
-void *fps_cap(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *fps_cap(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static int i = 2; // 30 FPS (game default)
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -5203,8 +5691,8 @@ void *fps_cap(int calltype, int keypress, bool defaultstatus, int defaultval) {
       snprintf(retbuf, sizeof(retbuf), "%i", 60 / i); // 60:3 = 20 FPS
       return retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) { // disable
           fpscap_disable:
           if( addr_fpsCap > 0 ) {
@@ -5221,15 +5709,15 @@ void *fps_cap(int calltype, int keypress, bool defaultstatus, int defaultval) {
           }
         }
       }
-      else if( keypress == PSP_CTRL_LEFT && i < 7 ) { // LEFT
+      else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i < 7 ) { // LEFT
         i++;
         if( status ) goto fpscap_enable; // TODO: change this
       }
-      else if( keypress == PSP_CTRL_RIGHT && i > 1 ) { // RIGHT
+      else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i > 1 ) { // RIGHT
         i--;
         if( status ) goto fpscap_enable; // TODO: change this
       }
-      else if( keypress == PSP_CTRL_TRIANGLE ) {
+      else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(addr_fpsCap, sizeof(short)); // hour value
@@ -5238,9 +5726,9 @@ void *fps_cap(int calltype, int keypress, bool defaultstatus, int defaultval) {
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
-      if( defaultval >= 1 && defaultval <= 7 )
-        i = defaultval;
+      status = defaultStatus;
+      if( defaultValue >= 1 && defaultValue<= 7 )
+        i = defaultValue;
       else // fix for bad config value
         i = 2;
 
@@ -5249,6 +5737,9 @@ void *fps_cap(int calltype, int keypress, bool defaultstatus, int defaultval) {
         else goto fpscap_disable; // TODO: change this
       }
 
+      break;
+    
+    default:
       break;
   }
 
@@ -5266,11 +5757,11 @@ void *fps_cap(int calltype, int keypress, bool defaultstatus, int defaultval) {
  *         - When you are on bike other bike peds can't fall off either!
           -> whole FUNC_APPLY block is only to re-enable checks for traffic bikr peds when you are on foot or on none-bike
  *********************************************************************************************************************************/
-void *neverfalloffbike(int calltype, int keypress, bool defaultstatus) {
+void *neverfalloffbike(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static u32 backup = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -5289,8 +5780,8 @@ void *neverfalloffbike(int calltype, int keypress, bool defaultstatus) {
       clearICacheFor(addr_neverFallOffBike_hitobj);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) { // disable
           neverfalloffbike_disable:
           if( backup != 0 ) {
@@ -5310,9 +5801,12 @@ void *neverfalloffbike(int calltype, int keypress, bool defaultstatus) {
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       if( status ) goto neverfalloffbike_enable; // TODO: change this
       else goto neverfalloffbike_disable; // TODO: change this
+      break;
+    
+    default:
       break;
   }
 
@@ -5326,10 +5820,10 @@ void *neverfalloffbike(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:     Because vehicles don't like teleportation there is an aditionl fix needed to "calm down" momentum values. see "SetPlayerPositionFixForVehicle()"
  ******************************************************************************************************************************************************/
-void *teleporter(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval) {
+void *teleporter(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static array_uidx i = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_VALUE: // for config
       return (int*)(int)i;
@@ -5337,20 +5831,20 @@ void *teleporter(int calltype, int keypress, bool defaultstatus UNUSED, int defa
     case FUNC_GET_STRING:
       return (void *)(_t(GameManager.game == GTA_LCS ? lcs_teleports[i].name : vcs_teleports[i].name));
 
-    case FUNC_CHANGE_VALUE:
-      if ( keypress == PSP_CTRL_LEFT && i > 1 ) { // LEFT
+    case FUNC_READ_INPUT:
+      if ( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 1 ) { // LEFT
         i--;
 
-      } else if ( keypress == PSP_CTRL_RIGHT ) { // RIGHT
+      } else if ( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { // RIGHT
         if( GameManager.game == GTA_LCS && i < lcs_teleportersize ) i++;
         else if( i < vcs_teleportersize ) i++;
 
-      } else if ( keypress == PSP_CTRL_CROSS ) { // CROSS
+      } else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         const Vector3D *teleport_position = GameManager.game == GTA_LCS ? &lcs_teleports[i].position : &vcs_teleports[i].position;
         SetPlayerPosition(teleport_position->x, teleport_position->y, teleport_position->z);
         closeMenu();
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(pobj+0x30, sizeof(float));
@@ -5362,11 +5856,14 @@ void *teleporter(int calltype, int keypress, bool defaultstatus UNUSED, int defa
       break;
 
     case FUNC_SET:
-      if( defaultval >= 0 && defaultval <= (GameManager.game == GTA_LCS ? lcs_teleportersize : vcs_teleportersize) )
-        i = defaultval;
+      if( defaultValue >= 0 && defaultValue <= (GameManager.game == GTA_LCS ? lcs_teleportersize : vcs_teleportersize) )
+        i = defaultValue;
       else
         i = GameManager.game == GTA_LCS ? 26 : 27; // default teleport location in list
 
+      break;
+    
+    default:
       break;
   }
 
@@ -5503,10 +6000,10 @@ u8str readMissionNameFromSCM(int mission_number) {
 }
 
 #ifdef PREVIEW
-void *mission_select(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval) {
+void *mission_select(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static int i = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_VALUE: // for config
       return (int*)i;
@@ -5516,15 +6013,15 @@ void *mission_select(int calltype, int keypress, bool defaultstatus UNUSED, int 
       //snprintf(retbuf, sizeof(retbuf), "%d", i);
       return (void*)retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if ( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
+    case FUNC_READ_INPUT:
+      if ( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
         i--;
 
-      } else if ( keypress == PSP_CTRL_RIGHT ) { // RIGHT
+      } else if ( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { // RIGHT
         i++;
         // TODO: get missions number
 
-      } else if ( keypress == PSP_CTRL_CROSS ) { // CROSS
+      } else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         /*
         LCS
 
@@ -5571,7 +6068,7 @@ void *mission_select(int calltype, int keypress, bool defaultstatus UNUSED, int 
           0x23, 0x00
         };*/
 
-        CustomScriptExecute((int)&script_startmission); // make game execute it
+        CustomScriptExecute((uaddr)&script_startmission); // make game execute it
 
         closeMenu();
 
@@ -5579,11 +6076,14 @@ void *mission_select(int calltype, int keypress, bool defaultstatus UNUSED, int 
       break;
 
     case FUNC_SET:
-      if( defaultval >= 0 )
-        i = defaultval;
+      if( defaultValue >= 0 )
+        i = defaultValue;
       else
         i = 0;
 
+      break;
+    
+    default:
       break;
   }
 
@@ -5591,8 +6091,7 @@ void *mission_select(int calltype, int keypress, bool defaultstatus UNUSED, int 
 }
 #endif
 
-
-void mission_selector() {
+static void mission_selector() {
   closeMenu();
 
   static byte script[10];
@@ -5621,7 +6120,7 @@ void mission_selector() {
         script[pos++] = *(byte*)(address+2);
         script[pos++] = *(byte*)(address+3);
 
-        CustomScriptExecute((int)&script); // make game execute it
+        CustomScriptExecute((uaddr)&script); // make game execute it
         return;
       }
     }
@@ -5629,8 +6128,23 @@ void mission_selector() {
   setTimedTextbox("Error: LEVSKIP not found?!", 7.00f); // error
 }
 
+void *menu_mission_selector(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        mission_selector();
 
-//void *load_building(int calltype, int keypress, bool defaultstatus, int defaultval) {
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+
+//void *load_building(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
 //  static int i = 0;
 
   /*
@@ -5799,7 +6313,7 @@ void mission_selector() {
     0x4E, 0x00
   };
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_VALUE: //for config
       return (int*)i;
@@ -5808,14 +6322,14 @@ void mission_selector() {
       snprintf(retbuf, sizeof(retbuf), "%d - %s", lcs_buildings[i].no, lcs_buildings[i].name);
       return (void*)retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if ( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
+    case FUNC_READ_INPUT:
+      if ( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
         i--;
 
-      } else if ( keypress == PSP_CTRL_RIGHT && i < lcs_buildingssize ) { // RIGHT
+      } else if ( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < lcs_buildingssize ) { // RIGHT
         i++;
 
-      } else if ( keypress == PSP_CTRL_CROSS ) { // CROSS
+      } else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
 
         ///    ///    ///    ///    ///    ///
 
@@ -5955,12 +6469,12 @@ void mission_selector() {
 
         CustomScriptAdd(script_terminate, ARRAY_SIZE(script_terminate);
 
-        CustomScriptExecute((int)&script_terminate); //make game execute it
+        CustomScriptExecute((uaddr)&script_terminate); //make game execute it
 
 
         //closeMenu();
 
-      } else if ( keypress == PSP_CTRL_CIRCLE ) { ///CIRCLE
+      } else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) { ///CIRCLE
 
         ///    ///    ///    ///    ///    ///
 
@@ -6000,7 +6514,7 @@ void mission_selector() {
 
         //closeMenu();
 
-      } else if ( keypress == PSP_CTRL_SQUARE ) { ///SQUARE
+      } else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) { ///SQUARE
 
         ///    ///    ///    ///    ///    ///
 
@@ -6019,11 +6533,14 @@ void mission_selector() {
       break;
 
     case FUNC_SET:
-      if( defaultval >= 0 )
-        i = defaultval;
+      if( defaultValue >= 0 )
+        i = defaultValue;
       else
         i = 0;
 
+      break;
+    
+    default:
       break;
   }
 
@@ -6037,25 +6554,28 @@ void mission_selector() {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *skip_intros(int calltype, int keypress, bool defaultstatus) {
+void *skip_intros(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       if( status ) {
         MAKE_DUMMY_FUNCTION(addr_skipIntroMovie, 0);
         clearICacheFor(addr_skipIntroMovie);
         clearICacheFor(addr_skipIntroMovie+0x4);
 	  }
+      break;
+    
+    default:
       break;
   }
 
@@ -6071,20 +6591,23 @@ void *skip_intros(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:     Toggleing cheat will automatically write to config.ini!
  **************************************************************************************************************************************/
-void *debug_loadscreens(int calltype, int keypress, bool defaultstatus) {
+void *debug_loadscreens(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6099,20 +6622,23 @@ void *debug_loadscreens(int calltype, int keypress, bool defaultstatus) {
  * Notes:     VCS's Multiplayer loadscreen are lower quality and look quite bad.
         Furthermore VCS has random loadscreens already. And 12 singleplayer ones btw!! (LCS has 4 hardcoded only!)
  **************************************************************************************************************************************/
-void *random_loadscreens(int calltype, int keypress, bool defaultstatus) {
+void *random_loadscreens(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6157,11 +6683,11 @@ All LCS:
 
  *
  **************************************************************************************************************************************/
-void *disable_textures(int calltype, int keypress, bool defaultstatus) {
+void *disable_textures(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   uaddr offs = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6201,10 +6727,10 @@ void *disable_textures(int calltype, int keypress, bool defaultstatus) {
 
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(render + gp_, sizeof(int)); // health value
@@ -6213,7 +6739,10 @@ void *disable_textures(int calltype, int keypress, bool defaultstatus) {
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6227,10 +6756,10 @@ void *disable_textures(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:     /
  **************************************************************************************************************************************/
-void *godmode(int calltype, int keypress, bool defaultstatus) {
+void *godmode(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6239,13 +6768,13 @@ void *godmode(int calltype, int keypress, bool defaultstatus) {
       setPedNeverOnFire(pplayer); //0 = true
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) { // disable
           setPedHealthAndArmor(pplayer, (float)(getMaxHealthMultiplier()), (float)(getMaxArmorMultiplier()));
         }
         status = !status;
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(GTA_ADDR(pplayer, 0x4B8, 0x4E4), sizeof(float)); // health value
@@ -6256,7 +6785,10 @@ void *godmode(int calltype, int keypress, bool defaultstatus) {
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6270,10 +6802,10 @@ void *godmode(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:     /
  **************************************************************************************************************************************/
-void *powerjump(int calltype, int keypress, bool defaultstatus) {
+void *powerjump(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6289,11 +6821,11 @@ void *powerjump(int calltype, int keypress, bool defaultstatus) {
           setFloat(GTA_ADDR(pplayer, 0x74, 0x144), getFloat(pplayer) * speed);
 
           /// up-thrust
-          if( current_buttons & PSP_CTRL_SQUARE ) // SQUARE pressed
+          if( Control.BeingPressed(INPUT_SQUARE) ) // SQUARE pressed
             setFloat(GTA_ADDR(pplayer, 0x98, 0x148), getFloat(GTA_ADDR(pplayer, 0x98, 0x148)) + 0.02f );
 
           /// turn
-          setFloat(GTA_ADDR(pplayer, 0x88, 0x78), -0.02f * xstick);
+          setFloat(GTA_ADDR(pplayer, 0x88, 0x78), -0.02f * Control.LeftStick.x);
 
           /// set rolling after landing animation in the current direction
           setFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0), getFloat(GTA_ADDR(pplayer, 0x4E4, 0x8D4))); // continuously setting current dir
@@ -6301,13 +6833,16 @@ void *powerjump(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if ( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6321,10 +6856,10 @@ void *powerjump(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:     VCS is handled differently. Using the same bitflag (which is at 0x1CF btw) unloads the ped?!
  **************************************************************************************************************************************/
-void *invisible(int calltype, int keypress, bool defaultstatus) {
+void *invisible(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6332,11 +6867,11 @@ void *invisible(int calltype, int keypress, bool defaultstatus) {
       setPedInvisible(pplayer, ON);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         setPedInvisible(pplayer, status);
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         if( GameManager.game == GTA_LCS ) hex_marker_addx(pplayer+0x19A, sizeof(byte));
@@ -6346,7 +6881,10 @@ void *invisible(int calltype, int keypress, bool defaultstatus) {
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6361,10 +6899,10 @@ void *invisible(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *ignored(int calltype, int keypress, bool defaultstatus) {
+void *ignored(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6372,11 +6910,11 @@ void *ignored(int calltype, int keypress, bool defaultstatus) {
       setPedIgnoredByEveryone(pplayer, ON);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         setPedIgnoredByEveryone(pplayer, status);
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         int temp = GTA_ADDR(pplayer, 0x82E, 0x90E);
         hex_marker_clear();
@@ -6386,7 +6924,10 @@ void *ignored(int calltype, int keypress, bool defaultstatus) {
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6400,11 +6941,11 @@ void *ignored(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *warp_out_water(int calltype, int keypress, bool defaultstatus) {
+void *warp_out_water(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static uint32 timer = 0;
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6415,10 +6956,10 @@ void *warp_out_water(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
-      } /*else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } /*else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         int temp = pplayer + 0x142;
         hex_marker_clear();
@@ -6428,7 +6969,10 @@ void *warp_out_water(int calltype, int keypress, bool defaultstatus) {
       }*/ break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6441,11 +6985,11 @@ void *warp_out_water(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *warp_out_water_veh(int calltype, int keypress, bool defaultstatus) {
+void *warp_out_water_veh(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static uint32 timer = 0;
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6456,13 +7000,16 @@ void *warp_out_water_veh(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6482,10 +7029,10 @@ void *warp_out_water_veh(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:     /
  **************************************************************************************************************************************/
-void *unlimited_ammo(int calltype, int keypress, bool defaultstatus) {
+void *unlimited_ammo(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6497,11 +7044,12 @@ void *unlimited_ammo(int calltype, int keypress, bool defaultstatus) {
       setPedAmmoForWeapon(pplayer, WEAPON_ASSAULT, 10000, 99999); // Assault
       setPedAmmoForWeapon(pplayer, WEAPON_ROCKET,  10000, 99999); // Rocket & Minigun
       setPedAmmoForWeapon(pplayer, WEAPON_SNIPER,  10000, 99999); // Sniper
-      setPedAmmoForWeapon(pplayer, WEAPON_CAMERA,  10000, 99999); // Photos
+      // Breaks detonator :(
+      // setPedAmmoForWeapon(pplayer, WEAPON_CAMERA,  10000, 99999); // Photos (Detonator in VCS?)
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         if(!status) { // TODO: reset default values once (these are not the default ones though)
           setPedAmmoForWeapon(pplayer, WEAPON_GRENADE,   0, 200); // Grenades
@@ -6511,12 +7059,15 @@ void *unlimited_ammo(int calltype, int keypress, bool defaultstatus) {
           setPedAmmoForWeapon(pplayer, WEAPON_ASSAULT, 100, 200); // Assault
           setPedAmmoForWeapon(pplayer, WEAPON_ROCKET,  100, 200); // Rocket & Minigun
           setPedAmmoForWeapon(pplayer, WEAPON_SNIPER,  100, 200); // Sniper
-          setPedAmmoForWeapon(pplayer, WEAPON_CAMERA,  100, 200); // Photos
+          // setPedAmmoForWeapon(pplayer, WEAPON_CAMERA,  100, 200); // Photos (Detonator in VCS?)
         }
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6533,14 +7084,14 @@ void *unlimited_ammo(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:     setPedMass(pplayer, 70, 100); is default
  **************************************************************************************************************************************/
-void *heavy_player(int calltype, int keypress, bool defaultstatus) {
+void *heavy_player(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static uaddr pplyrbckp = 0;
   static int vehicleflag = 0;
   static float backup1 = 0;
   static float backup2 = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6568,8 +7119,8 @@ void *heavy_player(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) { // disable
           heavyplayer_disable:
           if( pplayer == pplyrbckp && backup1 > 0) { // if backups were made -> set them back
@@ -6579,7 +7130,7 @@ void *heavy_player(int calltype, int keypress, bool defaultstatus) {
           status = false;
         } else status = true;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(pplayer+0xD0, sizeof(float));
@@ -6589,9 +7140,12 @@ void *heavy_player(int calltype, int keypress, bool defaultstatus) {
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       if( !status )
         goto heavyplayer_disable; // TODO: change this
+      break;
+    
+    default:
       break;
   }
 
@@ -6608,11 +7162,11 @@ void *heavy_player(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *heavy_vehicle(int calltype, int keypress, bool defaultstatus) {
+void *heavy_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static int lastcar = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6631,8 +7185,8 @@ void *heavy_vehicle(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           if( pcar && pcar_type != VEHICLE_BOAT ) { // in vehicle (not boat) -> reset to normal stats
             setFloat(pcar + 0xD0, getFloat(pcar+0xD0)/1000); //
@@ -6645,7 +7199,10 @@ void *heavy_vehicle(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6662,29 +7219,32 @@ void *heavy_vehicle(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes: NOT Handbrake, only normal brake
  **************************************************************************************************************************************/
-void *powerbrake(int calltype, int keypress, bool defaultstatus) {
+void *powerbrake(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
     case FUNC_APPLY:
-      if( pcar && (current_buttons & PSP_CTRL_SQUARE) && (getVehicleCurrentGear( pcar ) >= 0x2) ) { // activate power brake only if gear is 2 or higher
+      if( pcar && (Control.BeingPressed(INPUT_SQUARE)) && (getVehicleCurrentGear( pcar ) >= 0x2) ) { // activate power brake only if gear is 2 or higher
         setFloat(GTA_ADDR(pcar, 0x70, 0x140), 0.0f);
         setFloat(GTA_ADDR(pcar, 0x74, 0x144), 0.0f);
 
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6697,18 +7257,18 @@ void *powerbrake(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *nitro(int calltype, int keypress, bool defaultstatus) {
+void *nitro(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static uint32 nos_time = 0;
   static int exhaust_backup = 0;
   static float thrust = 0.015f;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
     case FUNC_APPLY:
-      if( pcar && (pressed_buttons & PSP_CTRL_CIRCLE) && (getVehicleCurrentGear( pcar ) >= 0x2) && !flag_menu_running ) { // activate nitro only if gear is 2 or higher
+      if( pcar && (Control.WasPressedThisFrame(INPUT_CIRCLE)) && (getVehicleCurrentGear( pcar ) >= 0x2) && !flag_menu_running ) { // activate nitro only if gear is 2 or higher
         nos_time = gametimer + 2000; // 2 sec
       }
 
@@ -6724,7 +7284,7 @@ void *nitro(int calltype, int keypress, bool defaultstatus) {
           setInt(GTA_ADDR(exhaust_offs, 0x70, 0x60), 0x00CC1111 ); // blue-ish
         }
 
-        if( pcar && (current_buttons & (flag_swapxr ? PSP_CTRL_RTRIGGER : PSP_CTRL_CROSS)) && !flag_menu_running && isVehicleInAir( pcar ) == 0 && isVehicleUpsideDown( pcar ) == 0 ) {
+        if( pcar && Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle) && !flag_menu_running && isVehicleInAir( pcar ) == 0 && isVehicleUpsideDown( pcar ) == 0 ) {
 
           /// FOV
           setFieldOfView( getFieldOfView() + 4.0f);
@@ -6747,8 +7307,8 @@ void *nitro(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) { // reset
           /// Reset Exhaust Color
           if( exhaust_backup ) {
@@ -6763,7 +7323,10 @@ void *nitro(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6777,12 +7340,81 @@ void *nitro(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *rocketboost(int calltype, int keypress, bool defaultstatus, int defaultval) {
+#ifdef PREVIEW
+
+void *rocketboost(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  static bool status;
+  static bool disableInAirCheck;
+  static int boost = 0;
+  static float thrust = 0.002f;
+
+  switch( callInfo.callType ) {
+    case FUNC_GET_STATUS:
+      return (int*)status;
+
+    case FUNC_GET_VALUE:
+      return (int*)boost;
+
+    case FUNC_GET_STRING:
+      snprintf(retbuf, sizeof(retbuf), "%i%s", boost, BOOLSTRCUSTOM(disableInAirCheck, " (air check off)", ""));
+      return (void *)retbuf;
+
+    case FUNC_APPLY:
+      if( pcar && boost > 0 && Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle) && !flag_menu_running && isVehicleUpsideDown( pcar ) == 0 ) {
+
+        /// boats are inWater = true and inAir = true
+        if( (disableInAirCheck || isVehicleInAir( pcar ) == 0) /*|| driveonwater(FUNC_GET_STATUS, -1, -1)*/ /*|| ((pcar_type == VEHICLE_BOAT) && isVehicleInWater( pcar )*/ ) { // boats behave uncontrollable with boost and for VCS the "isVehicleInWater" is no bool? Sometimes 2 or 3 even?!
+
+          /// SPEED
+          setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) + getFloat(pcar+0x10) * ((boost+1) * thrust) );
+          setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) + getFloat(pcar+0x14) * ((boost+1) * thrust) );
+          setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) + getFloat(pcar+0x18) * ((boost+1) * thrust) );
+        }
+      }
+      break;
+
+    case FUNC_READ_INPUT:
+
+      if ( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && boost > 0 ) { // LEFT
+        boost--;
+
+      } else if ( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && boost < 50 ) { // RIGHT
+        boost++;
+
+      } else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) { // CIRCLE
+        boost = 0;
+      }
+
+      else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) { // CIRCLE
+        disableInAirCheck = !disableInAirCheck;
+      }
+
+      status = boost != 0;
+      break;
+
+    case FUNC_SET:
+      status = defaultStatus;
+      if( defaultValue >= 0 && defaultValue <= 50 )
+        boost = defaultValue;
+      else // fix for bad config value
+        boost = 0;
+      break;
+    
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+#else
+
+void *rocketboost(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static int boost = 0;
   static float thrust = 0.002f;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6794,7 +7426,7 @@ void *rocketboost(int calltype, int keypress, bool defaultstatus, int defaultval
       return (void *)retbuf;
 
     case FUNC_APPLY:
-      if( pcar && boost > 0 && (current_buttons & (flag_swapxr ? PSP_CTRL_RTRIGGER : PSP_CTRL_CROSS)) && !flag_menu_running && isVehicleUpsideDown( pcar ) == 0 ) {
+      if( pcar && boost > 0 && Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle) && !flag_menu_running && isVehicleUpsideDown( pcar ) == 0 ) {
 
         /// boats are inWater = true and inAir = true
         if( (isVehicleInAir( pcar ) == 0) /*|| driveonwater(FUNC_GET_STATUS, -1, -1)*/ /*|| ((pcar_type == VEHICLE_BOAT) && isVehicleInWater( pcar )*/ ) { // boats behave uncontrollable with boost and for VCS the "isVehicleInWater" is no bool? Sometimes 2 or 3 even?!
@@ -6807,15 +7439,15 @@ void *rocketboost(int calltype, int keypress, bool defaultstatus, int defaultval
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
+    case FUNC_READ_INPUT:
 
-      if ( keypress == PSP_CTRL_LEFT && boost > 0 ) { // LEFT
+      if ( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && boost > 0 ) { // LEFT
         boost--;
 
-      } else if ( keypress == PSP_CTRL_RIGHT && boost < 50 ) { // RIGHT
+      } else if ( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && boost < 50 ) { // RIGHT
         boost++;
 
-      } else if ( keypress == PSP_CTRL_CIRCLE ) { // CIRCLE
+      } else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) { // CIRCLE
         boost = 0;
       }
 
@@ -6823,16 +7455,21 @@ void *rocketboost(int calltype, int keypress, bool defaultstatus, int defaultval
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
-      if( defaultval >= 0 && defaultval <= 50 )
-        boost = defaultval;
+      status = defaultStatus;
+      if( defaultValue >= 0 && defaultValue <= 50 )
+        boost = defaultValue;
       else // fix for bad config value
         boost = 0;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
+
+#endif
 
 /** untouchable **********************************************************************************************************************
  *
@@ -6840,11 +7477,11 @@ void *rocketboost(int calltype, int keypress, bool defaultstatus, int defaultval
  *
  * Notes: https://twitter.com/TheAdmiester/status/1571894351579545602
  **************************************************************************************************************************************/
-void *untouchable(int calltype, int keypress, bool defaultstatus) {
+void *untouchable(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   //static forcemult = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6854,7 +7491,7 @@ void *untouchable(int calltype, int keypress, bool defaultstatus) {
      //drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 5.0f, 45.0f, WHITE, "forcemult: %f", forcemult);
 
       /// check if conditions meet
-      //if( pcar && /*(pressed_buttons & PSP_CTRL_DOWN) &&*/ !flag_menu_running ) {
+      //if( pcar && /*(Control.WasPressedThisFrame(INPUT_DOWN)) &&*/ !flag_menu_running ) {
 
 
         /// loop all vehicles
@@ -6917,14 +7554,17 @@ void *untouchable(int calltype, int keypress, bool defaultstatus) {
       //}
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6938,11 +7578,11 @@ void *untouchable(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *tank(int calltype, int keypress, bool defaultstatus) {
+void *tank(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static bool toggle = true;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6957,17 +7597,20 @@ void *tank(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       }
-      if( keypress == PSP_CTRL_SQUARE ) { // SQUARE
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) { // SQUARE
         toggle = !toggle;
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -6980,10 +7623,10 @@ void *tank(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *driveonwater(int calltype, int keypress, bool defaultstatus) {
+void *driveonwater(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -6993,14 +7636,17 @@ void *driveonwater(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -7014,10 +7660,10 @@ void *driveonwater(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *automaticflipover(int calltype, int keypress, bool defaultstatus) {
+void *automaticflipover(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -7039,14 +7685,17 @@ void *automaticflipover(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -7069,11 +7718,11 @@ void *automaticflipover(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *indestr_vehicle(int calltype, int keypress, bool defaultstatus) {
+void *indestr_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static uaddr lastcar = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -7090,14 +7739,14 @@ void *indestr_vehicle(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) { // reset
           setVehicleHealth(pcar, 1000.0f); // reset car health
           lastcar = 0;
         }
         status = !status;
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         if( pcar ) {
           #ifdef HEXEDITOR
 
@@ -7113,7 +7762,10 @@ void *indestr_vehicle(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -7127,11 +7779,11 @@ void *indestr_vehicle(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *lockdoors(int calltype, int keypress, bool defaultstatus) {
+void *lockdoors(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static uaddr lastcar = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -7146,15 +7798,15 @@ void *lockdoors(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) { // reset
           if( pcar )
             setVehicleDoorsLocked(pcar, false); // reset
           lastcar = 0;
         }
         status = !status;
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         if( pcar ) {
           #ifdef HEXEDITOR
           int temp = GTA_ADDR(pcar, 0x294, 0x2A8);
@@ -7167,7 +7819,10 @@ void *lockdoors(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -7194,7 +7849,7 @@ void *lockdoors(int calltype, int keypress, bool defaultstatus) {
       FUN_0020a0e8_ApplyMoveForce
 
  **************************************************************************************************************************************/
-void *hover_vehicle(int calltype, int keypress, bool defaultstatus) {
+void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = false;
   static int lastcar = 0; // for backup
   static float speed, xyspeed;
@@ -7203,7 +7858,7 @@ void *hover_vehicle(int calltype, int keypress, bool defaultstatus) {
   static uint32 hovermation_time = 0;
   static const wchar_t *delo = L"Delorean";
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -7215,7 +7870,7 @@ void *hover_vehicle(int calltype, int keypress, bool defaultstatus) {
           setInt(global_m_pVehicleNameToPrint, (int)&delo[0]); // redirect m_pVehicleNameToPrint
 
           if( !status ) // only when real cheat is disabled (otherwise double apply)
-            hover_vehicle(FUNC_APPLY, -1, -1); // apply hover cheat in loop
+            hover_vehicle(FUNC_CT(FUNC_APPLY), -1, -1); // apply hover cheat in loop
 
         } else {
           if( getInt(global_m_pVehicleNameToPrint) == (int)&delo[0] ) { // fix - was delorean before -> do restore stuff
@@ -7266,22 +7921,22 @@ void *hover_vehicle(int calltype, int keypress, bool defaultstatus) {
 
         /// always keep car level #OK
         // flip vehicle forward/backward + up/down with analog
-        setFloat(GTA_ADDR(pcar, 0x80, 0x70), getFloat(pcar) * (-(getFloat(pcar+0x18)-(ystick/2)) * 0.1) );
-        setFloat(GTA_ADDR(pcar, 0x84, 0x74), getFloat(pcar+0x4) * (-(getFloat(pcar+0x18)-(ystick/2)) * 0.1) );
-        setFloat(GTA_ADDR(pcar, 0x88, 0x78), getFloat(pcar+0x8) * (-(getFloat(pcar+0x18)-(ystick/2)) * 0.1) );
+        setFloat(GTA_ADDR(pcar, 0x80, 0x70), getFloat(pcar) * (-(getFloat(pcar+0x18)-(Control.LeftStick.y/2)) * 0.1) );
+        setFloat(GTA_ADDR(pcar, 0x84, 0x74), getFloat(pcar+0x4) * (-(getFloat(pcar+0x18)-(Control.LeftStick.y/2)) * 0.1) );
+        setFloat(GTA_ADDR(pcar, 0x88, 0x78), getFloat(pcar+0x8) * (-(getFloat(pcar+0x18)-(Control.LeftStick.y/2)) * 0.1) );
 
         // flip adjustments + ///roll vehicle left/right  + left/right leaning with analog
-        setFloat(GTA_ADDR(pcar, 0x80, 0x70), getFloat(GTA_ADDR(pcar, 0x80, 0x70)) + getFloat(pcar+0x10) * ( (getFloat(pcar+0x8)+(xstick/2)) * 0.1) );
-        setFloat(GTA_ADDR(pcar, 0x84, 0x74), getFloat(GTA_ADDR(pcar, 0x84, 0x74)) + getFloat(pcar+0x14) * ( (getFloat(pcar+0x8)+(xstick/2)) * 0.1) );
-        setFloat(GTA_ADDR(pcar, 0x88, 0x78), getFloat(GTA_ADDR(pcar, 0x88, 0x78)) + getFloat(pcar+0x18) * ( (getFloat(pcar+0x8)+(xstick/2)) * 0.1) );
+        setFloat(GTA_ADDR(pcar, 0x80, 0x70), getFloat(GTA_ADDR(pcar, 0x80, 0x70)) + getFloat(pcar+0x10) * ( (getFloat(pcar+0x8)+(Control.LeftStick.x/2)) * 0.1) );
+        setFloat(GTA_ADDR(pcar, 0x84, 0x74), getFloat(GTA_ADDR(pcar, 0x84, 0x74)) + getFloat(pcar+0x14) * ( (getFloat(pcar+0x8)+(Control.LeftStick.x/2)) * 0.1) );
+        setFloat(GTA_ADDR(pcar, 0x88, 0x78), getFloat(GTA_ADDR(pcar, 0x88, 0x78)) + getFloat(pcar+0x18) * ( (getFloat(pcar+0x8)+(Control.LeftStick.x/2)) * 0.1) );
 
         /// turning left/right #OK
-        setFloat(GTA_ADDR(pcar, 0x88, 0x78), -0.04f * xstick); // spin vehicle around Z world axis (slow turning -0.02 | -0.05 faster turning)
+        setFloat(GTA_ADDR(pcar, 0x88, 0x78), -0.04f * Control.LeftStick.x); // spin vehicle around Z world axis (slow turning -0.02 | -0.05 faster turning)
 
         ///manual hovering up/down
-        if( (current_buttons & PSP_CTRL_UP) && ((xyspeed < 0.1f) || (current_buttons & (flag_swapxr ? PSP_CTRL_CROSS : PSP_CTRL_RTRIGGER))) && !flag_menu_running )
+        if( (Control.BeingPressed(INPUT_UP)) && ((xyspeed < 0.1f) || Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle)) && !flag_menu_running )
           setFloat(GTA_ADDR(pcar, 0x98, 0x148), getFloat(GTA_ADDR(pcar, 0x98, 0x148)) + 0.02); // 0.015 for LCS?
-        if( (current_buttons & PSP_CTRL_DOWN) && ((xyspeed < 0.1f) || (current_buttons & (flag_swapxr ? PSP_CTRL_CROSS : PSP_CTRL_RTRIGGER))) && !flag_menu_running ) {
+        if( (Control.BeingPressed(INPUT_DOWN)) && ((xyspeed < 0.1f) || Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle)) && !flag_menu_running ) {
           setFloat(GTA_ADDR(pcar, 0x98, 0x148), getFloat(GTA_ADDR(pcar, 0x98, 0x148)) - 0.02);
         }
 
@@ -7302,7 +7957,7 @@ void *hover_vehicle(int calltype, int keypress, bool defaultstatus) {
 
         ///////////////////////////////////////////////////////////
 
-        if( !(current_buttons & (flag_swapxr ? PSP_CTRL_CROSS : PSP_CTRL_RTRIGGER)) ) { /// "handbrake" keeps momentum (old style)
+        if( Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle) ) { /// "handbrake" keeps momentum (old style)
           if( xyspeed > 0.1f ) { // to allow hover animation without force forward
             if( getVehicleCurrentGear(pcar) > 0 ) { // not in reverse
               /// keep the momentum in the direction the vehicle
@@ -7319,12 +7974,12 @@ void *hover_vehicle(int calltype, int keypress, bool defaultstatus) {
         }
 
         /// thrust, reverse & automatically slowing down (could also be done by setting lower/higher speed but I'd like to keep the "handbrake feature")
-        if( current_buttons & (flag_swapxr ? PSP_CTRL_RTRIGGER : PSP_CTRL_CROSS) && !flag_menu_running ) {  /// forward
+        if( Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle) && !flag_menu_running ) {  /// forward
           setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) + getFloat(pcar+0x10) * 0.010);
           setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) + getFloat(pcar+0x14) * 0.010);
           setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) + getFloat(pcar+0x18) * 0.022);
 
-        } else if( current_buttons & PSP_CTRL_SQUARE && !flag_menu_running ) { /// break & reverse
+        } else if( Control.BeingPressed(Control.config.controlsOthers.BrakeVehicle) && !flag_menu_running ) { /// break & reverse
           if( getVehicleCurrentGear(pcar) > 0 || speed < 0.5f ) { /// limit reverse speed
             setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) - getFloat(pcar+0x10) * 0.02);
             setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) - getFloat(pcar+0x14) * 0.02);
@@ -7363,8 +8018,8 @@ void *hover_vehicle(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         if( status ) {
           if( pcar && (pcar_type == VEHICLE_CAR || pcar_type == VEHICLE_BIKE) ) {
             setVehicleGravityApplies(pcar, true); // restore gravity for vehicle
@@ -7378,7 +8033,7 @@ void *hover_vehicle(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
 
       if( pplayer && lastcar && (pcar_type == VEHICLE_CAR || pcar_type == VEHICLE_BIKE) ) {
         setVehicleGravityApplies(lastcar, true); // restore gravity for vehicle
@@ -7386,6 +8041,9 @@ void *hover_vehicle(int calltype, int keypress, bool defaultstatus) {
         wheels = 0;
         lastcar = 0;
       }
+      break;
+    
+    default:
       break;
   }
 
@@ -7403,10 +8061,10 @@ void *hover_vehicle(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *aim_of_death(int calltype, int keypress, bool defaultstatus) {
+void *aim_of_death(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -7419,13 +8077,16 @@ void *aim_of_death(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) // CROSS
         status = !status;
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -7439,11 +8100,21 @@ void *aim_of_death(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:     z coordinate is ignored here
  **************************************************************************************************************************************/
-void stepthroughwall() {
-  if( pplayer ) {
-    setFloat(pobj+0x30, getFloat(pplayer+0x30) + ( cosf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 1.2f ) );
-    setFloat(pobj+0x34, getFloat(pplayer+0x34) + ( sinf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 1.2f ) );
+void *stepthroughwall(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) && pplayer ) {
+        setFloat(pobj+0x30, getFloat(pplayer+0x30) + ( cosf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 1.2f ) );
+        setFloat(pobj+0x34, getFloat(pplayer+0x34) + ( sinf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 1.2f ) );
+      }
+
+    default:
+      break;
   }
+
+  return NULL;
 }
 
 
@@ -7469,16 +8140,15 @@ void stepthroughwall() {
 static bool gravity_reverse     = false;
 bool alt_gravity_button_pressed = false;
 
-void *world_gravity(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static float gravity = 1.0f; // 2.0g * 0.008f = 0.016f
   static float val;
   int val2;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
-      if( keypress == 42 )
-        return (int*)gravity_reverse; // for config
+      if( callInfo.getConfigValue ) return (int*)gravity_reverse; // for config
       else return (int*)status; // for cheat status
 
     case FUNC_GET_VALUE: // for config
@@ -7494,7 +8164,7 @@ void *world_gravity(int calltype, int keypress, bool defaultstatus, int defaultv
       val = (gravity * 0.008f);
       val2 = getInt((int)&val) >> 16;
 
-      if( (gravity_reverse && ( current_buttons & PSP_CTRL_UP ) && !flag_menu_running) || alt_gravity_button_pressed) { // flag_menu_stop will prevent going up in menu trigger it
+      if( (gravity_reverse && ( Control.BeingPressed(INPUT_UP) ) && !flag_menu_running) || alt_gravity_button_pressed) { // flag_menu_stop will prevent going up in menu trigger it
         val2 -= 0x8000; // make negative
       }
       setShort(addr_worldgravity, val2);
@@ -7507,15 +8177,15 @@ void *world_gravity(int calltype, int keypress, bool defaultstatus, int defaultv
       snprintf(retbuf, sizeof(retbuf), "%.1fg   %s", gravity, gravity_reverse ? "up = reverse" : "");
       return retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = true;
         gravity_reverse = !gravity_reverse;
 
-      } else if( keypress == PSP_CTRL_CIRCLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) {
         gravity = 1.0f;
 
-      } else if( keypress == PSP_CTRL_LEFT && gravity > -11.0f ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && gravity > -11.0f ) { // LEFT
         if( gravity >= -4.9f && gravity <= 5.9f )
           gravity -= 0.1f;
         else
@@ -7523,14 +8193,14 @@ void *world_gravity(int calltype, int keypress, bool defaultstatus, int defaultv
 
         status = true;
 
-      } else if( keypress == PSP_CTRL_RIGHT && gravity < 29.0f ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && gravity < 29.0f ) { // RIGHT
         if( gravity <= 4.9f && gravity >= -5.9f )
           gravity += 0.1f;
         else
           gravity += 1.0f;
         status = true;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(addr_worldgravity, sizeof(short));
@@ -7544,19 +8214,19 @@ void *world_gravity(int calltype, int keypress, bool defaultstatus, int defaultv
           status = false; // disable on default value
       }
 
-      if( keypress == 42 ) // for buttonApply() alternate gravity reverse solution
+      if( callInfo.getConfigValue ) // for buttonApply() alternate gravity reverse solution
         status = true;
 
       break;
 
     case FUNC_SET: // special: status is depending on value here
       /// set ReverseButton
-      status = gravity_reverse = defaultstatus;
+      status = gravity_reverse = defaultStatus;
 
       /// set Gravity value
-      if( defaultval > 200 ) { // 200 can be set back to 0 at some point (fix for old configs)
-        val = ((float)defaultval - 1000.0f) / 10.0f; // gravity value from config eg: 1.2f for 1.2g
-        //DEBUG_LOG("defaultval: '0x%X'", defaultval);
+      if( defaultValue > 200 ) { // 200 can be set back to 0 at some point (fix for old configs)
+        val = ((float)defaultValue - 1000.0f) / 10.0f; // gravity value from config eg: 1.2f for 1.2g
+        //DEBUG_LOG("defaultValue: '0x%X'", defaultValue);
         //DEBUG_LOG("val: '%f'", val);
       } else val = 1.0f;
 
@@ -7574,6 +8244,9 @@ void *world_gravity(int calltype, int keypress, bool defaultstatus, int defaultv
         status = false;
       }
       break;
+    
+    default:
+      break;
   }
 
   return NULL;
@@ -7585,10 +8258,10 @@ void *world_gravity(int calltype, int keypress, bool defaultstatus, int defaultv
  *
  * Notes:
  **************************************************************************************************************************************/
-void *driveonwalls(int calltype, int keypress, bool defaultstatus) {
+void *driveonwalls(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -7599,7 +8272,7 @@ void *driveonwalls(int calltype, int keypress, bool defaultstatus) {
         if( getFloat(pcar+0x28) < 0.50 ) { // -0.00 would be on side of car | -1 completely on roof | 1 normal
           setVehicleGravityApplies(pcar, false); // set gravity false
 
-          if( gravity_reverse && (current_buttons & PSP_CTRL_UP) && !flag_menu_running ) { // reverse button from worldgravity cheat is pressed
+          if( gravity_reverse && (Control.BeingPressed(INPUT_UP)) && !flag_menu_running ) { // reverse button from worldgravity cheat is pressed
             setFloat(GTA_ADDR(pcar, 0x70, 0x140),  getFloat(GTA_ADDR(pcar, 0x70, 0x140)) + getFloat(pcar + 0x20) * 0.01 );
             setFloat(GTA_ADDR(pcar, 0x74, 0x144),  getFloat(GTA_ADDR(pcar, 0x74, 0x144)) + getFloat(pcar + 0x24) * 0.01 );
             setFloat(GTA_ADDR(pcar, 0x78, 0x148),  getFloat(GTA_ADDR(pcar, 0x78, 0x148)) + getFloat(pcar + 0x28) * 0.01 );
@@ -7612,8 +8285,8 @@ void *driveonwalls(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           if( pcar ) setVehicleGravityApplies(pcar, true); // restore gravity for vehicle
         }
@@ -7622,7 +8295,10 @@ void *driveonwalls(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -7631,9 +8307,9 @@ void *driveonwalls(int calltype, int keypress, bool defaultstatus) {
 
 static const u8str vehicle_color_strings[sizeof(CRGBA) - 1] =
 {
-  "R: >%u< | G:  %u | B:  %u",
-  "R:  %u | G: >%u< | B:  %u",
-  "R:  %u | G:  %u | B: >%u<"
+  "R: >%u< / G:  %u  / B:  %u",
+  "R:  %u  / G: >%u< / B:  %u",
+  "R:  %u  / G:  %u  / B: >%u<"
 };
 
 /** Current Vehicle Color ********************************************************************************************
@@ -7644,12 +8320,12 @@ static const u8str vehicle_color_strings[sizeof(CRGBA) - 1] =
  *
  * Notes:     for VCS the full color value is in vehcile_object @ 0x224 & 0x228 while LCS uses presets
  ******************************************************************************************************************************************************/
-void *vehicle_base_color(int calltype, int keypress, bool defaultstatus UNUSED) {
+void *vehicle_base_color(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static uint8 lcs_color = 0; // LCS : 0 to 127          BASE         STRIPE
   static CRGBA vcs_color = COLOR32(0);  // VCS : 0xFFRRGGBB  -> in ram  -> BB GG RR FF   BB GG RR FF
   static array_uidx color_channel = 0;
   if( pcar ) {
-    switch( calltype ) {
+    switch( callInfo.callType ) {
       case FUNC_GET_STRING:
         if( GameManager.game == GTA_LCS ) snprintf(retbuf, sizeof(retbuf), "%u", lcs_color);
         else if( GameManager.game == GTA_VCS ) snprintf(retbuf, sizeof(retbuf), vehicle_color_strings[color_channel], vcs_color.r, vcs_color.g, vcs_color.b);
@@ -7661,8 +8337,8 @@ void *vehicle_base_color(int calltype, int keypress, bool defaultstatus UNUSED) 
         else if( GameManager.game == GTA_VCS ) vcs_color = vcs_getVehicleColorBase( pcar );
         break;
 
-      case FUNC_CHANGE_VALUE:
-        if( keypress == PSP_CTRL_TRIANGLE ) {
+      case FUNC_READ_INPUT:
+        if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
           #ifdef HEXEDITOR
           uaddr temp = GTA_ADDR(pcar, 0x1F0, 0x224);
           hex_marker_clear();
@@ -7673,42 +8349,45 @@ void *vehicle_base_color(int calltype, int keypress, bool defaultstatus UNUSED) 
         }
 
         if( GameManager.game == GTA_VCS ) {
-          if( keypress == PSP_CTRL_CROSS ) { // CROSS
+          if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
             color_channel++; color_channel %= (sizeof(CRGBA) - 1);
             break;
           }
 
-          if( keypress == PSP_CTRL_LEFT && vcs_color.bytes[color_channel] > 0x00 )
+          if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && vcs_color.bytes[color_channel] > 0x00 )
             vcs_color.bytes[color_channel]--;
-          else if( keypress == PSP_CTRL_RIGHT  && vcs_color.bytes[color_channel] < 0xFF )
+          else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT)  && vcs_color.bytes[color_channel] < 0xFF )
             vcs_color.bytes[color_channel]++;
 
           vcs_setVehicleColorBase(pcar, vcs_color);
         }
         else if( GameManager.game == GTA_LCS ) {
-          if( keypress == PSP_CTRL_LEFT && lcs_color > 0 )
+          if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && lcs_color > 0 )
             lcs_color--;
-          else if( keypress == PSP_CTRL_RIGHT && lcs_color < 127 )
+          else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && lcs_color < 127 )
             lcs_color++;
 
           lcs_setVehicleColorBase(pcar, lcs_color);
         }
         break;
+      
+    default:
+      break;
     }
 
   } else {
-    if( calltype == FUNC_GET_STRING )
+    if( callInfo.callType == FUNC_GET_STRING )
       return "None"; // not in a car
   }
   return NULL;
 }
 
-void *vehicle_stripe_color(int calltype, int keypress, bool defaultstatus UNUSED) {
+void *vehicle_stripe_color(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static uint8 lcs_color = 0; // LCS : 0 to 127          BASE         STRIPE
   static CRGBA vcs_color = COLOR32(0);  // VCS : 0xFFRRGGBB  -> in ram  -> BB GG RR FF   BB GG RR FF
   static array_uidx pos = 0;
   if( pcar ) {
-    switch( calltype ) {
+    switch( callInfo.callType ) {
       case FUNC_GET_STRING:
         if( GameManager.game == GTA_LCS ) snprintf(retbuf, sizeof(retbuf), "%u", lcs_color);
         else if( GameManager.game == GTA_VCS ) snprintf(retbuf, sizeof(retbuf), vehicle_color_strings[pos], vcs_color.r, vcs_color.g, vcs_color.b);
@@ -7720,8 +8399,8 @@ void *vehicle_stripe_color(int calltype, int keypress, bool defaultstatus UNUSED
         else if( GameManager.game == GTA_VCS ) vcs_color = vcs_getVehicleColorStripe( pcar );
         break;
 
-      case FUNC_CHANGE_VALUE:
-        if( keypress == PSP_CTRL_TRIANGLE ) {
+      case FUNC_READ_INPUT:
+        if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
           #ifdef HEXEDITOR
           uaddr temp = GTA_ADDR(pcar, 0x1F1, 0x228);
           hex_marker_clear();
@@ -7732,31 +8411,34 @@ void *vehicle_stripe_color(int calltype, int keypress, bool defaultstatus UNUSED
         }
 
         if( GameManager.game == GTA_VCS ) {
-          if( keypress == PSP_CTRL_CROSS ) { // CROSS
+          if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
             pos++; pos %= (sizeof(CRGBA) - 1);
             break;
           }
 
-          if( keypress == PSP_CTRL_LEFT && vcs_color.bytes[pos] > 0x00 )
+          if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && vcs_color.bytes[pos] > 0x00 )
             vcs_color.bytes[pos]--;
-          else if( keypress == PSP_CTRL_RIGHT && vcs_color.bytes[pos] < 0xFF )
+          else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && vcs_color.bytes[pos] < 0xFF )
             vcs_color.bytes[pos]++;
 
           vcs_setVehicleColorStripe(pcar, vcs_color);
         }
         else if( GameManager.game == GTA_LCS ) {
-          if( keypress == PSP_CTRL_LEFT && lcs_color > 0 )
+          if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && lcs_color > 0 )
             lcs_color--;
-          else if( keypress == PSP_CTRL_RIGHT && lcs_color < 127 )
+          else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && lcs_color < 127 )
             lcs_color++;
 
           lcs_setVehicleColorStripe(pcar, lcs_color);
         }
         break;
+      
+    default:
+      break;
     }
 
   } else {
-    if( calltype == FUNC_GET_STRING )
+    if( callInfo.callType == FUNC_GET_STRING )
       return "None"; // not in a car
   }
   return NULL;
@@ -7774,11 +8456,11 @@ void *vehicle_stripe_color(int calltype, int keypress, bool defaultstatus UNUSED
           Second: Effekt (like rain, fog, snow)
           Third: next & force weather when set (otherwise 0xFFFF for random cycle, "CWeather_ReleaseWeather" sets 0xFFFF)
  **************************************************************************************************************************************/
-void *world_weather(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *world_weather(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static int16 i = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -7798,28 +8480,31 @@ void *world_weather(int calltype, int keypress, bool defaultstatus, int defaultv
     case FUNC_GET_STRING:
       return (void*)(GameManager.game == GTA_LCS ? weather_lcs[i] : weather_vcs[i]);
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status; // switch status
 
         if( !status ) CWeather_ReleaseWeather();
 
-      } else if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
         i--;
         status = true;
-      } else if( keypress == PSP_CTRL_RIGHT && i < 15 ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < 15 ) { // RIGHT
         i++;
         status = true;
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
-      if( defaultval >= 0 )
-        i = defaultval;
+      status = defaultStatus;
+      if( defaultValue >= 0 )
+        i = defaultValue;
       else i = 0;
 
       if( !status && pplayer ) // check pplayer so that inital FUNC_SET on boot doesn't call function
         CWeather_ReleaseWeather(); // otherwise crashes VCS US on boot! but US only????
+      break;
+    
+    default:
       break;
   }
 
@@ -7834,10 +8519,10 @@ void *world_weather(int calltype, int keypress, bool defaultstatus, int defaultv
  *
  * Notes:     global_trafficdensity
  **************************************************************************************************************************************/
-void *traffic_density(int calltype, int keypress, bool defaultstatus) {
+void *traffic_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -7845,13 +8530,13 @@ void *traffic_density(int calltype, int keypress, bool defaultstatus) {
       setInt(global_trafficdensity + gp_, 0);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         trafficdensity_disable:
         setInt(global_trafficdensity + gp_, 0x3f800000); // float = 1.0
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_trafficdensity + gp_, sizeof(float));
@@ -7861,9 +8546,12 @@ void *traffic_density(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       if(!status && pplayer) // check if game in playable state
         goto trafficdensity_disable;
+      break;
+    
+    default:
       break;
   }
 
@@ -7876,10 +8564,10 @@ void *traffic_density(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *traffic_freeze(int calltype, int keypress, bool defaultstatus) {
+void *traffic_freeze(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   uaddr base;
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -7902,8 +8590,8 @@ void *traffic_freeze(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         if( !status ) {
           base = vehicles_base;
@@ -7915,7 +8603,10 @@ void *traffic_freeze(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -7931,10 +8622,10 @@ void *traffic_freeze(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:     global_peddensity
  **************************************************************************************************************************************/
-void *peds_density(int calltype, int keypress, bool defaultstatus) {
+void *peds_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -7942,13 +8633,13 @@ void *peds_density(int calltype, int keypress, bool defaultstatus) {
       setInt(global_peddensity+gp_, 0x0);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         peddensity_disable:
         setInt(global_peddensity + gp_, 0x3f800000); // float = 1.0
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_peddensity + gp_, sizeof(float));
@@ -7958,9 +8649,12 @@ void *peds_density(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       if( !status && pplayer )
         goto peddensity_disable;
+      break;
+    
+    default:
       break;
   }
 
@@ -7979,13 +8673,13 @@ void *peds_density(int calltype, int keypress, bool defaultstatus) {
   LCS: DAT_00334d7c_ScriptSpace + DAT_0035a48c_OnAMissionFlag
 
  **************************************************************************************************************************************/
-void *onmission(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *onmission(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static bool option;
   static uaddr offsetinspace = 0; // getInt(global_OnAMissionFlag + gp_);
   static uaddr scriptspace = 0; // getInt(global_ScriptSpace + gp_);
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       //return IsPlayerOnAMission();
       return (int*)status;
@@ -8006,18 +8700,18 @@ void *onmission(int calltype, int keypress, bool defaultstatus, int defaultval) 
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         status = !status; // CROSS
 
-      } else if( keypress == PSP_CTRL_LEFT ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) { // LEFT
         if( status )
           option = !option;
-      } else if( keypress == PSP_CTRL_RIGHT ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { // RIGHT
         if( status )
           option = !option;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         if( offsetinspace == 0 ) {
@@ -8036,8 +8730,11 @@ void *onmission(int calltype, int keypress, bool defaultstatus, int defaultval) 
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
-      option = defaultval;
+      status = defaultStatus;
+      option = defaultValue;
+      break;
+    
+    default:
       break;
   }
 
@@ -8052,10 +8749,10 @@ void *onmission(int calltype, int keypress, bool defaultstatus, int defaultval) 
  *
  * Notes:
  **************************************************************************************************************************************/
-void *freeze_timers(int calltype, int keypress, bool defaultstatus) {
+void *freeze_timers(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8063,13 +8760,13 @@ void *freeze_timers(int calltype, int keypress, bool defaultstatus) {
       setByte(global_freezetimers, 1); // stop timers
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         freezetimers_disable:
         setByte(global_freezetimers, 0); // normal
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_freezetimers, sizeof(bool));
@@ -8079,9 +8776,12 @@ void *freeze_timers(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       if( !status && global_freezetimers )
         goto freezetimers_disable;
+      break;
+    
+    default:
       break;
   }
 
@@ -8113,11 +8813,11 @@ void *freeze_timers(int calltype, int keypress, bool defaultstatus) {
  * 0x74C   (byte) number of peds 0xA max
  *
  **************************************************************************************************************************************/
-void *peds_killaiming(int calltype, int keypress, bool defaultstatus) {
+void *peds_killaiming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   //static char buffer[64];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8133,15 +8833,18 @@ void *peds_killaiming(int calltype, int keypress, bool defaultstatus) {
       //status = 0;
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -8158,9 +8861,9 @@ void *peds_killaiming(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *peds_freeze(int calltype, int keypress, bool defaultstatus) {
+void *peds_freeze(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8174,8 +8877,8 @@ void *peds_freeze(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         if( status ) {
           /// unfreeze
           uaddr base = peds_base;
@@ -8190,7 +8893,10 @@ void *peds_freeze(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -8208,7 +8914,7 @@ void *peds_freeze(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-/*void *peds_showstats(int calltype, int keypress, bool defaultstatus) {
+/*void *peds_showstats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static int j;
 
@@ -8218,7 +8924,7 @@ void *peds_freeze(int calltype, int keypress, bool defaultstatus) {
   static char buffer1[16];
   static char buffer2[16];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8242,14 +8948,17 @@ void *peds_freeze(int calltype, int keypress, bool defaultstatus) {
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -8268,11 +8977,11 @@ void *peds_freeze(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:     global_maxhealthmult
  **************************************************************************************************************************************/
-void *max_health(int calltype, int keypress) {
+void *max_health(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static uint8 healthval;
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       status = healthval != 100;
       return (int*)status;
@@ -8282,24 +8991,27 @@ void *max_health(int calltype, int keypress) {
       snprintf(retbuf, sizeof(retbuf), "%i%%", healthval); // "0x%02X %%"
       return (void*)retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_LEFT && healthval > 2 ) {
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && healthval > 2 ) {
         healthval--;
         setMaxHealthMultiplier(healthval);
         setPedHealthAndArmor(pplayer, (float)(healthval), -1);
       }
-      if( keypress == PSP_CTRL_RIGHT && healthval < 255 ) {
+      else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && healthval < 255 ) {
         healthval++;
         setMaxHealthMultiplier(healthval);
         setPedHealthAndArmor(pplayer, (float)(healthval), -1);
       }
-      if( keypress == PSP_CTRL_TRIANGLE ) {
+      else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_maxhealthmult, sizeof(uint8));
         hexeditor_create(global_maxhealthmult, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> max health multiplier");
         #endif
       }
+      break;
+    
+    default:
       break;
   }
   return NULL;
@@ -8313,11 +9025,11 @@ void *max_health(int calltype, int keypress) {
  *
  * Notes:     global_maxarmormult
  **************************************************************************************************************************************/
-void *max_armor(int calltype, int keypress) {
+void *max_armor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static uint8 armorval;
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_STATUS:
       status = armorval != 100;
@@ -8328,24 +9040,27 @@ void *max_armor(int calltype, int keypress) {
       snprintf(retbuf, sizeof(retbuf), "%i%%", armorval); // "0x%02X %%"
       return (void*)retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_LEFT && armorval > 2 ) {
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && armorval > 2 ) {
         armorval--;
         setMaxArmorMultiplier(armorval);
         setPedHealthAndArmor(pplayer, -1, (float)armorval);
       }
-      if( keypress == PSP_CTRL_RIGHT && armorval < 255 ) {
+      else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && armorval < 255 ) {
         armorval++;
         setMaxArmorMultiplier(armorval);
         setPedHealthAndArmor(pplayer, -1, (float)armorval);
       }
-      if( keypress == PSP_CTRL_TRIANGLE ) {
+      else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_maxhealthmult, sizeof(uint8));
         hexeditor_create(global_maxarmormult, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> max armor multiplier");
         #endif
       }
+      break;
+    
+    default:
       break;
   }
   return NULL;
@@ -8360,11 +9075,11 @@ void *max_armor(int calltype, int keypress) {
  *
  * Notes: This is a flag set by the game as reward at some point.
  **************************************************************************************************************************************/
-void *unlimited_sprinting(int calltype, int keypress, bool defaultstatus) {
+void *unlimited_sprinting(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static bool locked_bool = false;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)(status || locked_bool);
 
@@ -8380,8 +9095,8 @@ void *unlimited_sprinting(int calltype, int keypress, bool defaultstatus) {
       if ( locked_bool ) setUnlimitedSprintStatus(true);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           unlimsprint_disable:
           locked_bool = false;
@@ -8391,11 +9106,11 @@ void *unlimited_sprinting(int calltype, int keypress, bool defaultstatus) {
         setUnlimitedSprintStatus(status);
       }
 
-      if( keypress == PSP_CTRL_SQUARE && status ) { // CROSS
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) && status ) { // CROSS
         locked_bool = !locked_bool;
       }
 
-      if( keypress == PSP_CTRL_TRIANGLE ) {
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_unlimtedsprint, sizeof(bool));
@@ -8405,20 +9120,23 @@ void *unlimited_sprinting(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET: // TODO: not used currently
-      status = defaultstatus;
+      status = defaultStatus;
       if( pplayer && !status ) // check if game in playable state
         goto unlimsprint_disable;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
 
-void *unlimited_swimming(int calltype, int keypress, bool defaultstatus) {
+void *unlimited_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static bool locked_bool = false;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)(status || locked_bool);
 
@@ -8434,8 +9152,8 @@ void *unlimited_swimming(int calltype, int keypress, bool defaultstatus) {
       if ( locked_bool ) setUnlimitedSwimStatus(true);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           unlimswim_disable:
           locked_bool = false;
@@ -8445,11 +9163,11 @@ void *unlimited_swimming(int calltype, int keypress, bool defaultstatus) {
         setUnlimitedSwimStatus(status);
       }
 
-      else if( keypress == PSP_CTRL_SQUARE && status ) { // CROSS
+      else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) && status ) { // CROSS
         locked_bool = !locked_bool;
       }
 
-      else if( keypress == PSP_CTRL_TRIANGLE ) {
+      else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_unlimtedswim, sizeof(bool));
@@ -8459,20 +9177,23 @@ void *unlimited_swimming(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET: // TODO: not used currently
-      status = defaultstatus;
+      status = defaultStatus;
       if( pplayer && !status )// check if game in playable state
         goto unlimswim_disable;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
 
-void *fireproof_cheat(int calltype, int keypress, bool defaultstatus) {
+void *fireproof_cheat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static bool locked_bool = false;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)(status || locked_bool);
 
@@ -8488,8 +9209,8 @@ void *fireproof_cheat(int calltype, int keypress, bool defaultstatus) {
       if ( locked_bool ) setFireproofStatus(true);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           fireproof_disable:
           locked_bool = false;
@@ -8499,11 +9220,11 @@ void *fireproof_cheat(int calltype, int keypress, bool defaultstatus) {
         setFireproofStatus(status);
       }
 
-      else if( keypress == PSP_CTRL_SQUARE && status ) { // CROSS
+      else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) && status ) { // CROSS
         locked_bool = !locked_bool;
       }
 
-      else if( keypress == PSP_CTRL_TRIANGLE ) {
+      else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_fireproof, sizeof(bool));
@@ -8513,9 +9234,12 @@ void *fireproof_cheat(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET: // TODO: not used currently
-      status = defaultstatus;
+      status = defaultStatus;
       if( pplayer && !status )// check if game in playable state
         goto fireproof_disable;
+      break;
+    
+    default:
       break;
   }
 
@@ -8528,11 +9252,11 @@ void *fireproof_cheat(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *wanted_level(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *wanted_level(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = false;
   static int stars = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8552,23 +9276,23 @@ void *wanted_level(int calltype, int keypress, bool defaultstatus, int defaultva
         stars = getWantedLevel(pplayer);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
-      } else if( keypress == PSP_CTRL_SQUARE ) { // SQUARE
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) { // SQUARE
         SetMaxWantedLevel(stars);
 
-      } else if( keypress == PSP_CTRL_LEFT && stars > 0 ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && stars > 0 ) { // LEFT
         stars--;
         status = true;
-      } else if( keypress == PSP_CTRL_RIGHT && stars < 6 ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && stars < 6 ) { // RIGHT
         stars++;
         if( stars > getByte(global_maxwantedlevel+gp_) )
           SetMaxWantedLevel(stars);
         status = true;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_maxwantedlevel+gp_, sizeof(uint8));
@@ -8578,17 +9302,20 @@ void *wanted_level(int calltype, int keypress, bool defaultstatus, int defaultva
 
     case FUNC_SET:
       /// set Cheat status
-      status = defaultstatus;
+      status = defaultStatus;
 
       /// set Cheat's default value
-      if( defaultval >= 0 && defaultval <= 6 )
-        stars = defaultval;
+      if( defaultValue >= 0 && defaultValue <= 6 )
+        stars = defaultValue;
       else stars = 0;
 
       /// reset maximum level possible to 6
       if( !status && pplayer )
         SetMaxWantedLevel(6);
 
+      break;
+    
+    default:
       break;
   }
 
@@ -8621,7 +9348,7 @@ float pedwalkspd_mult = 1.00f;
 void (*UpdatePosition)(u32 handle);
 void UpdatePosition_patched(u32 handle) {
 
-  if( walking_speed(FUNC_GET_STATUS,-1,-1,-1) != 0 ) { // only if CHEAT status is ON
+  if( walking_speed(FUNC_CT(FUNC_GET_STATUS), false, -1) != 0 ) { // only if CHEAT status is ON
     //DEBUG_LOG("walking_speed is enabled");
     if( handle == pplayer && walkspd_mult != 1.00f ) { // only for Player
       setFloat(GTA_ADDR(handle, 0x4d8, 0x794), getFloat(GTA_ADDR(handle, 0x4d8, 0x794)) * walkspd_mult);
@@ -8629,7 +9356,7 @@ void UpdatePosition_patched(u32 handle) {
     }
   }
 
-  if( pedwalking_speed(FUNC_GET_STATUS,-1,-1,-1) ) { // only if CHEAT status is ON
+  if( pedwalking_speed(FUNC_CT(FUNC_GET_STATUS), false, -1) ) { // only if CHEAT status is ON
     //DEBUG_LOG("pedwalking_speed is enabled");
     if( handle != pplayer && pedwalkspd_mult != 1.00f ) { // only for non Player
       setFloat(GTA_ADDR(handle, 0x4d8, 0x794), getFloat(GTA_ADDR(handle, 0x4d8, 0x794)) * pedwalkspd_mult);
@@ -8640,12 +9367,12 @@ void UpdatePosition_patched(u32 handle) {
   UpdatePosition(handle); // then reads the floats and removes from obj again
 }
 
-void *walking_speed(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *walking_speed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = 0;
   //static float boost = 1.00f; // now global
   static int tval;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8659,42 +9386,45 @@ void *walking_speed(int calltype, int keypress, bool defaultstatus, int defaultv
       snprintf(retbuf, sizeof(retbuf), "%.02fx", walkspd_mult);
       return (void*)retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
-      } else if( keypress == PSP_CTRL_CIRCLE ) { // SQUARE
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) { // SQUARE
         walkspd_mult = 1.00f;
         status = false;
 
-      } else if( keypress == PSP_CTRL_LEFT && walkspd_mult > 0.10f ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && walkspd_mult > 0.10f ) { // LEFT
         walkspd_mult-=0.05f;
         status = true;
 
-      } else if( keypress == PSP_CTRL_RIGHT && walkspd_mult < 10.00f ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && walkspd_mult < 10.00f ) { // RIGHT
         walkspd_mult+=0.05f;
         status = true;
       } break;
 
     case FUNC_SET:
       /// set Cheat status
-      status = defaultstatus;
+      status = defaultStatus;
 
       /// set Cheat's default value
-      if( defaultval > 0 && defaultval <= 2000 ) { // 20.0f is max here
-        walkspd_mult = (float)((float)(defaultval)/100.0f);
+      if( defaultValue > 0 && defaultValue <= 2000 ) { // 20.0f is max here
+        walkspd_mult = (float)((float)(defaultValue)/100.0f);
       } else walkspd_mult = 1.0f;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
-void *pedwalking_speed(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *pedwalking_speed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = 0;
   //static float boost = 1.00f; // now global
   static int tval;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8707,31 +9437,34 @@ void *pedwalking_speed(int calltype, int keypress, bool defaultstatus, int defau
       snprintf(retbuf, sizeof(retbuf), "%.02fx", pedwalkspd_mult);
       return (void*)retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
-      } else if( keypress == PSP_CTRL_CIRCLE ) { // SQUARE
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) { // SQUARE
         pedwalkspd_mult = 1.00f;
         status = false;
 
-      } else if( keypress == PSP_CTRL_LEFT && pedwalkspd_mult > 0.10f ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && pedwalkspd_mult > 0.10f ) { // LEFT
         pedwalkspd_mult-=0.05f;
         status = true;
 
-      } else if( keypress == PSP_CTRL_RIGHT && pedwalkspd_mult < 10.00f ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && pedwalkspd_mult < 10.00f ) { // RIGHT
         pedwalkspd_mult+=0.05f;
         status = true;
       } break;
 
     case FUNC_SET:
       /// set Cheat status
-      status = defaultstatus;
+      status = defaultStatus;
 
       /// set Cheat's default value
-      if( defaultval > 0 && defaultval <= 2000) { // 20.0f is max here
-        pedwalkspd_mult = (float)((float)(defaultval)/100.0f);
+      if( defaultValue > 0 && defaultValue <= 2000) { // 20.0f is max here
+        pedwalkspd_mult = (float)((float)(defaultValue)/100.0f);
       } else pedwalkspd_mult = 1.0f;
+      break;
+    
+    default:
       break;
   }
 
@@ -8748,13 +9481,13 @@ void *pedwalking_speed(int calltype, int keypress, bool defaultstatus, int defau
  *
  * Notes:     /
  **************************************************************************************************************************************/
-void *world_time(int calltype, int keypress, bool defaultstatus, int defaultval UNUSED) {
+void *world_time(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = 0;
   static uint8 current_hour = 0;
   static uint8 current_min  = 0;
   static uint8 current_sec  = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8774,8 +9507,8 @@ void *world_time(int calltype, int keypress, bool defaultstatus, int defaultval 
       //}
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           worldtime_disable:
           setClockFreeze(OFF);
@@ -8786,38 +9519,60 @@ void *world_time(int calltype, int keypress, bool defaultstatus, int defaultval 
           status = true;
         }
 
-      } else if( keypress == PSP_CTRL_LEFT ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) { // LEFT
         if( current_hour <= 0 )
           current_hour = 23;
         else current_hour--;
         setClockTime(current_hour, current_min, current_sec);
 
-      } else if( keypress == PSP_CTRL_RIGHT ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { // RIGHT
         if( current_hour >= 23 )
           current_hour = 0;
         else current_hour++;
         setClockTime(current_hour, current_min, current_sec);
 
-      } else if( keypress == PSP_CTRL_SQUARE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
         setClockTime(current_hour, 0x00, 0x00);
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         //int gp_tmp = gp_;
         #ifdef HEXEDITOR
         hex_marker_clear();
-        hex_marker_addx(global_clockmultiplier + gp_ + 0x4, sizeof(uint8)); // hour value
-        hex_marker_addx(global_clockmultiplier + gp_ + 0x5, sizeof(uint8)); // minute value
-        hex_marker_addx(global_clockmultiplier + gp_ + 0x6, sizeof(uint8)); // second value
-        hexeditor_create(global_clockmultiplier+ gp_ + 0x4, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> game clock");
+        switch (GameManager.gameEboot)
+        {
+          case GTA_LCS_ULJM05255_1_01:
+            hex_marker_addx(global_clockmultiplier - 0x30, sizeof(uint8)); // hour value
+            hex_marker_addx(global_clockmultiplier - 0x29, sizeof(uint8)); // minute value
+            hex_marker_addx(global_clockmultiplier + 0x4, sizeof(uint8));  // second value
+            hexeditor_create(global_clockmultiplier - 0x30, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> game clock");
+            break;
+
+          case GTA_VCS_ULJM05297_1_01:
+            hex_marker_addx(global_clockmultiplier + gp - 0x4F, sizeof(uint8)); // hour value
+            hex_marker_addx(global_clockmultiplier + gp - 0x4E, sizeof(uint8)); // minute value
+            hex_marker_addx(global_clockmultiplier + gp + 0x4, sizeof(uint8));  // second value
+            hexeditor_create(global_clockmultiplier + gp - 0x4F, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> game clock");
+            break;
+
+          default:
+            hex_marker_addx(global_clockmultiplier + gp_ + 0x4, sizeof(uint8)); // hour value
+            hex_marker_addx(global_clockmultiplier + gp_ + 0x5, sizeof(uint8)); // minute value
+            hex_marker_addx(global_clockmultiplier + gp_ + 0x6, sizeof(uint8)); // second value
+            hexeditor_create(global_clockmultiplier+ gp_ + 0x4, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> game clock");
+            break;
+        }
         #endif
       } break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       if( pplayer ) { // check if game in playable state
         if( status ) goto worldtime_enable; // TODO: change this
         else goto worldtime_disable; // TODO: change this
       } break;
+    
+    default:
+      break;
   }
 
   return NULL;
@@ -8838,12 +9593,12 @@ void *world_time(int calltype, int keypress, bool defaultstatus, int defaultval 
  *   5 = going up
  *   6 = is down permanent
  **************************************************************************************************************************************/
-void *world_liftcontrol(int calltype, int keypress, bool defaultstatus, int defaultval UNUSED) {
+void *world_liftcontrol(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static uint8 state = 1;
   //const char *list_statenames[] = { "up permanently", "up", "descending", "down", "about to ascend", "ascending", "down permanently" };
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8865,23 +9620,23 @@ void *world_liftcontrol(int calltype, int keypress, bool defaultstatus, int defa
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           setInt(global_bridgeState, 3); // to get back into cycle
           SetBridgeState(2);
         }
         status = !status;
 
-      } else if( keypress == PSP_CTRL_LEFT ) {
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) {
         if( status )
           state = !state;
 
-      } else if( keypress == PSP_CTRL_RIGHT ) {
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) {
         if( status )
           state = !state;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_bridgeState, sizeof(int));
@@ -8892,7 +9647,10 @@ void *world_liftcontrol(int calltype, int keypress, bool defaultstatus, int defa
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -8906,11 +9664,11 @@ void *world_liftcontrol(int calltype, int keypress, bool defaultstatus, int defa
  *
  * Notes:   might break missions ?!
  **************************************************************************************************************************************/
-void *world_realtimeclock(int calltype, int keypress, bool defaultstatus) {
+void *world_realtimeclock(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static ScePspDateTime timetest;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8918,8 +9676,8 @@ void *world_realtimeclock(int calltype, int keypress, bool defaultstatus) {
       setClockMultiplier(60000); //real time
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           realtime_disable:
           setClockMultiplier(1000); // default
@@ -8930,12 +9688,12 @@ void *world_realtimeclock(int calltype, int keypress, bool defaultstatus) {
         }
         status = !status;
 
-      } else if( keypress == PSP_CTRL_SQUARE ) { // SQUARE
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) { // SQUARE
         /// Set PSP SystemTime as Gametime
         sceRtcGetCurrentClockLocalTime(&timetest); // https://github.com/pspdev/pspsdk/blob/master/src/rtc/psprtc.h
         setClockTime((uint8)timetest.hour, (uint8)timetest.minute, (uint8)timetest.second);
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         //int gp_tmp = gp_;
         #ifdef HEXEDITOR
         hex_marker_clear();
@@ -8946,12 +9704,15 @@ void *world_realtimeclock(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       if( pplayer ) { // check if game in playable state
         if( status )
           goto realtime_enable;
         else goto realtime_disable;
       } break;
+    
+    default:
+      break;
   }
 
   return NULL;
@@ -8964,11 +9725,11 @@ void *world_realtimeclock(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:   When CHeats are used two globals (bool & counter) are set and will be saved / loaded from savegame!
  **************************************************************************************************************************************/
-void *no_cheating_warning(int calltype, int keypress, bool defaultstatus UNUSED) {
+void *no_cheating_warning(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   //int gp_tmp = gp_; //to minimize code
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -8982,13 +9743,13 @@ void *no_cheating_warning(int calltype, int keypress, bool defaultstatus UNUSED)
       status = ( getByte(global_cheatusedboolean + gp_) == 1 || getInt(global_cheatusedcounter + gp_) > 0 );
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         setByte(global_cheatusedboolean + gp_, 0);
         setInt(global_cheatusedcounter + gp_, 0);
         status = false;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_cheatusedboolean + gp_, sizeof(bool));
@@ -8997,6 +9758,9 @@ void *no_cheating_warning(int calltype, int keypress, bool defaultstatus UNUSED)
         #endif
       } break;
 
+    
+    default:
+      break;
   }
 
   return NULL;
@@ -9011,11 +9775,11 @@ void *no_cheating_warning(int calltype, int keypress, bool defaultstatus UNUSED)
  * Notes:
  ******************************************************************************************************************************************************/
 
-void *traffic_radiostation(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *traffic_radiostation(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = 0;
   static uint32 i = 0; // default radio station
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_STATUS:
       return (int*)status;
@@ -9036,26 +9800,29 @@ void *traffic_radiostation(int calltype, int keypress, bool defaultstatus, int d
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
         i--;
 
-      } else if( keypress == PSP_CTRL_RIGHT ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { // RIGHT
         if( i < var_radios ) i++;
 
-      } else if( keypress == PSP_CTRL_CROSS ) { // CROSS
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status; // switch status
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
-      if( defaultval >= 0 )
-        i = defaultval;
+      status = defaultStatus;
+      if( defaultValue >= 0 )
+        i = defaultValue;
       else
         i = var_radios; // default
       if( i > var_radios )
         i = var_radios; // fix for bad config value
+      break;
+    
+    default:
       break;
   }
 
@@ -9075,12 +9842,12 @@ void *traffic_radiostation(int calltype, int keypress, bool defaultstatus, int d
  *
  * Notes:
  ******************************************************************************************************************************************************/
-void *world_waterlevel(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *world_waterlevel(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = false;
   static float level = 0.00f; // default
   static int onetimeapply = 0; // see FUNC_APPLY, FUNC_SET
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -9098,29 +9865,29 @@ void *world_waterlevel(int calltype, int keypress, bool defaultstatus, int defau
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_LEFT && level > -100.00 ) { // LEFT
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && level > -100.00 ) { // LEFT
         level -= 0.1;
         setWaterLevel(level);
         status = true;
 
-      } else if( keypress == PSP_CTRL_RIGHT && level < 150.00 ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && level < 150.00 ) { // RIGHT
         level += 0.1;
         setWaterLevel(level);
         status = true;
 
-      } else if( keypress == PSP_CTRL_CROSS ) { // CROSS
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) resetWaterLevel();
         else setWaterLevel(level);
 
         status = !status;
 
-      } else if( keypress == PSP_CTRL_CIRCLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) {
         status = false;
         level = GameManager.game == GTA_LCS ? 0.00f : 6.00f;
         resetWaterLevel();
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hexeditor_create(global_ptr_water+gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> water level");
         #endif
@@ -9130,10 +9897,10 @@ void *world_waterlevel(int calltype, int keypress, bool defaultstatus, int defau
 
     case FUNC_SET:
 
-      status = defaultstatus;
+      status = defaultStatus;
 
-      if( defaultval >= 500 && defaultval <= 2000 ) {  // very rough values for bounds check
-        level = (float)((float)(defaultval-1000)/10.0f);
+      if( defaultValue >= 500 && defaultValue <= 2000 ) {  // very rough values for bounds check
+        level = (float)((float)(defaultValue-1000)/10.0f);
         //if(status && pplayer) // only set when game active and cheat on
         //  setWaterLevel(level);
         //else
@@ -9144,6 +9911,9 @@ void *world_waterlevel(int calltype, int keypress, bool defaultstatus, int defau
         if( !status && pplayer ) // only reset when game active and cheat off
           resetWaterLevel();
       }
+      break;
+    
+    default:
       break;
   }
 
@@ -9164,11 +9934,11 @@ void *world_waterlevel(int calltype, int keypress, bool defaultstatus, int defau
  * Cloud 0.70  33 33 33 3F
  * Rainy 1.00  00 00 80 3F
  ******************************************************************************************************************************************************/
-void *world_waveheight(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *world_waveheight(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = false;
   static float level = 0.00f; // default
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -9194,24 +9964,24 @@ void *world_waveheight(int calltype, int keypress, bool defaultstatus, int defau
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_LEFT && level > (GameManager.game == GTA_LCS ? -0.50f : 0.00f) ) { // LEFT
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && level > (GameManager.game == GTA_LCS ? -0.50f : 0.00f) ) { // LEFT
         level -= 0.05f;
         status = true;
         if( GameManager.game == GTA_LCS && level <= -0.50f ) level = -0.50f; // small fix
         else if( level <= 0.00f ) level = 0.00f; // small fix
 
-      } else if( keypress == PSP_CTRL_RIGHT && level < 50.00f ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && level < 50.00f ) { // RIGHT
         level += 0.05f;
         status = true;
 
-      } else if( keypress == PSP_CTRL_CROSS ) { // CROSS
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status; // switch status
 
-      } else if( keypress == PSP_CTRL_CIRCLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) {
         status = false;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hexeditor_create(global_WindClipped+gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> wave height");
         #endif
@@ -9220,10 +9990,13 @@ void *world_waveheight(int calltype, int keypress, bool defaultstatus, int defau
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       if( status ) {
-        level = (float)((float)(defaultval-1000)/100.0f);
+        level = (float)((float)(defaultValue-1000)/100.0f);
       }
+      break;
+    
+    default:
       break;
   }
 
@@ -9237,11 +10010,11 @@ void *world_waveheight(int calltype, int keypress, bool defaultstatus, int defau
  *
  * Notes:
  ******************************************************************************************************************************************************/
-void *pickup_spawner(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval) {
+void *pickup_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static int i = 0;
   static float x = 0, y = 0, z = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_VALUE: // for config
       return (int*)i;
@@ -9249,15 +10022,15 @@ void *pickup_spawner(int calltype, int keypress, bool defaultstatus UNUSED, int 
     case FUNC_GET_STRING:
       return (void *)(GameManager.game == GTA_LCS ? lcs_pickups[i].name : vcs_pickups[i].name);
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
         i--;
 
-      } else if( keypress == PSP_CTRL_RIGHT ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { // RIGHT
         if( GameManager.game == GTA_LCS && i < lcs_pickupsize ) i++;
         else if( i < vcs_pickupsize ) i++;
 
-      } else if( keypress == PSP_CTRL_CROSS || keypress == PSP_CTRL_SQUARE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) || Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
 
         /// calculate coordinate in front of player
         x = getFloat(pplayer+0x30) + ( cosf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 2 );
@@ -9265,7 +10038,7 @@ void *pickup_spawner(int calltype, int keypress, bool defaultstatus UNUSED, int 
         z = getFloat(pplayer+0x38);
 
         char type = 0x3; // (GameManager.game == GTA_LCS ? lcs_pickups[i].type : vcs_pickups[i].type);
-        if( keypress == PSP_CTRL_SQUARE ) {
+        if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
           type = GameManager.game == GTA_LCS ? 0xF : 0xB; /// to NOT make it re-appear / a permanent pickup
         }
 
@@ -9279,11 +10052,14 @@ void *pickup_spawner(int calltype, int keypress, bool defaultstatus UNUSED, int 
       break;
 
     case FUNC_SET:
-      if( defaultval >= 0 )
-        i = defaultval;
+      if( defaultValue >= 0 )
+        i = defaultValue;
       else i = 0; // default
       if( i > (GameManager.game == GTA_LCS ? lcs_pickupsize : vcs_pickupsize) )
         i = 0; // fix for bad config value
+      break;
+    
+    default:
       break;
   }
 
@@ -9380,12 +10156,12 @@ static const u8str lcs_playerModels[] = {  // 8 chars max
 }; // VCS via IDE (can even load all peds this way)
 
 /// only special chars for LCS and very experimental
-void *player_model(int calltype, int keypress, bool defaultstatus UNUSED, int defaultval) {
+void *player_model(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static int i = 0;
   static array_size list_size = ARRAY_SIZE(lcs_playerModels) - 1;
   static char buf[16] = "";
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_VALUE: // for config
       return (int*)i;
 
@@ -9394,8 +10170,8 @@ void *player_model(int calltype, int keypress, bool defaultstatus UNUSED, int de
       return (void *)(buf);
 
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         if( !pcar ) {
           /// either via functions
           SetActorSkinTo(pplayer, buf); // SetActorSkinTo
@@ -9411,16 +10187,16 @@ void *player_model(int calltype, int keypress, bool defaultstatus UNUSED, int de
 
             /// terminate_this_script
             0x4E, 0x00
-          }; CustomScriptExecute((int)&script_loadmodel); // make game execute it */
+          }; CustomScriptExecute((uaddr)&script_loadmodel); // make game execute it */
         }
 
-      } else if( keypress == PSP_CTRL_LEFT && i > 0) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0) { // LEFT
         i--;
         if( GameManager.game == GTA_VCS )
           while( getAddressOfIdeSlotForID(i) <= 0 ) // no address means empty IDE slot
             i--;
 
-      } else if( keypress == PSP_CTRL_RIGHT && i < (GameManager.game == GTA_LCS ? list_size : 0xA7) ) { // RIGHT (using getLastIdeOfType(MODELINFO_PED) will make SetActorSkinTo crash the game ?!?!?!?!?)
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < (GameManager.game == GTA_LCS ? list_size : 0xA7) ) { // RIGHT (using getLastIdeOfType(MODELINFO_PED) will make SetActorSkinTo crash the game ?!?!?!?!?)
         i++;
         if( GameManager.game == GTA_VCS )
           while( getAddressOfIdeSlotForID(i) <= 0 ) // no address means empty IDE slot
@@ -9429,11 +10205,14 @@ void *player_model(int calltype, int keypress, bool defaultstatus UNUSED, int de
       } break;
 
     case FUNC_SET:
-      if( defaultval >= 0 )
-        i = defaultval;
+      if( defaultValue >= 0 )
+        i = defaultValue;
       else i = 0; // first ped is first IDE for both games
       if( i > (GameManager.game == GTA_LCS ? list_size : 0xA7) )
         i = 0; // fix for bad config value
+      break;
+    
+    default:
       break;
   }
 
@@ -9447,7 +10226,7 @@ void *player_model(int calltype, int keypress, bool defaultstatus UNUSED, int de
  *
  * Notes: https://gtaforums.com/topic/993259-the-reason-why-boats-spawn-scheme-works-for-helicopters-and-planes-in-gta-3-and-vc/
  ******************************************************************************************************************************************************/
-void *vehicle_spawner(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static uint16 id = 172; // default
   static float x = 0, y = 0, z = 0, deg = 0;
 
@@ -9471,7 +10250,7 @@ void *vehicle_spawner(int calltype, int keypress, bool defaultstatus, int defaul
   }
   #endif
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -9484,8 +10263,8 @@ void *vehicle_spawner(int calltype, int keypress, bool defaultstatus, int defaul
         snprintf(retbuf, sizeof(retbuf), "%s", getGxtIdentifierForVehicleViaID(id)); // ..use the GXT identifier-name then
       return (void *)retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_LEFT && id > getFirstIdeOfType(MODELINFO_VEHICLE) ) { // LEFT
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && id > getFirstIdeOfType(MODELINFO_VEHICLE) ) { // LEFT
         id--;
         #ifndef SPECIAL_VEHICLES
         for( i = 0; i < (GameManager.game == GTA_LCS ? blacklist_lcs_size : blacklist_vcs_size); i++ ) { // skip blacklisted
@@ -9496,7 +10275,7 @@ void *vehicle_spawner(int calltype, int keypress, bool defaultstatus, int defaul
         } if( id < getFirstIdeOfType(MODELINFO_VEHICLE) ) id+=2; // first is blacklisted, go to second
         #endif
 
-      } else if( keypress == PSP_CTRL_RIGHT && id < getLastIdeOfType(MODELINFO_VEHICLE) ) {
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && id < getLastIdeOfType(MODELINFO_VEHICLE) ) {
         id++;
         #ifndef SPECIAL_VEHICLES
         for( i = 0; i < (GameManager.game == GTA_LCS ? blacklist_lcs_size : blacklist_vcs_size); i++ ) { // skip blacklisted
@@ -9507,7 +10286,7 @@ void *vehicle_spawner(int calltype, int keypress, bool defaultstatus, int defaul
         } if( id > getLastIdeOfType(MODELINFO_VEHICLE) ) id-=2; // last is blacklisted, go to pre-last
         #endif
 
-      } else if( keypress == PSP_CTRL_SQUARE ) { // "become vehicle"
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) { // "become vehicle"
 
         if( !pcar ) {
           /*** LCS ****************************************************
@@ -9648,12 +10427,12 @@ void *vehicle_spawner(int calltype, int keypress, bool defaultstatus, int defaul
           } // HAS to be reset after spawn
           #endif
 
-          CustomScriptExecute((int)&script_becomevehicle); // make game execute it
+          CustomScriptExecute((uaddr)&script_becomevehicle); // make game execute it
 
           closeMenu();
         }
 
-      } else if( keypress == PSP_CTRL_CROSS ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
 
         /// if special vehicles set the IDE type to "BOAT" to make them spawn without crashing
         #ifdef SPECIAL_VEHICLES
@@ -9786,12 +10565,15 @@ void *vehicle_spawner(int calltype, int keypress, bool defaultstatus, int defaul
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
-      if( defaultval >= getFirstIdeOfType(MODELINFO_VEHICLE) && defaultval <= getLastIdeOfType(MODELINFO_VEHICLE))
-        id = (uint16)defaultval;
+      status = defaultStatus;
+      if( defaultValue >= getFirstIdeOfType(MODELINFO_VEHICLE) && defaultValue <= getLastIdeOfType(MODELINFO_VEHICLE))
+        id = (uint16)defaultValue;
       else
         id = 172;
 
+      break;
+    
+    default:
       break;
   }
 
@@ -9815,9 +10597,11 @@ if( no destination icons && pay'n'spray icon is global map visible bool )  ?
 /// in VCS icon might say ped although vehicle is mean where ped is passenger for example!
 /// vcs races: blue arrows over other cars before destination sphere
 
-void teleport_next_sub() {
+void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   uint32 i;
-  int type, objbase, base = GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding);
+  int type;
+  uaddr objbase;
+  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding);
   array_uidx slot;
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++ ) {
@@ -9840,7 +10624,7 @@ void teleport_next_sub() {
               } else { // teleport player on top of vehicle
                 SetPlayerPosition(getFloat(objbase+0x30), getFloat(objbase+0x34), getFloat(objbase+0x38)+2.0f);
               }
-              return;
+              return NULL;
             } else continue;
           }
           break;
@@ -9850,7 +10634,7 @@ void teleport_next_sub() {
             objbase = peds_base + (var_pedobjsize * slot);
             if( getPedObjectIsActive(objbase) ) {
               SetPlayerPosition(getFloat(objbase+0x30), getFloat(objbase+0x34), getFloat(objbase+0x38));
-              return;
+              return NULL;
             } else continue;
           }
           break;
@@ -9860,7 +10644,7 @@ void teleport_next_sub() {
             objbase = worldobjs_base + (var_wldobjsize * slot);
             if( getWorldObjectIsActive(objbase) ) {
               SetPlayerPosition(getFloat(objbase+0x30), getFloat(objbase+0x34), getFloat(objbase+0x38)+0.5f);
-              return;
+              return NULL;
             } else continue;
           }
           break;
@@ -9869,42 +10653,46 @@ void teleport_next_sub() {
         default: // use coordinates in blip slot
           if( getFloat(GTA_ADDR(base, 0x14, 0x18)) != 0.0f ) { // z coordinate must be != 0
             SetPlayerPosition(getFloat(GTA_ADDR(base, 0xC, 0x10)), getFloat(GTA_ADDR(base, 0x10, 0x14)), getFloat(GTA_ADDR(base, 0x14, 0x18)) + 1.00f);
-            return;
+            return NULL;
           }
 
       }
 
     }
   }
+
+  return NULL;
 }
 
-void *teleport_next(int calltype, int keypress) {
+void *teleport_next(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = false;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
     case FUNC_GET_STRING:
       return "";
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = true;
       } break;
 
     case FUNC_APPLY:
       status = false; // apply once
-      teleport_next_sub();
+      teleport_next_sub(FUNC_NONE, false, 0);
       break;
 
+    
+    default:
+      break;
   }
 
   return NULL;
 }
 
-
-void teleport_mission() { // gets next mission host location from mapicon
+static void teleport_mission() { // gets next mission host location from mapicon
   uint32 i;
   uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding);
 
@@ -9916,16 +10704,30 @@ void teleport_mission() { // gets next mission host location from mapicon
       if( (GameManager.game == GTA_LCS && icn >= 31 && icn <= 40) || (GameManager.game == GTA_VCS && icn >= 0x23 && icn <= 0x2E) ) {
         if( getFloat(GTA_ADDR(base, 0x14, 0x18)) != 0.0f ) { // z coordinate must be != 0
           SetPlayerPosition(getFloat(GTA_ADDR(base, 0xC, 0x10)), getFloat(GTA_ADDR(base, 0x10, 0x14)), getFloat(GTA_ADDR(base, 0x14, 0x18)) + 1.00f);
-          return;
         }
       }
     }
   }
 }
 
+void *menu_teleport_mission(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        teleport_mission();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
 
 /// TODO: get_ground_z_for_3d_coord (opcode: 02D3)
-void teleport_marker() {
+static void teleport_marker() {
   uint32 i;
   uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding);
 
@@ -9933,9 +10735,23 @@ void teleport_marker() {
     if( getMapiconIsActive(base) && getMapiconID(base) == (GameManager.game == GTA_LCS ? 49 : 0x10) ) {
       // TODO: find z coordinate like debug build
       SetPlayerPosition(getFloat(GTA_ADDR(base, 0xC, 0x10)), getFloat(GTA_ADDR(base, 0x10, 0x14)), (GameManager.game == GTA_LCS ? -150.0f : -250.0f)); // z is always 0 for marker sadly -> telep under map will reset player by game on street
-      return;
     }
   }
+}
+
+void *menu_teleport_marker(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        teleport_marker();
+
+    default:
+      break;
+  }
+
+  return NULL;
 }
 
 /*
@@ -9946,7 +10762,7 @@ red      red    = Target to kill / destroy
 green    green  = Object / !pickup
 
 */
-void kill_all_targets() {
+static void kill_all_targets() {
   uint32 i;
   int type;
   uaddr objbase;
@@ -9996,8 +10812,22 @@ void kill_all_targets() {
   }
 }
 
+void *menu_kill_all_targets(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        kill_all_targets();
 
-void freeze_all_targets() {
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
+static void freeze_all_targets() {
   uint32 i;
   int type;
   uaddr objbase, base = GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding);
@@ -10034,6 +10864,21 @@ void freeze_all_targets() {
   }
 }
 
+void *menu_freeze_all_targets(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch (callInfo.callType)
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        freeze_all_targets();
+
+    default:
+      break;
+  }
+
+  return NULL;
+}
+
 static const u8str buttonCheatNames[] = {
   "Spawn selected Vehicle",
   "Toggle Hover Bike & Car",
@@ -10062,21 +10907,21 @@ extern bool alt_gravity_button_pressed; // ugly solution for Reverse Gravity
 void buttonApply(int i) { // apply when button hold
   if( i == 10 ) { // Reverse Gravity
     alt_gravity_button_pressed = true;
-    world_gravity(FUNC_CHANGE_VALUE, 42, 0, 0); // enable cheat
+    world_gravity(FUNC_CI(FUNC_READ_INPUT, .getConfigValue = true), false, 0); // enable cheat
   }
 }
 
 void buttonApplyOnce(int i) { // apply once on button press
   if( i == 0 ) { // spawn selected vehicle
-    vehicle_spawner(FUNC_CHANGE_VALUE, PSP_CTRL_CROSS, 0, 0);
+    vehicle_spawner(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
     //testfunc(9);
 
   } else if( i == 1 ) { // toggle hover bike & car
-    hover_vehicle(FUNC_CHANGE_VALUE, PSP_CTRL_CROSS, 0);
+    hover_vehicle(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
 
   } else if( i == 2 ) { // teleport dest
     //teleport_next(FUNC_APPLY, 0);
-    teleport_next_sub();
+    teleport_next_sub(FUNC_NONE, false, 0);
 
   } else if( i == 3 ) { // kill targets
     kill_all_targets();
@@ -10097,16 +10942,16 @@ void buttonApplyOnce(int i) { // apply once on button press
     }
 
   } else if( i == 6 ) { // FPS toggle
-    fps_toggle(FUNC_CHANGE_VALUE, PSP_CTRL_CROSS, 0);
+    fps_toggle(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
 
   } else if( i == 7 ) { // step through wall
-    stepthroughwall();
+    stepthroughwall(FUNC_NONE, false, 0);
 
   } else if( i == 8 ) { // camera topdown
-    camera_topdown(FUNC_CHANGE_VALUE, PSP_CTRL_CROSS, 0);
+    camera_topdown(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
 
   } else if( i == 9 ) { // crouch
-    if( !pcar && !isPedInAir(pplayer) && ((current_buttons & PSP_CTRL_RTRIGGER) == 0) ) { // R-Trigger is fix for manual aiming
+    if( !pcar && !isPedInAir(pplayer) && ((Control.BeingPressed(INPUT_R)) == 0) ) { // R-Trigger is fix for manual aiming
       if( isPedCrouching(pplayer) )
         TaskUnDuck(pplayer, 0x1);
       else TaskDuck();
@@ -10116,13 +10961,13 @@ void buttonApplyOnce(int i) { // apply once on button press
     ///handled in buttonApply() !!!
 
   } else if( i == 11 ) { // Toggle GatherSpell
-    gather_spell(FUNC_CHANGE_VALUE, PSP_CTRL_CROSS, 0);
+    gather_spell(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
 
   } else if( i == 12 ) {
-    if( gamespeed(FUNC_GET_STATUS, 0, 0, 0) == 0 ) {
-      gamespeed(FUNC_SET, PSP_CTRL_CROSS, 1, 3);
+    if( gamespeed(FUNC_CT(FUNC_GET_STATUS), false, 0) == 0 ) {
+      gamespeed(FUNC_CI(FUNC_SET, .callTypeInput = Control.config.controlsMenu.InteractItem), true, 3);
     } else {
-      gamespeed(FUNC_CHANGE_VALUE, PSP_CTRL_CIRCLE, 0, 0);
+      gamespeed(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
     }
 
   } else if( i == 13 ) { // Impulse
@@ -10217,12 +11062,12 @@ void buttonApplyOnce(int i) { // apply once on button press
   }
 }
 
-void *up_button(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *up_button(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static array_uidx i = 10; // default position
   static array_size list_size = ARRAY_SIZE(buttonCheatNames) - 1;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -10233,44 +11078,47 @@ void *up_button(int calltype, int keypress, bool defaultstatus, int defaultval) 
       return (void *)_t(buttonCheatNames[i]);
 
     case FUNC_APPLY:
-      if( (pressed_buttons & PSP_CTRL_UP) && ((current_buttons & PSP_CTRL_LTRIGGER) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
+      if( (Control.WasPressedThisFrame(INPUT_UP)) && ((Control.BeingPressed(INPUT_L)) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
         buttonApplyOnce(i); // pressed button (apply ONCE!)
       }
-      if( (current_buttons & PSP_CTRL_UP) && ((current_buttons & PSP_CTRL_LTRIGGER) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
+      if( (Control.BeingPressed(INPUT_UP)) && ((Control.BeingPressed(INPUT_L)) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
         buttonApply(i); // pressed button
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
-      } else if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
         i--;
 
-      } else if( keypress == PSP_CTRL_RIGHT && i < list_size ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < list_size ) { // RIGHT
         i++;
 
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       i = 10;
-      if( defaultval >= 0 && defaultval <= list_size )
-        i = defaultval;
+      if( defaultValue >= 0 && defaultValue <= list_size )
+        i = defaultValue;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
 
-void *down_button(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *down_button(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static array_uidx i = 9; // default position
   static array_size list_size = ARRAY_SIZE(buttonCheatNames) - 1;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -10281,32 +11129,35 @@ void *down_button(int calltype, int keypress, bool defaultstatus, int defaultval
       return (void *)buttonCheatNames[i];
 
     case FUNC_APPLY:
-      if( (pressed_buttons & PSP_CTRL_DOWN) && ((current_buttons & PSP_CTRL_LTRIGGER) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
+      if( (Control.WasPressedThisFrame(INPUT_DOWN)) && ((Control.BeingPressed(INPUT_L)) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
         buttonApplyOnce(i);
       }
-      if( (current_buttons & PSP_CTRL_DOWN) && ((current_buttons & PSP_CTRL_LTRIGGER) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
+      if( (Control.BeingPressed(INPUT_DOWN)) && ((Control.BeingPressed(INPUT_L)) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
         buttonApply(i);
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
-      } else if( keypress == PSP_CTRL_LEFT && i > 0) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0) { // LEFT
         i--;
 
-      } else if( keypress == PSP_CTRL_RIGHT && i < list_size) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < list_size) { // RIGHT
         i++;
 
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       i = 9;
-      if( defaultval >= 0 && defaultval <= list_size )
-        i = defaultval;
+      if( defaultValue >= 0 && defaultValue <= list_size )
+        i = defaultValue;
+      break;
+    
+    default:
       break;
   }
 
@@ -10316,7 +11167,7 @@ void *down_button(int calltype, int keypress, bool defaultstatus, int defaultval
 
 
 
-void *touch_pedestrian(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *touch_pedestrian(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static array_uidx i = 0; // default position
   static const u8str list_names[] = {"kill instantly",    // 0
@@ -10332,7 +11183,7 @@ void *touch_pedestrian(int calltype, int keypress, bool defaultstatus, int defau
   static array_size list_size = ARRAY_SIZE(list_names) - 1;
   static uaddr addr;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -10380,31 +11231,34 @@ void *touch_pedestrian(int calltype, int keypress, bool defaultstatus, int defau
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
-      } else if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
         i--;
 
-      } else if( keypress == PSP_CTRL_RIGHT && i < list_size ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < list_size ) { // RIGHT
         i++;
 
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       i = 0;
-      if( defaultval >= 0 && defaultval <= list_size )
-        i = defaultval;
+      if( defaultValue >= 0 && defaultValue <= list_size )
+        i = defaultValue;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
 
-void *touch_vehicle(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *touch_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static array_uidx i = 0; // default position
   static const u8str list_names[] = {"make it float away",     // 0
@@ -10426,7 +11280,7 @@ void *touch_vehicle(int calltype, int keypress, bool defaultstatus, int defaultv
   static array_size list_size = ARRAY_SIZE(list_names) - 1;
   static uaddr addr;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -10505,31 +11359,34 @@ void *touch_vehicle(int calltype, int keypress, bool defaultstatus, int defaultv
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
-      } else if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
         i--;
 
-      } else if( keypress == PSP_CTRL_RIGHT && i < list_size ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < list_size ) { // RIGHT
         i++;
 
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       i = 0;
-      if( defaultval >= 0 && defaultval <= list_size )
-        i = defaultval;
+      if( defaultValue >= 0 && defaultValue <= list_size )
+        i = defaultValue;
+      break;
+    
+    default:
       break;
   }
 
   return NULL;
 }
 
-void *touch_object(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *touch_object(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static array_uidx i = 0; // default position
   static const u8str list_names[] = {"unload it",
@@ -10541,7 +11398,7 @@ void *touch_object(int calltype, int keypress, bool defaultstatus, int defaultva
   static array_size list_size = ARRAY_SIZE(list_names);
   static uaddr addr;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -10568,24 +11425,27 @@ void *touch_object(int calltype, int keypress, bool defaultstatus, int defaultva
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
-      } else if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
         i--;
 
-      } else if( keypress == PSP_CTRL_RIGHT && i < (list_size - 1) ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < (list_size - 1) ) { // RIGHT
         i++;
 
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       i = 0;
-      if( defaultval >= 0 && defaultval < (list_size - 1) )
-        i = defaultval;
+      if( defaultValue >= 0 && defaultValue < (list_size - 1) )
+        i = defaultValue;
+      break;
+    
+    default:
       break;
   }
 
@@ -10604,12 +11464,12 @@ mark OBJECTS on radar
  - players vehicle(s)
  -
 ****/
-void *markonmap(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *markonmap(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static array_uidx j = 0, i = 0; // default position
   static int res = 0;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -10664,12 +11524,12 @@ void *markonmap(int calltype, int keypress, bool defaultstatus, int defaultval) 
       }
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) { // CROSS
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         removeAllCustomMapIcons();
 
-      } else if( keypress == PSP_CTRL_SQUARE ) { // SQUARE
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) { // SQUARE
         if( j < 1 )
           j++; // adjust max options here
         else j = 0;
@@ -10677,11 +11537,11 @@ void *markonmap(int calltype, int keypress, bool defaultstatus, int defaultval) 
           j++;
         removeAllCustomMapIcons();
 
-      } else if( keypress == PSP_CTRL_LEFT ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) { // LEFT
         if( j == 0 && i > 0) // pickups
           i--;
         //removeAllCustomMapIcons();
-      } else if( keypress == PSP_CTRL_RIGHT /* && i < something */ ) { // TODO:
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) /* && i < something */ ) { // TODO:
         if( j == 0 && i < (GameManager.game == GTA_LCS ? lcs_pickupsize : vcs_pickupsize) ) // pickups
           i++;
         //removeAllCustomMapIcons();
@@ -10689,10 +11549,13 @@ void *markonmap(int calltype, int keypress, bool defaultstatus, int defaultval) 
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       j = 0;
-      if( defaultval >= 0 && defaultval <= 1 ) // TODO: something < value check
-        j = defaultval;
+      if( defaultValue >= 0 && defaultValue <= 1 ) // TODO: something < value check
+        j = defaultValue;
+      break;
+    
+    default:
       break;
   }
 
@@ -10707,10 +11570,10 @@ void *markonmap(int calltype, int keypress, bool defaultstatus, int defaultval) 
  *
  * Notes:   global_camera
  **************************************************************************************************************************************/
-void *camera_centered(int calltype, int keypress, bool defaultstatus) {
+void *camera_centered(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -10719,11 +11582,11 @@ void *camera_centered(int calltype, int keypress, bool defaultstatus) {
         setCameraCenterBehindPlayer();
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         status = !status;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(GTA_ADDR(global_camera, 0x1AA, 0x113), sizeof(float)); // not ulux
@@ -10733,7 +11596,10 @@ void *camera_centered(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -10748,11 +11614,11 @@ void *camera_centered(int calltype, int keypress, bool defaultstatus) {
  * Notes:
  ******************************************************************************************************************************************************/
 
-void *fieldofview(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *fieldofview(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = false;
   static float fov = 70.00f; // default
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_STATUS:
       return (int*)status;
@@ -10772,23 +11638,23 @@ void *fieldofview(int calltype, int keypress, bool defaultstatus, int defaultval
       setFieldOfView(fov);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_LEFT && fov > 10.00 ) { // LEFT
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && fov > 10.00 ) { // LEFT
         fov -= 1.0f;
         status = true;
 
-      } else if( keypress == PSP_CTRL_RIGHT && fov < 140.00 ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && fov < 140.00 ) { // RIGHT
         fov += 1.0f;
         status = true;
 
-      } else if( keypress == PSP_CTRL_CROSS ) { // CROSS
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
 
-      } else if( keypress == PSP_CTRL_CIRCLE ) { // CIRCLE
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) { // CIRCLE
         status = false;
         setFieldOfView(70.0f);
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(GTA_ADDR(global_camera, 0x254, 0x198), sizeof(float));
@@ -10798,10 +11664,13 @@ void *fieldofview(int calltype, int keypress, bool defaultstatus, int defaultval
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
-      if( defaultval >= 10 && defaultval <= 140 ) {
-        fov = (float)defaultval;
+      status = defaultStatus;
+      if( defaultValue >= 10 && defaultValue <= 140 ) {
+        fov = (float)defaultValue;
       } else fov = 70.0f;
+      break;
+    
+    default:
       break;
   }
 
@@ -10809,10 +11678,10 @@ void *fieldofview(int calltype, int keypress, bool defaultstatus, int defaultval
 }
 
 
-void *camera_topdown(int calltype, int keypress, bool defaultstatus) {
+void *camera_topdown(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -10827,11 +11696,11 @@ void *camera_topdown(int calltype, int keypress, bool defaultstatus) {
         setFloat(GTA_ADDR(global_camera, 0x250, 0x194), -0.03f); // simulate camera move(necessary for vehicle)
       } break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         status = !status;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(GTA_ADDR(global_camera, 0x0D4, 0x854), sizeof(float));
@@ -10844,7 +11713,10 @@ void *camera_topdown(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -10860,15 +11732,15 @@ void *camera_topdown(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:   developer flag -> spawns at debug area on "new game" & Multiplayer can be started without enough players
  **************************************************************************************************************************************/
-void *dev_flag(int calltype, int keypress, bool defaultstatus) {
+void *dev_flag(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         if( status ) {
           devflag_disable:
           setByte(global_developerflag + gp_, 0);
@@ -10877,7 +11749,7 @@ void *dev_flag(int calltype, int keypress, bool defaultstatus) {
           setByte(global_developerflag + gp_, 1);
         }
         status = !status;
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_developerflag+gp_, sizeof(char));
@@ -10887,7 +11759,7 @@ void *dev_flag(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       //if( global_developerflag > 0 ) {
         if( status )  //&& pplayer
           goto devflag_enable;
@@ -10896,6 +11768,9 @@ void *dev_flag(int calltype, int keypress, bool defaultstatus) {
             goto devflag_disable;
         }
       //}
+      break;
+    
+    default:
       break;
   }
 
@@ -10925,12 +11800,12 @@ void gather_helper(uaddr base, float x, float y, float z) {
   setFloat(GTA_ADDR(base, 0x78, 0x148), -z_obj);
 }
 
-void *gather_spell(int calltype, int keypress, bool defaultstatus) {
+void *gather_spell(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = false;
 
   float x, y, z;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_STATUS:
       return (int*)status;
@@ -10963,14 +11838,17 @@ void *gather_spell(int calltype, int keypress, bool defaultstatus) {
 
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         status = !status;
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -10986,12 +11864,12 @@ void *gather_spell(int calltype, int keypress, bool defaultstatus) {
  *
  * Notes:
  **************************************************************************************************************************************/
-void *bmxjumpheight(int calltype, int keypress, bool defaultstatus, int defaultval) {
+void *bmxjumpheight(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static float mult = 1.0f;
   static float defval = 0.06f; // game default (EU v1.03 at least)
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -11010,24 +11888,24 @@ void *bmxjumpheight(int calltype, int keypress, bool defaultstatus, int defaultv
       setBmxJumpMultiplier(defval * mult);
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if ( keypress == PSP_CTRL_LEFT && mult > 1.0f ) { // LEFT
+    case FUNC_READ_INPUT:
+      if ( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && mult > 1.0f ) { // LEFT
         mult -= 0.5f;
         status = true;
 
-      } else if ( keypress == PSP_CTRL_RIGHT && mult < 20.0f ) { // RIGHT
+      } else if ( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && mult < 20.0f ) { // RIGHT
         mult += 0.5f;
         status = true;
 
-      //} else if ( keypress == PSP_CTRL_CROSS ) { // CROSS
+      //} else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         //status = !status;
         //if( !status ) mult = 1.0f;
 
-      } else if ( keypress == PSP_CTRL_CIRCLE ) { // CIRCLE
+      } else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) { // CIRCLE
         status = false;
         mult = 1.0f;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_bmxjumpmult + gp_, sizeof(float));
@@ -11044,13 +11922,16 @@ void *bmxjumpheight(int calltype, int keypress, bool defaultstatus, int defaultv
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       mult = 1.0f; // default
-      if( defaultval >= 10 && defaultval <= 200 ) {
-        mult = (float)((float)(defaultval)/10.0f);
+      if( defaultValue >= 10 && defaultValue <= 200 ) {
+        mult = (float)((float)(defaultValue)/10.0f);
       }
       if( mult == 1.0f )
         status = false;
+      break;
+    
+    default:
       break;
   }
 
@@ -11070,7 +11951,7 @@ void *bmxjumpheight(int calltype, int keypress, bool defaultstatus, int defaultv
  *
  * Notes:
  **************************************************************************************************************************************/
-void *policechaseheli(int calltype, int keypress, bool defaultstatus, int defaultval UNUSED) {
+void *policechaseheli(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static array_uidx pos = 1;
                 //  0 Dis  1 Def  2+ Customs....
@@ -11079,7 +11960,7 @@ void *policechaseheli(int calltype, int keypress, bool defaultstatus, int defaul
   static array_size list_size_lcs = ARRAY_SIZE(list_value_lcs) - 1;
   static array_size list_size_vcs = ARRAY_SIZE(list_value_vcs) - 1;;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -11103,20 +11984,20 @@ void *policechaseheli(int calltype, int keypress, bool defaultstatus, int defaul
 
       return (void*)retbuf;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CIRCLE) { // CIRCLE
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) { // CIRCLE
         status = false; // switch status
         pos = 1; // default id
 
-      } else if( keypress == PSP_CTRL_LEFT && pos > 0 ) { // LEFT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && pos > 0 ) { // LEFT
         pos--;
         status = true;
 
-      } else if( keypress == PSP_CTRL_RIGHT && pos < (GameManager.game == GTA_LCS ? list_size_lcs : list_size_vcs) ) { // RIGHT
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && pos < (GameManager.game == GTA_LCS ? list_size_lcs : list_size_vcs) ) { // RIGHT
         pos++;
         status = true;
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) { // RIGHT
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) { // RIGHT
         #ifdef HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(addr_policechaseheli_2, sizeof(short));
@@ -11133,12 +12014,15 @@ void *policechaseheli(int calltype, int keypress, bool defaultstatus, int defaul
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
-      //pos = defaultval;
+      status = defaultStatus;
+      //pos = defaultValue;
       if( pos == 1 )
         status = false;
       break;
 
+    
+    default:
+      break;
   }
 
   return NULL;
@@ -11155,16 +12039,16 @@ void *policechaseheli(int calltype, int keypress, bool defaultstatus, int defaul
  *
  * Notes: all logic is inside the hooked functions
  **************************************************************************************************************************************/
-void *fake_swimming(int calltype, int keypress, bool defaultstatus, int defaultval UNUSED) {
+void *fake_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = false;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
     case FUNC_APPLY:
      if( pcar && (pcar_type != VEHICLE_BOAT) && isVehicleInWater(pcar) && isVehicleInAir(pcar) ) { // when vehicle in water and no ground contact
-        if( current_buttons & PSP_CTRL_TRIANGLE ) { // player wants to exit vehicle
+        if( Control.BeingPressed(INPUT_TRIANGLE) ) { // player wants to exit vehicle
           setPedExitVehicleNow(pplayer);
       }
      }
@@ -11176,16 +12060,19 @@ void *fake_swimming(int calltype, int keypress, bool defaultstatus, int defaultv
     case FUNC_GET_STRING:
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         status = !status;
       }
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
       break;
 
+    
+    default:
+      break;
   }
 
   return NULL;
@@ -11206,7 +12093,7 @@ void AsciiToUni(const char* in, wchar_t* out) {
 
 //char buffer[256];
 
-void test_func() { //for testing only
+static void test_func() { //for testing only
 
   //runfunc = 1;
 
@@ -11302,7 +12189,7 @@ void test_func() { //for testing only
   //*(short*)&script[3] = id; //insert vehicle_id
   //*(short*)&script[28] = id; //insert vehicle_id
 
-  CustomScriptExecute((int)&script); // make game execute it
+  CustomScriptExecute((uaddr)&script); // make game execute it
 
 
   /// ALL VEHICLE
@@ -11315,6 +12202,22 @@ void test_func() { //for testing only
     }
   }*/
 
+}
+
+void *menu_test_func(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
+{
+  switch ( callInfo.callType )
+  {
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        test_func();
+      break;
+
+    default:
+      break;
+  }
+
+  return NULL;
 }
 
 /*struct node {
@@ -11419,7 +12322,7 @@ int getsize(){
 */
 
 
-void *test_switch(int calltype, int keypress, bool defaultstatus) {
+void *test_switch(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
   /*static int ret;
@@ -11430,7 +12333,7 @@ void *test_switch(int calltype, int keypress, bool defaultstatus) {
   static int iStack16;*/
 
   static int abc = 1;
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -11492,11 +12395,11 @@ void *test_switch(int calltype, int keypress, bool defaultstatus) {
 
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         status = !status; // CROSS
 
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         //if( isInMemBounds(savedatakey + gp_) ) {
           //hex_marker_clear();
@@ -11504,7 +12407,7 @@ void *test_switch(int calltype, int keypress, bool defaultstatus) {
           hexeditor_create(getInt(global_ScriptSpace + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> global_ScriptSpace");
         //}
         #endif
-      } else if( keypress == PSP_CTRL_SQUARE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
         #ifdef HEXEDITOR
         //if( isInMemBounds(savedatakey + gp_) ) {
           //hex_marker_clear();
@@ -11516,7 +12419,10 @@ void *test_switch(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 
@@ -11524,11 +12430,11 @@ void *test_switch(int calltype, int keypress, bool defaultstatus) {
 }
 
 
-void *mp_test(int calltype, int keypress, bool defaultstatus) {
+void *mp_test(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   float x, y;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
@@ -11561,10 +12467,10 @@ void *mp_test(int calltype, int keypress, bool defaultstatus) {
 
       break;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress == PSP_CTRL_CROSS ) {
+    case FUNC_READ_INPUT:
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         status = !status; // CROSS
-      } else if( keypress == PSP_CTRL_TRIANGLE ) {
+      } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         //if( isInMemBounds(savedatakey + gp_) ) {
           //hex_marker_clear();
@@ -11576,7 +12482,10 @@ void *mp_test(int calltype, int keypress, bool defaultstatus) {
       break;
 
     case FUNC_SET:
-      status = defaultstatus;
+      status = defaultStatus;
+      break;
+    
+    default:
       break;
   }
 

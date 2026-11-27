@@ -230,7 +230,7 @@ const EditorItem vcs_garage_menu[] = {
   {"Flag: Tip-proof (TP)"       , NULL      , 0x21      , true    , TYPE_BIT      , 2        , 0                  , 0       },
   {"Flag: Marked (0677)"        , NULL      , 0x21      , true    , TYPE_BIT      , 3        , 0                  , 0       },
   // {"? 0x21"                     , NULL      , 0x21      , true    , TYPE_BIT      , 4        , 0                  , 0       }, // unused ?
-  // {"? 0x21"                     , NULL      , 0x21      , true    , TYPE_BIT      , 5        , 0                  , 0       }, // unused ?
+  // {"? 0x21"                     , NULL      , 0x21      , true    , TYPE_BIT      , 5        , 0                  , 0       }, // ?
   // {"? 0x21"                     , NULL      , 0x21      , true    , TYPE_BIT      , 6        , 0                  , 0       }, // unused ?
   // {"? 0x21"                     , NULL      , 0x21      , true    , TYPE_BIT      , 7        , 0                  , 0       }, // unused ?
 
@@ -255,10 +255,10 @@ const EditorItem vcs_garage_menu[] = {
 };
 
 
-void *garage_vehicle(int calltype, int keypress, uaddr base_address UNUSED, uaddr address) {
+void *garage_vehicle(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static char buffer[32];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
       snprintf(buffer, sizeof(buffer), "%s", getRealVehicleNameViaID(getShort(address))); // on error print hex
       if( STR_EMPTY(buffer) ) // some vehicles don't have translations..
@@ -266,66 +266,69 @@ void *garage_vehicle(int calltype, int keypress, uaddr base_address UNUSED, uadd
       // snprintf(buffer, sizeof(buffer), "%s - %i", getShort(address), buffer); //on error print hex
       return (void *)buffer;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        if ( keypress == PSP_CTRL_LEFT && getShort(address) > getFirstIdeOfType(MODELINFO_VEHICLE) ) { // LEFT
-          setShort(address, getShort(address) - 1);
-        } else if ( keypress == PSP_CTRL_RIGHT && getShort(address) < getLastIdeOfType(MODELINFO_VEHICLE) ) { // RIGHT
-          setShort(address, getShort(address) + 1);
-        }
+    case FUNC_READ_INPUT:
+      if ( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && getShort(address) > getFirstIdeOfType(MODELINFO_VEHICLE) ) { // LEFT
+        setShort(address, getShort(address) - 1);
+      } else if ( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && getShort(address) < getLastIdeOfType(MODELINFO_VEHICLE) ) { // RIGHT
+        setShort(address, getShort(address) + 1);
       }
+      break;
+
+    default:
       break;
   }
   return NULL;
 }
 
-void *radiostation(int calltype, int keypress, uaddr base_address UNUSED, uaddr address UNUSED) {
+void *radiostation(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static uint32 i = 0;
   static char buffer[16];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
       i = getByte(address);
       snprintf(buffer, sizeof(buffer), "%s", getRadioStationName(i));
       return (void *)buffer;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        i = getByte(address);
-        if( keypress == PSP_CTRL_LEFT && i > 0 ) { ///LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT ) { ///RIGHT
-          if( i < var_radios )
-            i++;
-        }
-        setByte(address, i);
+    case FUNC_READ_INPUT:
+      i = getByte(address);
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { ///LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { ///RIGHT
+        if( i < var_radios )
+          i++;
       }
+      setByte(address, i);
+      break;
+
+    default:
       break;
   }
   return NULL;
 }
 
-void *pedstatname(int calltype, int keypress, uaddr base_address UNUSED, uaddr address UNUSED) {
+void *pedstatname(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static uint32 i = 0;
   static char buffer[16];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
       i = getByte(address);
       snprintf(buffer, sizeof(buffer), "%s", getPedstatName(i) );
       return (void *)buffer;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        i = getByte(address);
-        if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT ) { // RIGHT
-          if( i < var_pedstatDATslots - 1 )
-            i++;
-        }
-        setByte(address, i);
+    case FUNC_READ_INPUT:
+      i = getByte(address);
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { // RIGHT
+        if( i < var_pedstatDATslots - 1 )
+          i++;
       }
+      setByte(address, i);
+      break;
+
+    default:
       break;
   }
   return NULL;
@@ -695,7 +698,7 @@ const EditorItem lcs_mapicons_menu[] = {
 //  {"Display Bool ?"                  , ""      , 0x33      , false   , TYPE_BYTE     , HEX    , 0            , 0x1    }, // 0xFF
   {"Display on radar only when close"  , ""      , 0x34      , true    , TYPE_BOOL     , 0      , 0            , 0x1    },
 //{"?"                                 , ""      , 0x35      , false   , TYPE_BYTE     , HEX    , 0            , 0x1    },
-//0x36 / 0x37 unused?
+//0x36 / 0x37?
   {"?"                                 , ""      , 0x38      , true    , TYPE_FLOAT    , 2      , 0            , 0.1f   },
   {"Size"                              , ""      , 0x3C      , true    , TYPE_SHORT    , DEC    , 0            , 0x1    },
   {"Display"                           , ""      , 0x3E      , true    , TYPE_SHORT    , DEC    , 0            , 0x1    },
@@ -736,52 +739,61 @@ const EditorItem vcs_mapicons_menu[] = {
 };
 
 
-void *mapicon_color(int calltype, int keypress, uaddr base_address, uaddr address) {
+void *mapicon_color(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static int color = 0;
   static char buffer[16];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
-      if( getMapiconColor(base_address) <= 8 )
-        snprintf(buffer, sizeof(buffer), "%s", getMapiconColorName(base_address));
+      if( getMapiconColor(baseAddress) <= 8 )
+        snprintf(buffer, sizeof(buffer), "%s", getMapiconColorName(baseAddress));
       else
-        snprintf(buffer, sizeof(buffer), "RGBA: %08X", getMapiconColor(base_address));
+        snprintf(buffer, sizeof(buffer), "RGBA: %08X", getMapiconColor(baseAddress));
       return (void *)buffer;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress && getMapiconColor(base_address) <= 8 ) {
-        if( keypress == PSP_CTRL_LEFT && color > 0 ) { ///LEFT
+    case FUNC_READ_INPUT:
+      if( getMapiconColor(baseAddress) <= 8 ) {
+        if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && color > 0 ) { ///LEFT
           color--;
-        } else if ( keypress == PSP_CTRL_RIGHT && color < 8 ) { ///RIGHT
+        } else if ( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && color < 8 ) { ///RIGHT
           color++;
         }
         setInt(address, color);
       }
       break;
+
+    default:
+      break;
   }
   return NULL;
 }
 
-void *mapicon_type(int calltype, int keypress UNUSED, uaddr base_address UNUSED, uaddr address UNUSED) {
+void *mapicon_type(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static char buffer[16];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_STRING:
-      snprintf(buffer, sizeof(buffer), "%s", getMapiconTypeName(base_address));
+      snprintf(buffer, sizeof(buffer), "%s", getMapiconTypeName(baseAddress));
       return (void *)buffer;
+
+    default:
+      break;
 
   }
   return NULL;
 }
 
-void *mapicon_slot(int calltype, int keypress UNUSED, uaddr base_address UNUSED, uaddr address UNUSED) {
+void *mapicon_slot(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static char buffer[16];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
-      snprintf(buffer, sizeof(buffer), "#%i", getMapiconLinkedObjectSlotNumber(base_address)+1);
+      snprintf(buffer, sizeof(buffer), "#%i", getMapiconLinkedObjectSlotNumber(baseAddress)+1);
       return (void *)buffer;
+
+    default:
+      break;
   }
   return NULL;
 }
@@ -1026,42 +1038,40 @@ static const u8str vcs_modelflags[] = {"FLAG_1A",      "FLAG_1B",      "FLAG_1C"
                                           "IS_BIKE",      "IS_HELI",      "IS_PLANE",    "IS_BOAT",
                                           "FLAG_8A",      "FLAG_8B",      "FLAG_8C",     "FLAG_8D" };
 
-void *model_flag(int calltype, int keypress, uaddr base_address UNUSED, uaddr address, int arg) { // ".steps" is alienated here to identify the position as "arg"
+void *model_flag(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) { // ".steps" is alienated here to identify the position as "arg"
   static u8char buffer[64];
-  uint8 nibble = (arg % 2 ? getNibbleHigh(address) : getNibbleLow(address));
+  uint8 nibble = (args.customArg.uint32_ % 2 ? getNibbleHigh(address) : getNibbleLow(address));
 
-  if( calltype == FUNC_GET_STRING ) {
+  if( callInfo.callType == FUNC_GET_STRING ) {
     buffer[0] = '\0';
 
     if( nibble == 0 ) { // 0000
       snprintf(buffer, sizeof(buffer), "NONE");
     }
     if( 0x1 & nibble ) { // 0001
-      snprintf(buffer, sizeof(buffer), "%s (%u)", GameManager.game == GTA_LCS ? lcs_modelflags[(arg * 4) + 0] : vcs_modelflags[(arg * 4) + 0], nibble);
+      snprintf(buffer, sizeof(buffer), "%s (%u)", GameManager.game == GTA_LCS ? lcs_modelflags[(args.customArg.uint32_ * 4) + 0] : vcs_modelflags[(args.customArg.uint32_ * 4) + 0], nibble);
     }
     if( 0x2 & nibble ) { // 0010
-      snprintf(buffer, sizeof(buffer), "%s (%u)", GameManager.game == GTA_LCS ? lcs_modelflags[(arg * 4) + 1] : vcs_modelflags[(arg * 4) + 1], nibble);
+      snprintf(buffer, sizeof(buffer), "%s (%u)", GameManager.game == GTA_LCS ? lcs_modelflags[(args.customArg.uint32_ * 4) + 1] : vcs_modelflags[(args.customArg.uint32_ * 4) + 1], nibble);
     }
     if( 0x4 & nibble ) { // 0100
-      snprintf(buffer, sizeof(buffer), "%s (%u)", GameManager.game == GTA_LCS ? lcs_modelflags[(arg * 4) + 2] : vcs_modelflags[(arg * 4) + 2], nibble);
+      snprintf(buffer, sizeof(buffer), "%s (%u)", GameManager.game == GTA_LCS ? lcs_modelflags[(args.customArg.uint32_ * 4) + 2] : vcs_modelflags[(args.customArg.uint32_ * 4) + 2], nibble);
     }
     if( 0x8 & nibble ) { // 1000
-      snprintf(buffer, sizeof(buffer), "%s (%u)", GameManager.game == GTA_LCS ? lcs_modelflags[(arg * 4) + 3] : vcs_modelflags[(arg * 4) + 3], nibble);
+      snprintf(buffer, sizeof(buffer), "%s (%u)", GameManager.game == GTA_LCS ? lcs_modelflags[(args.customArg.uint32_ * 4) + 3] : vcs_modelflags[(args.customArg.uint32_ * 4) + 3], nibble);
     }
 
     return (void *)buffer;
   }
 
-  if( calltype == FUNC_CHANGE_VALUE ) {
-    if( keypress ) {
-      if( keypress == PSP_CTRL_LEFT && nibble > 0x0 ) // LEFT
-        nibble--;
+  if( callInfo.callType == FUNC_READ_INPUT ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && nibble > 0x0 ) // LEFT
+      nibble--;
 
-      if( keypress == PSP_CTRL_RIGHT && nibble < 0xF ) // RIGHT
-        nibble++;
+    if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && nibble < 0xF ) // RIGHT
+      nibble++;
 
-      (arg % 2 ? setNibbleHigh(address, nibble) : setNibbleLow(address, nibble));
-    }
+    (args.customArg.uint32_ % 2 ? setNibbleHigh(address, nibble) : setNibbleLow(address, nibble));
   }
 
   return NULL;
@@ -1077,49 +1087,47 @@ static const u8str vcs_handlingflags[] = { "FLAG_1A",      "FLAG_1B",          "
                                               "FLAG_8A",      "FLAG_8B",          "FLAG_8C",   "FLAG_8D" };
 
 
-void *handling_flag(int calltype, int keypress, uaddr base_address UNUSED, uaddr address UNUSED, int arg) { // ".steps" is alienated here to identify the position as "arg"
+void *handling_flag(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) { // ".steps" is alienated here to identify the position as "arg"
   static u8char buffer[64];
-  uint8 nibble = (arg % 2 ? getNibbleHigh(address) : getNibbleLow(address));
+  uint8 nibble = (args.customArg.uint32_ % 2 ? getNibbleHigh(address) : getNibbleLow(address));
 
-  if( calltype == FUNC_GET_STRING ) {
+  if( callInfo.callType == FUNC_GET_STRING ) {
     buffer[0] = '\0';
 
     if( nibble == 0 ) { // 0000
       snprintf(buffer, sizeof(buffer), "NONE");
     }
     if( 0x1 & nibble ) { // 0001
-      snprintf(buffer, sizeof(buffer), "%s (%u)", vcs_handlingflags[(arg * 4) + 0], nibble);
+      snprintf(buffer, sizeof(buffer), "%s (%u)", vcs_handlingflags[(args.customArg.uint32_ * 4) + 0], nibble);
     }
     if( 0x2 & nibble ) { // 0010
-      snprintf(buffer, sizeof(buffer), "%s (%u)", vcs_handlingflags[(arg * 4) + 1], nibble);
+      snprintf(buffer, sizeof(buffer), "%s (%u)", vcs_handlingflags[(args.customArg.uint32_ * 4) + 1], nibble);
     }
     if( 0x4 & nibble ) { // 0100
-      snprintf(buffer, sizeof(buffer), "%s (%u)", vcs_handlingflags[(arg * 4) + 2], nibble);
+      snprintf(buffer, sizeof(buffer), "%s (%u)", vcs_handlingflags[(args.customArg.uint32_ * 4) + 2], nibble);
     }
     if( 0x8 & nibble ) { // 1000
-      snprintf(buffer, sizeof(buffer), "%s (%u)", vcs_handlingflags[(arg * 4) + 3], nibble);
+      snprintf(buffer, sizeof(buffer), "%s (%u)", vcs_handlingflags[(args.customArg.uint32_ * 4) + 3], nibble);
     }
 
     return (void *)buffer;
   }
 
-  if( calltype == FUNC_CHANGE_VALUE ) {
-    if( keypress ) {
-      if( keypress == PSP_CTRL_LEFT && nibble > 0x0 ) // LEFT
-        nibble--;
+  if( callInfo.callType == FUNC_READ_INPUT ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && nibble > 0x0 ) // LEFT
+      nibble--;
 
-      if( keypress == PSP_CTRL_RIGHT && nibble < 0xF ) // RIGHT
-        nibble++;
+    if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && nibble < 0xF ) // RIGHT
+      nibble++;
 
-      (arg % 2 ? setNibbleHigh(address, nibble) : setNibbleLow(address, nibble));
-    }
+    args.customArg.uint32_ % 2 ? setNibbleHigh(address, nibble) : setNibbleLow(address, nibble);
   }
 
   return NULL;
 }
 
 
-void *vehicle_enginetype(int calltype, int keypress, uaddr base_address UNUSED, uaddr address UNUSED) {
+void *vehicle_enginetype(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static const u8str list_name[] = { "Diesel", "Electro", "Petrol"};
   const uint8 list_val[] = { 0x44, 0x45, 0x50 };
   static array_size list_size = ARRAY_SIZE(list_val);
@@ -1127,7 +1135,7 @@ void *vehicle_enginetype(int calltype, int keypress, uaddr base_address UNUSED, 
   static char buffer[16];
   uint8 current;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_STRING:
       current = getByte(address);
@@ -1142,21 +1150,23 @@ void *vehicle_enginetype(int calltype, int keypress, uaddr base_address UNUSED, 
       }
       return (void *)list_name[i];
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT && i < list_size-1 ) { // RIGHT
-          i++;
-        }
-        if(i >= 0)
-          setByte(address, list_val[i]);
-      } break;
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < list_size-1 ) { // RIGHT
+        i++;
+      }
+      if(i >= 0)
+        setByte(address, list_val[i]);
+      break;
+    
+    default:
+      break;
   }
   return NULL;
 }
 
-void *vehicle_lights_front(int calltype, int keypress, uaddr base_address UNUSED, uaddr address UNUSED) {
+void *vehicle_lights_front(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static const u8str list_name[] = { "Long", "Small", "Big", "Tall"};
   const uint8 list_val[] = { 0x00, 0x01, 0x02, 0x03 }; // 0 = long, 1 = small, 2 = big, 3 = tall
   static array_size list_size = ARRAY_SIZE(list_val);
@@ -1164,7 +1174,7 @@ void *vehicle_lights_front(int calltype, int keypress, uaddr base_address UNUSED
   static char buffer[16];
   uint8 current;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_STRING:
       current = getByte(address);
@@ -1179,21 +1189,23 @@ void *vehicle_lights_front(int calltype, int keypress, uaddr base_address UNUSED
       }
       return (void *)list_name[i];
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT && i < list_size-1 ) { // RIGHT
-          i++;
-        }
-        if(i >= 0)
-          setByte(address, list_val[i]);
-      } break;
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < list_size-1 ) { // RIGHT
+        i++;
+      }
+      if(i >= 0)
+        setByte(address, list_val[i]);
+      break;
+
+    default:
+      break;
   }
   return NULL;
 }
 
-void *vehicle_lights_rear(int calltype, int keypress, uaddr base_address UNUSED, uaddr address ) {
+void *vehicle_lights_rear(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args ) {
   static const u8str list_name[] = { "Long", "Small", "Big", "Tall"};
   const uint8 list_val[] = { 0x00, 0x01, 0x02, 0x03 }; // 0 = long, 1 = small, 2 = big, 3 = tall
   static array_size list_size = ARRAY_SIZE(list_val);
@@ -1201,7 +1213,7 @@ void *vehicle_lights_rear(int calltype, int keypress, uaddr base_address UNUSED,
   static char buffer[16];
   uint8 current;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
 
     case FUNC_GET_STRING:
       current = getByte(address);
@@ -1216,21 +1228,23 @@ void *vehicle_lights_rear(int calltype, int keypress, uaddr base_address UNUSED,
       }
       return (void *)list_name[i];
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT && i < list_size-1 ) { // RIGHT
-          i++;
-        }
-        if(i >= 0)
-          setByte(address, list_val[i]);
-      } break;
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < list_size-1 ) { // RIGHT
+        i++;
+      }
+      if(i >= 0)
+        setByte(address, list_val[i]);
+      break;
+
+    default:
+      break;
   }
   return NULL;
 }
 
-void *vehicle_transtype(int calltype, int keypress, uaddr base_address UNUSED, uaddr address ) {
+void *vehicle_transtype(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args ) {
   static const u8str list_name[] = { "Rear", "Front", "4-Wheel"};
   const uint8 list_val[] = { 0x52, 0x46, 0x34 };
   static array_size list_size = ARRAY_SIZE(list_val);
@@ -1238,7 +1252,7 @@ void *vehicle_transtype(int calltype, int keypress, uaddr base_address UNUSED, u
   static char buffer[16];
   uint8 current;
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
       current = getByte(address);
       for( i = 0; i < list_size; i++ ) {
@@ -1252,16 +1266,18 @@ void *vehicle_transtype(int calltype, int keypress, uaddr base_address UNUSED, u
       }
       return (void *)list_name[i];
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        if( keypress == PSP_CTRL_LEFT && i > 0 ) { // LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT && i < list_size-1) { // RIGHT
-          i++;
-        }
-        if(i >= 0)
-          setByte(address, list_val[i]);
-      } break;
+    case FUNC_READ_INPUT:
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { // LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && i < list_size-1) { // RIGHT
+        i++;
+      }
+      if(i >= 0)
+        setByte(address, list_val[i]);
+      break;
+
+    default:
+      break;
   }
   return NULL;
 }
@@ -2066,31 +2082,32 @@ u8str empire_owner_name(int16 val) {
   } else return "Unknown";
 }
 
-void *empire_owner(int calltype, int keypress, uaddr base_address UNUSED, uaddr address, int steps UNUSED, int slot) {
+void *empire_owner(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static int i = 0;
   static char buffer[32];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
       i = getInt(address);
       snprintf(buffer, sizeof(buffer), "%s", _t(empire_owner_name(i)));
       return (void *)buffer;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        i = getInt(address);
-        if( keypress == PSP_CTRL_LEFT && i >= 0 ) { ///LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT ) { ///RIGHT
-          if( i < 8 )
-            i++;
-        }
-        setInt(address, i); // set global var first
-        writeShort(&empire_script[0], 0x045F); // set opcode
-        empire_script[3] = slot; // insert slot
-        empire_script[5] = i; // insert value
-        CustomScriptExecute((int)&empire_script); // make game execute it
+    case FUNC_READ_INPUT:
+      i = getInt(address);
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i >= 0 ) { ///LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { ///RIGHT
+        if( i < 8 )
+          i++;
       }
+      setInt(address, i); // set global var first
+      writeShort(&empire_script[0], 0x045F); // set opcode
+      empire_script[3] = (byte)args.slot; // insert slot
+      empire_script[5] = (byte)i; // insert value
+      CustomScriptExecute((uaddr)&empire_script); // make game execute it
+      break;
+
+    default:
       break;
   }
   return NULL;
@@ -2118,31 +2135,32 @@ u8str empire_type_name(int16 val) {
   } else return "Unknown";
 }
 
-void *empire_type(int calltype, int keypress, uaddr base_address UNUSED, uaddr address UNUSED, int steps UNUSED, int slot) {
+void *empire_type(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static int i = 0;
   static char buffer[32];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
       i = getInt(address);
       snprintf(buffer, sizeof(buffer), "%s", _t(empire_type_name(i)));
       return (void *)buffer;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        i = getInt(address);
-        if( keypress == PSP_CTRL_LEFT && i > 0 ) { ///LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT ) { ///RIGHT
-          if( i < 6 )
-            i++;
-        }
-        setInt(address, i); // set global var first
-        writeShort(&empire_script[0], 0x0460); // set opcode
-        empire_script[3] = slot; // insert slot
-        empire_script[5] = i; // insert value
-        CustomScriptExecute((int)&empire_script); // make game execute it
+    case FUNC_READ_INPUT:
+      i = getInt(address);
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { ///LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { ///RIGHT
+        if( i < 6 )
+          i++;
       }
+      setInt(address, i); // set global var first
+      writeShort(&empire_script[0], 0x0460); // set opcode
+      empire_script[3] = (byte)args.slot; // insert slot
+      empire_script[5] = (byte)i; // insert value
+      CustomScriptExecute((uaddr)&empire_script); // make game execute it
+      break;
+
+    default:
       break;
   }
   return NULL;
@@ -2161,31 +2179,32 @@ u8str empire_state_name(int16 val) {
   }
 }
 
-void *empire_state(int calltype, int keypress, uaddr base_address UNUSED, uaddr address, int steps UNUSED, int slot) {
+void *empire_state(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static int i = 0;
   static char buffer[32];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
       i = getInt(address);
       snprintf(buffer, sizeof(buffer), "%s", _t(empire_state_name(i)));
       return (void *)buffer;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        i = getInt(address);
-        if( keypress == PSP_CTRL_LEFT && i > 0 ) { ///LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT ) { ///RIGHT
-          if( i < 5 )
-            i++;
-        }
-        setInt(address, i); // set global var first
-        writeShort(&empire_script[0], 0x0464); // set opcode
-        empire_script[3] = slot; // insert slot
-        empire_script[5] = i; // insert value
-        CustomScriptExecute((int)&empire_script); // make game execute it
+    case FUNC_READ_INPUT:
+      i = getInt(address);
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0 ) { ///LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { ///RIGHT
+        if( i < 5 )
+          i++;
       }
+      setInt(address, i); // set global var first
+      writeShort(&empire_script[0], 0x0464); // set opcode
+      empire_script[3] = (byte)args.slot; // insert slot
+      empire_script[5] = (byte)i; // insert value
+      CustomScriptExecute((uaddr)&empire_script); // make game execute it
+      break;
+
+    default:
       break;
   }
   return NULL;
@@ -2205,61 +2224,63 @@ u8str empire_scale_name(int16 val) {
   } else return "Unknown";
 }
 
-void *empire_scale(int calltype, int keypress, uaddr base_address UNUSED, uaddr address, int steps UNUSED, int slot) {
+void *empire_scale(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static int i = 0;
   static char buffer[16];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
       i = getInt(address);
       snprintf(buffer, sizeof(buffer), "%s", _t(empire_scale_name(i)));
       return (void *)buffer;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        i = getInt(address);
-        if( keypress == PSP_CTRL_LEFT && i > 1 ) { ///LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT ) { ///RIGHT
-          if( i < 3 )
-            i++;
-        }
-        setInt(address, i); // set global var first
-        writeShort(&empire_script[0], 0x0461); // set opcode
-        empire_script[3] = slot; // insert slot
-        empire_script[5] = i; // insert value
-        CustomScriptExecute((int)&empire_script); // make game execute it
+    case FUNC_READ_INPUT:
+      i = getInt(address);
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 1 ) { ///LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { ///RIGHT
+        if( i < 3 )
+          i++;
       }
+      setInt(address, i); // set global var first
+      writeShort(&empire_script[0], 0x0461); // set opcode
+      empire_script[3] = (byte)args.slot; // insert slot
+      empire_script[5] = (byte)i; // insert value
+      CustomScriptExecute((uaddr)&empire_script); // make game execute it
+      break;
+
+    default:
       break;
   }
   return NULL;
 }
 
-void *empire_condition(int calltype, int keypress, uaddr base_address UNUSED, uaddr address, int steps UNUSED, int slot) {
+void *empire_condition(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args) {
   static int i = 0;
   static char buffer[8];
 
-  switch( calltype ) {
+  switch( callInfo.callType ) {
     case FUNC_GET_STRING:
       i = getInt(address);
       snprintf(buffer, sizeof(buffer), "%i", i);
       return (void *)buffer;
 
-    case FUNC_CHANGE_VALUE:
-      if( keypress ) {
-        i = getInt(address);
-        if( keypress == PSP_CTRL_LEFT /*&& i > 0*/ ) { ///LEFT
-          i--;
-        } else if( keypress == PSP_CTRL_RIGHT ) { ///RIGHT
-          //if( i < 4 )
-            i++;
-        }
-        setInt(address, i); // set global var first
-        writeShort(&empire_script[0], 0x0462); // set opcode
-        empire_script[3] = slot; // insert slot
-        empire_script[5] = i; // insert value
-        CustomScriptExecute((int)&empire_script); // make game execute it
+    case FUNC_READ_INPUT:
+      i = getInt(address);
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) /*&& i > 0*/ ) { ///LEFT
+        i--;
+      } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { ///RIGHT
+        //if( i < 4 )
+          i++;
       }
+      setInt(address, i); // set global var first
+      writeShort(&empire_script[0], 0x0462); // set opcode
+      empire_script[3] = (byte)args.slot; // insert slot
+      empire_script[5] = (byte)i; // insert value
+      CustomScriptExecute((uaddr)&empire_script); // make game execute it
+      break;
+
+    default:
       break;
   }
   return NULL;
@@ -2269,88 +2290,128 @@ void *empire_condition(int calltype, int keypress, uaddr base_address UNUSED, ua
 
 extern array_uidx editor_garage_current;
 extern array_uidx editor_garageslot_current; // not used here
-void *editor_garage(int calltype, int value) {
+void *editor_garage(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static char buffer[16];
-  if( calltype == FUNC_GET_STRING ) {
-    snprintf(buffer, sizeof(buffer), " (%u/%u)", garage_cur, var_garageslots );
-    return (void *)buffer;
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      snprintf(buffer, sizeof(buffer), " (%u/%u)", garage_cur, var_garageslots);
+      return (void *)buffer;
 
-  } else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_garage_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_garage_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_garage_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_garage_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_GARAGE, 2, "Garage", (GameManager.game == GTA_LCS ? lcs_garage_menu : vcs_garage_menu), global_garagedata, var_garageslotsize, var_garageslots);
+      break;
+
+    default:
+      break;
   }
-
-  editor_create(EDITOR_GARAGE, 2, "Garage", (GameManager.game == GTA_LCS ? lcs_garage_menu : vcs_garage_menu), global_garagedata, var_garageslotsize, var_garageslots);
   return NULL;
 }
 
 extern array_uidx editor_pedobj_current;
-void *editor_pedobj(int calltype, int value) {
+void *editor_pedobj(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static char buffer[16];
-  if( calltype == FUNC_GET_STRING ) {
-    snprintf(buffer, sizeof(buffer), " (%u/%u)", peds_cur, peds_max);
-    return (void *)buffer;
 
-  } else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_pedobj_current;
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      snprintf(buffer, sizeof(buffer), " (%u/%u)", peds_cur, peds_max);
+      return (void *)buffer;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_pedobj_current = (array_uidx)value;
-    return 0;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_pedobj_current;
+
+    case FUNC_SET:
+      editor_pedobj_current = (array_uidx)defaultValue;
+      return 0;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_PEDOBJ, 1, "People Objects", (GameManager.game == GTA_LCS ? lcs_pedobj_menu : vcs_pedobj_menu), peds_base, var_pedobjsize, peds_max);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_PEDOBJ, 1, "People Objects", (GameManager.game == GTA_LCS ? lcs_pedobj_menu : vcs_pedobj_menu), peds_base, var_pedobjsize, peds_max);
+  
   return NULL;
 }
 
 extern array_uidx editor_vehicleobj_current;
-void *editor_vehicleobj(int calltype, int value) {
+void *editor_vehicleobj(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static char buffer[16];
-  if( calltype == FUNC_GET_STRING ) {
-    snprintf(buffer, sizeof(buffer), " (%i/%i)", vehicles_cur, vehicles_max);
-    return (void *)buffer;
-  } else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_vehicleobj_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_vehicleobj_current = (array_uidx)value;
-    return 0;
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      snprintf(buffer, sizeof(buffer), " (%i/%i)", vehicles_cur, vehicles_max);
+      return (void *)buffer;
+
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_vehicleobj_current;
+
+    case FUNC_SET:
+      editor_vehicleobj_current = (array_uidx)defaultValue;
+      return 0;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_VEHICLEOBJ, 1, "Vehicle Objects", (GameManager.game == GTA_LCS ? lcs_vehicleobj_menu : vcs_vehicleobj_menu), vehicles_base, var_vehobjsize, vehicles_max);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_VEHICLEOBJ, 1, "Vehicle Objects", (GameManager.game == GTA_LCS ? lcs_vehicleobj_menu : vcs_vehicleobj_menu), vehicles_base, var_vehobjsize, vehicles_max);
+
   return NULL;
 }
 
 extern array_uidx editor_worldobj_current;
-void *editor_worldobj(int calltype, int value) {
+void *editor_worldobj(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static char buffer[16];
-  if( calltype == FUNC_GET_STRING ) {
-    snprintf(buffer, sizeof(buffer), " (%i/%i)", worldobjs_cur, worldobjs_max);
-    return (void *)buffer;
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      snprintf(buffer, sizeof(buffer), " (%i/%i)", worldobjs_cur, worldobjs_max);
+      return (void *)buffer;
 
-  } else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_worldobj_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_worldobj_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_worldobj_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_worldobj_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_WORLDOBJ, 1, "World Objects", (GameManager.game == GTA_LCS ? lcs_worldobj_menu : vcs_worldobj_menu), worldobjs_base, var_wldobjsize, worldobjs_max);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_WORLDOBJ, 1, "World Objects", (GameManager.game == GTA_LCS ? lcs_worldobj_menu : vcs_worldobj_menu), worldobjs_base, var_wldobjsize, worldobjs_max);
   return NULL;
 }
 
 /*extern int editor_businessobj_current;
-void *editor_businessobj(int calltype, int value) {
+void *editor_businessobj(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static char buffer[16];
-  if( calltype == FUNC_GET_STRING ) {
+  if( callInfo.callType == FUNC_GET_STRING ) {
     snprintf(buffer, sizeof(buffer), " (%i/%i)", businessobjs_cur, businessobjs_max);
     return (void *)buffer;
 
-  } else if( calltype == FUNC_GET_VALUE ) {
+  } else if( callInfo.callType == FUNC_GET_VALUE ) {
     return (int*)editor_businessobj_current;
 
-  } else if( calltype == FUNC_SET ) {
+  } else if( callInfo.callType == FUNC_SET ) {
     editor_businessobj_current = value;
     return 0;
   }
@@ -2359,257 +2420,386 @@ void *editor_businessobj(int calltype, int value) {
 }*/
 
 extern array_uidx editor_pickup_current;
-void *editor_pickups(int calltype, int value) {
+void *editor_pickups(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static char buffer[16];
-  if( calltype == FUNC_GET_STRING ) {
-    snprintf(buffer, sizeof(buffer), " (%u/%u)", pickups_cur, var_pickupslots);
-    return (void *)buffer;
-  } else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_pickup_current;
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      snprintf(buffer, sizeof(buffer), " (%u/%u)", pickups_cur, var_pickupslots);
+      return (void *)buffer;
 
-  } else if( calltype == FUNC_SET) {
-    editor_pickup_current = (array_uidx)value;
-    return 0;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_pickup_current;
+
+    case FUNC_SET:
+      editor_pickup_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_PICKUPS, 1, "Pickups", (GameManager.game == GTA_LCS ? lcs_pickups_menu : vcs_pickups_menu), global_pickups, var_pickupslotsize, var_pickupslots);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_PICKUPS, 1, "Pickups", (GameManager.game == GTA_LCS ? lcs_pickups_menu : vcs_pickups_menu), global_pickups, var_pickupslotsize, var_pickupslots);
   return NULL;
 }
 
 extern array_uidx editor_mapicon_current;
-void *editor_mapicons(int calltype, int value) {
+void *editor_mapicons(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static char buffer[16];
-  if( calltype == FUNC_GET_STRING ) {
-    snprintf(buffer, sizeof(buffer), " (%u/%u)", mapicons_cur, var_radarblipslots);
-    return (void *)buffer;
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      snprintf(buffer, sizeof(buffer), " (%u/%u)", mapicons_cur, var_radarblipslots);
+      return (void *)buffer;
 
-  } else if(calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_mapicon_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_mapicon_current;
 
-  } else if(calltype == FUNC_SET) {
-    editor_mapicon_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_mapicon_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_MAPICONS, 1, "Mapicons", (GameManager.game == GTA_LCS ? lcs_mapicons_menu : vcs_mapicons_menu), (GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding)), var_radarblipslotsize, var_radarblipslots);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_MAPICONS, 1, "Mapicons", (GameManager.game == GTA_LCS ? lcs_mapicons_menu : vcs_mapicons_menu), (GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding)), var_radarblipslotsize, var_radarblipslots);
   return NULL;
 }
 
 extern array_uidx editor_vehiclespawn_current;
-void *editor_vehspawns(int calltype, int value) {
+void *editor_vehspawns(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static char buffer[16];
-  if( calltype == FUNC_GET_STRING ) {
-    snprintf(buffer, sizeof(buffer), " (%u/%u)", vehspawns_cur, var_vehiclesworldspawnslots);
-    return (void *)buffer;
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      snprintf(buffer, sizeof(buffer), " (%u/%u)", vehspawns_cur, var_vehiclesworldspawnslots);
+      return (void *)buffer;
 
-  } else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_vehiclespawn_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_vehiclespawn_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_vehiclespawn_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_vehiclespawn_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_VEHWORLDSPAWNS, 1, "Parked Vehicle Spawns", (GameManager.game == GTA_LCS ? lcs_vehiclespawns_menu : vcs_vehiclespawns_menu), addr_vehiclesworldspawn, var_vehiclesworldspawnslotsize, var_vehiclesworldspawnslots);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_VEHWORLDSPAWNS, 1, "Parked Vehicle Spawns", (GameManager.game == GTA_LCS ? lcs_vehiclespawns_menu : vcs_vehiclespawns_menu), addr_vehiclesworldspawn, var_vehiclesworldspawnslotsize, var_vehiclesworldspawnslots);
   return NULL;
 }
 
 
 extern array_uidx editor_empire_current;
-void *editor_empire(int calltype, int value) {
-  //static char buffer[16];
-  if( calltype == FUNC_GET_STRING ) {
-    //snprintf(buffer, sizeof(buffer), " (x/%i)", 30);
-    //return (void *)buffer;
-    return "";
+void *editor_empire(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  } else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_empire_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_empire_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_empire_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_empire_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_EMPIRE, 1, "Empire", vcs_empire_menu, getInt(global_ScriptSpace + gp) + (373 * 4), 999, 30);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_EMPIRE, 1, "Empire", vcs_empire_menu, getInt(global_ScriptSpace + gp) + (373 * 4), 999, 30); // TODO: 999 "blocksize" to 4
   return NULL;
 }
-
 
 ///////////      ////////////      ////////////      ////////////      ////////////      ////////////      ////////////      ////////////      ////////////      ////////////
 
 extern array_uidx editor_ide_current;
-void *editor_ide(int calltype, int value) {
-  if( calltype == FUNC_GET_STRING )
-    return "";
+void *editor_ide(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_ide_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_ide_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_ide_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_ide_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_IDE, 1, "IDEs", (GameManager.game == GTA_LCS ? lcs_ide_menu : vcs_ide_menu), getInt(ptr_IDETable+gp_), 0x4, getInt(ptr_IDEs+gp_));
+      break;
+
+    default:
+      break;
   }
-
-  editor_create(EDITOR_IDE, 1, "IDEs", (GameManager.game == GTA_LCS ? lcs_ide_menu : vcs_ide_menu), getInt(ptr_IDETable+gp_), 0x4, getInt(ptr_IDEs+gp_)); // this is special as its a pointer table thus 0x4 for one pointer
   return NULL;
 }
 
 extern int editor_buildingsIPL_current;
-void *editor_buildingsipl(int calltype, int value) {
-  if( calltype == FUNC_GET_STRING )
-    return "";
+void *editor_buildingsipl(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_buildingsIPL_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_buildingsIPL_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_buildingsIPL_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_buildingsIPL_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_BUILDINGSIPL, 1, "Buildings.ipl", lcs_ipl_menu, buildingsIPL_base, var_buildingsIPLslotsize, buildingsIPL_max);
+      break;
+
+    default:
+      break;
   }
-
-  editor_create(EDITOR_BUILDINGSIPL, 1, "Buildings.ipl", lcs_ipl_menu , buildingsIPL_base, var_buildingsIPLslotsize, buildingsIPL_max); // LCS: 6315 slots (0xCC9A00)
   return NULL;
 }
 
 extern array_uidx editor_treadablesIPL_current;
-void *editor_treadablesipl(int calltype, int value) {
-  if( calltype == FUNC_GET_STRING )
-    return "";
+void *editor_treadablesipl(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_treadablesIPL_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_treadablesIPL_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_treadablesIPL_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_treadablesIPL_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_TREADABLESIPL, 1, "Treadables.ipl", lcs_ipl_menu, treadablesIPL_base, var_treadablesIPLslotsize, treadablesIPL_max);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_TREADABLESIPL, 1, "Treadables.ipl", lcs_ipl_menu , treadablesIPL_base, var_treadablesIPLslotsize, treadablesIPL_max); // LCS: 1219 slots
   return NULL;
 }
 
 extern array_uidx editor_dummysIPL_current;
-void *editor_dummysipl(int calltype, int value) {
-  if( calltype == FUNC_GET_STRING )
-    return "";
+void *editor_dummysipl(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_dummysIPL_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_dummysIPL_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_dummysIPL_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_dummysIPL_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_DUMMYSIPL, 1, "Dummys.ipl", lcs_ipl_menu, dummysIPL_base, var_dummysIPLslotsize, dummysIPL_max);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_DUMMYSIPL, 1, "Dummys.ipl", lcs_ipl_menu , dummysIPL_base, var_dummysIPLslotsize, dummysIPL_max); // LCS: 2575 slots
   return NULL;
 }
 
 extern array_uidx editor_carcolsDAT_current;
-void *editor_carcolsdat(int calltype, int value) {
-  if( calltype == FUNC_GET_STRING )
-    return "";
+void *editor_carcolsdat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_carcolsDAT_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_carcolsDAT_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_carcolsDAT_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_carcolsDAT_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_CARCOLSDAT, 1, "Carcols.dat", GameManager.game == GTA_LCS ? lcs_colsdat_menu : vcs_colsdat_menu, carcolsDAT_base, var_carcolsdatslotsize, var_carcolsdatslots);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_CARCOLSDAT, 1, "Carcols.dat", GameManager.game == GTA_LCS ? lcs_colsdat_menu : vcs_colsdat_menu, carcolsDAT_base, var_carcolsdatslotsize, var_carcolsdatslots);
   return NULL;
 }
 
 extern array_uidx editor_pedcolsDAT_current;
-void *editor_pedcolsdat(int calltype, int value) {
-  if( calltype == FUNC_GET_STRING )
-    return "";
+void *editor_pedcolsdat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_pedcolsDAT_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_pedcolsDAT_current;
 
-  } else if( calltype == FUNC_SET) {
-    editor_pedcolsDAT_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_pedcolsDAT_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_PEDCOLSDAT, 1, "Pedcols.dat", GameManager.game == GTA_LCS ? lcs_colsdat_menu : vcs_colsdat_menu, pedcolsDAT_base, var_carcolsdatslotsize, var_carcolsdatslots);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_PEDCOLSDAT, 1, "Pedcols.dat", GameManager.game == GTA_LCS ? lcs_colsdat_menu : vcs_colsdat_menu, pedcolsDAT_base, var_carcolsdatslotsize, var_carcolsdatslots);
   return NULL;
 }
 
 extern array_uidx editor_vehicle_current;
-void *editor_handlingcfg(int calltype, int value) { // for VCS there is no link in dtz to handling anymore! ptr to slot is in IDE + 0x38
-  if( calltype == FUNC_GET_STRING )
-    return "";
+void *editor_handlingcfg(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) { // for VCS there is no link in dtz to handling anymore! ptr to slot is in IDE + 0x38
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_vehicle_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_vehicle_current;
 
-  } else if( calltype == FUNC_SET) {
-    editor_vehicle_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_vehicle_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_HANDLINGCFG, 1, "Handling.cfg", (GameManager.game == GTA_LCS ? lcs_handlingcfg_menu : vcs_handlingcfg_menu), getInt(ptr_IDETable + gp_), 0x4, getInt(ptr_IDEs + gp_));
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_HANDLINGCFG, 1, "Handling.cfg", (GameManager.game == GTA_LCS ? lcs_handlingcfg_menu : vcs_handlingcfg_menu), getInt(ptr_IDETable + gp_), 0x4, getInt(ptr_IDEs + gp_) ); // this is special because we need to loop through IDE table
   return NULL;
 }
 
 extern array_uidx editor_particleCFG_current;
-void *editor_particlecfg(int calltype, int value) {
-  if( calltype == FUNC_GET_STRING )
-    return "";
+void *editor_particlecfg(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_particleCFG_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_particleCFG_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_particleCFG_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_particleCFG_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_PARTICLECFG, 1, "Particle.cfg", (GameManager.game == GTA_LCS ? lcs_particlecfg_menu : vcs_particlecfg_menu), getInt(ptr_particleCFG+gp_), var_particleCFGslotsize, var_particleCFGslots);
+      break;
+
+    default:
+      break;
   }
-
-  editor_create(EDITOR_PARTICLECFG, 1, "Particle.cfg", (GameManager.game == GTA_LCS ? lcs_particlecfg_menu : vcs_particlecfg_menu), getInt(ptr_particleCFG+gp_), var_particleCFGslotsize, var_particleCFGslots);
   return NULL;
 }
 
 extern array_uidx editor_pedstatsDAT_current;
-void *editor_pedstatsdat(int calltype, int value) {
-  if( calltype == FUNC_GET_STRING )
-    return "";
+void *editor_pedstatsdat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_pedstatsDAT_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_pedstatsDAT_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_pedstatsDAT_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_pedstatsDAT_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_PEDSTATSDAT, 1, "Pedstats.dat", (GameManager.game == GTA_LCS ? lcs_pedstatsdat_menu : vcs_pedstatsdat_menu), getInt(getInt(ptr_pedstatTable+gp_)), var_pedstatDATslotsize, var_pedstatDATslots);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_PEDSTATSDAT, 1, "Pedstats.dat", (GameManager.game == GTA_LCS ? lcs_pedstatsdat_menu : vcs_pedstatsdat_menu), getInt(getInt(ptr_pedstatTable+gp_)), var_pedstatDATslotsize, var_pedstatDATslots);
   return NULL;
 }
 
 extern array_uidx editor_weaponDAT_current;
-void *editor_weapondat(int calltype, int value) {
-  if( calltype == FUNC_GET_STRING ) {
-    return "";
+void *editor_weapondat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  } else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_weaponDAT_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_weaponDAT_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_weaponDAT_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_weaponDAT_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_WEAPONDAT, 1, "Weapon.dat", (GameManager.game == GTA_LCS ? lcs_weapondat_menu : vcs_weapondat_menu), getInt(getInt(ptr_weaponTable+gp_) + (multiplayer ? 0 : 4)), var_weaponDATslotsize, var_weaponDATslots);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_WEAPONDAT, 1, "Weapon.dat", (GameManager.game == GTA_LCS ? lcs_weapondat_menu : vcs_weapondat_menu), getInt(getInt(ptr_weaponTable+gp_) + (multiplayer ? 0 : 4)), var_weaponDATslotsize, var_weaponDATslots);
   return NULL;
 }
 
 extern array_uidx editor_timecycDAT_current;
-void *editor_timecycdat(int calltype, int value) {
-  if( calltype == FUNC_GET_STRING ) {
-    return "";
+void *editor_timecycdat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      return "";
 
-  } else if( calltype == FUNC_GET_VALUE ) {
-    return (int*)(int)editor_timecycDAT_current;
+    case FUNC_GET_VALUE:
+      return (int*)(int)editor_timecycDAT_current;
 
-  } else if( calltype == FUNC_SET ) {
-    editor_timecycDAT_current = (array_uidx)value;
-    return 0;
+    case FUNC_SET:
+      editor_timecycDAT_current = (array_uidx)defaultValue;
+      return NULL;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        editor_create(EDITOR_TIMECYCDAT, 1, "Timecyc.dat", timecycdat_menu, getInt(ptr_timecycDAT+gp_) + 0x280, -1, 8 * 24);
+      break;
+
+    default:
+      break;
   }
-  editor_create(EDITOR_TIMECYCDAT, 1, "Timecyc.dat", timecycdat_menu, getInt(ptr_timecycDAT+gp_) + 0x280, -1, 8 * 24);
   return NULL;
 }
 #endif

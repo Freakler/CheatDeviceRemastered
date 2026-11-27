@@ -35,6 +35,7 @@
 #include <pspiofilemgr.h>
 #include <pspiofilemgr_dirent.h>
 #include <pspiofilemgr_stat.h>
+#include <controls.h>
 
 #include "main.h"
 #include "putils.h"
@@ -58,14 +59,11 @@ PSP_MODULE_INFO(PLUGIN_NAME, PSP_MODULE_USER, PLUGIN_VERSION_MAJOR, PLUGIN_VERSI
 const uint32 menuopendelay        = msec(2);  // wait ~2 seconds before showing menu & applying after spawning
 uint16 showoptions                = 12;    // the number of options / lines that should be displayed at once
 static const float row_spacing    = 15.0f; // pixels between rows
-static const uint32 open_key      = PSP_CTRL_LTRIGGER | PSP_CTRL_UP;   // eat buttons mode
-static const uint32 open_key_alt  = PSP_CTRL_LTRIGGER | PSP_CTRL_DOWN; // don't eat mode
 
 /// flags (shouldn't be set here)
 uint8 flag_menu_start    = 0;     // menu will be started automatically like the original (2 for don't-eat-keys mode)
 bool flag_menu_show      = false; // menu is allowed to be openend / shown boolean (don't set here)
 bool flag_menu_running   = false; // menu is currently running boolean (don't set here)
-bool flag_keys_disable   = false; // keys should be menu exlusive (set by button-open-combo, don't set here)
 bool flag_coll_cats      = false; // makes categories become collapseable
 bool flag_ui_blocking    = false; // block UI elements like map & hud for a cleaner look when menu is displayed
 bool flag_use_legend     = false; // display the legend box on the bottom of the screen
@@ -82,7 +80,6 @@ bool flag_draw_memwarn   = false; // displays a low memory warning message when 
 uint8 flag_customusic    = 0;     // number of custom tracks found for custom music cheat
 bool flag_hudwashidden   = false; // keeps track of previously hidden HUD (for re-enabling if necessary)
 bool flag_mapwashidden   = false; // keeps track of previously hidden MAP (for re-enabling if necessary)
-bool flag_swapxr         = false; // swap acceleration in special cheats (to match gta_remastered's X and R swap)
 
 
 /// color definitions
@@ -138,11 +135,6 @@ u8char buffer[256];
 
 bool category_index[CAT_COUNTER] = {[0 ... CAT_COUNTER-1] = true}; // true = visible/expanded/enabled (init by module_start)
 
-SceCtrlData pad;
-float hold_timer = 0;
-uint32 old_buttons = 0, current_buttons = 0, pressed_buttons = 0, hold_buttons = 0, lx, ly, rx, ry;
-float xstick, ystick, xstick_, ystick_;
-
 uaddr hex_adr = 0; // mem address for HexEditor
 
 /// some externs
@@ -165,283 +157,288 @@ extern const u8str weather_vcs[];
 
 const CDRMenuItem main_menu[] = {
 
-  /// char *path                        cat           type               LC      VC      SP      MP     conf_id  def_stat  void *value        char *msg1                          char *msg2                              char *desc
+  /// char *path                        cat           type               LC      VC      SP      MP     conf_id  def_stat  void *value        commands                                                desc
 
   // // DEBUG // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
   #ifdef DEBUG
-  {"Debug Monitor:"                   , CAT_DEBUG   , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1F00 , OFF , debug_monitor        , ""                                 , ""                                   , "" },
-  {"Display vars"                     , CAT_DEBUG   , MENU_SWITCH      , true  , true  , true  , true  , 0x1F01 , ON  , debug_vars           , ""                                 , ""                                   , "" },
+  {"Debug Monitor:"                    , CAT_DEBUG   , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1F00 , OFF , debug_monitor         , NULL                                                                                                                                                                                      , NULL },
+  {"Display vars"                      , CAT_DEBUG   , MENU_SWITCH      , true  , true  , true  , true  , 0x1F01 , ON  , debug_vars            , NULL                                                                                                                                                                                      , NULL },
   #ifdef LANG
-  {"Update Language Strings"          , CAT_DEBUG   , MENU_FUNCTION    , true  , true  , true  , true  , 0      , -1  , updateLangStrings    , "CROSS: Reset"                     , ""                                   , "Update Menu Language" },  // arg / index though?!
+  {"Update Language Strings"           , CAT_DEBUG   , MENU_FUNCTION    , true  , true  , true  , true  , 0x1F02 , -1  , update_lang_strings   , ICMDS( ICMDCFG(InteractItem, "Reset") )                                                                                                                                      , "Update Menu Language" },
   #endif
-  {"- - - - - - - - - - - - - - - - -", CAT_DEBUG   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
-  {""                                 , CAT_DEBUG   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"- - - - - - - - - - - - - - - - -" , CAT_DEBUG   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
+  {""                                  , CAT_DEBUG   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
   #endif
 
 
   // // WORK IN PROGRESS // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
   #ifdef PREVIEW
-  {"Wave height:"                     , CAT_WIP     , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1A4A , OFF , world_waveheight     , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust height"          , "Adjust the oceans wave height."},
-  {"Police Heli:"                     , CAT_WIP     , MENU_VALUE       , true  , true  , true  , true  , 0x1F63 , OFF , policechaseheli      , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust"                 , "" },
-  {""                                 , CAT_WIP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
-  {"test_func()"                      , CAT_WIP     , MENU_FUNCTION    , true  , true  , true  , true  , 0      , -1  , test_func            , "CROSS: Execute"                   , ""                                   , "" },
-  {"test_switch()"                    , CAT_WIP     , MENU_SWITCH      , true  , true  , true  , true  , 0      , -1  , test_switch          , "CROSS: Enable/Disable Cheat"      , ""                                   , "" },
-  {""                                 , CAT_WIP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
-  {"Hex Editor"                       , CAT_ALIAS   , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditor            , "CROSS: Open HexEditor"            , ""                                   , "" },
-  {"User Cheats"                      , CAT_WIP     , MENU_CDR_USER    , true  , true  , true  , true  , 0      , -1  , user_cheats          , "CROSS: "                          , "TRIANGLE: "                         , "" },
-  {"User Scripts"                     , CAT_WIP     , MENU_CDR_USCM    , true  , true  , true  , true  , 0      , -1  , user_scripts         , "CROSS: "                          , "TRIANGLE: "                         , "" },
-  {"Start Mission: "                  , CAT_WIP     , MENU_VALUE       , true  , true  , true  , false , 0x1EF4 , -1  , mission_select       , "CROSS: Start Mission"             , ""                                   , "" },
-  {"- - - - - - - - - - - - - - - - -", CAT_WIP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
-  {""                                 , CAT_WIP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Wave height:"                      , CAT_WIP     , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1A4A , OFF , world_waveheight      , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust height") )                                                                              , "Adjust the oceans wave height." },
+  {"Police Heli:"                      , CAT_WIP     , MENU_VALUE       , true  , true  , true  , true  , 0x1F63 , OFF , policechaseheli       , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust") )                                                                                     , NULL },
+  {""                                  , CAT_WIP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
+  {"test_func()"                       , CAT_WIP     , MENU_FUNCTION    , true  , true  , true  , true  , 0      , -1  , menu_test_func        , ICMDS( ICMDCFG(InteractItem, "Execute") )                                                                                                                                    , NULL },
+  {"test_switch()"                     , CAT_WIP     , MENU_SWITCH      , true  , true  , true  , true  , 0      , -1  , test_switch           , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , NULL },
+  {""                                  , CAT_WIP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
+  {"Hex Editor"                        , CAT_ALIAS   , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditor             , ICMDS( ICMDCFG(InteractItem, "Open HexEditor") )                                                                                                                             , NULL },
+  {"User Cheats"                       , CAT_WIP     , MENU_CDR_USER    , true  , true  , true  , true  , 0      , -1  , user_cheats           , NULL                                                                                                                                                                                      , NULL },
+  {"User Scripts"                      , CAT_WIP     , MENU_CDR_USCM    , true  , true  , true  , true  , 0      , -1  , user_scripts          , NULL                                                                                                                                                                                      , NULL },
+  {"Start Mission: "                   , CAT_WIP     , MENU_VALUE       , true  , true  , true  , false , 0x1EF4 , -1  , mission_select        , ICMDS( ICMDCFG(InteractItem, "Start Mission") )                                                                                                                              , NULL },
+  {"- - - - - - - - - - - - - - - - -" , CAT_WIP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
+  {""                                  , CAT_WIP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
   #endif
 
   // // ALIAS // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
-  {"Infinite Health & Armor"          , CAT_ALIAS   , MENU_SWITCH      , true  , true  , true  , true  , 0      , -1  , godmode              , "CROSS: Enable/Disable Cheat"      , ""                                   , "You are immune to explosions, gunshots, fall damage, fire etc.." },
-  {"Wanted Level:"                    , CAT_ALIAS   , MENU_VALSWITCH   , true  , true  , true  , false , 0      , -1  , wanted_level         , "CROSS: Enable/Disable Cheat"      , "SQUARE: Set current level as max"   , "Adjust your Wanted Level, lock it and set the Maximum Level possible." },
-  {"Time:"                            , CAT_ALIAS   , MENU_VALSWITCH   , true  , true  , true  , true  , 0      , -1  , world_time           , "CROSS: Freeze/Unfreeze time"      , "LEFT/RIGHT: Adjust hour"            , "Adjust the Worlds time and freeze it completely." },
-  {"Weather:"                         , CAT_ALIAS   , MENU_VALSWITCH   , true  , true  , true  , true  , 0      , -1  , world_weather        , "CROSS: Lock/Unlock weather"       , "LEFT/RIGHT: Select weather"         , "Adjust and lock the Weather so it won't ever change again." },
-  {"Vehicle Spawner:"                 , CAT_ALIAS   , MENU_VALUE       , true  , true  , true  , false , 0      , -1  , vehicle_spawner      , "CROSS/SQUARE: Spawn Vehicle"      , "LEFT/RIGHT: Adjust"                 , "Spawns selected Vehicle in front of you." },
-  {"Teleport:"                        , CAT_ALIAS   , MENU_VALUE       , true  , true  , true  , true  , 0      , -1  , teleporter           , "CROSS: Teleport to location"      , "LEFT/RIGHT: Select Location"        , "Teleport yourself to a preset location on the map." },
-  {"Hover Bike & Car"                 , CAT_ALIAS   , MENU_SWITCH      , true  , true  , true  , true  , 0      , -1  , hover_vehicle        , "CROSS: Enable/Disable Cheat"      , ""                                   , "Your vehicle hovers and can fly like a hovercraft." },
-  {"Button Up:"                       , CAT_ALIAS   , MENU_VALSWITCH   , true  , true  , true  , false , 0      , -1  , up_button            , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust option"          , "Select a Cheat to quick toggle via button when in-game!" },
-  {"Button Down:"                     , CAT_ALIAS   , MENU_VALSWITCH   , true  , true  , true  , false , 0      , -1  , down_button          , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust option"          , "Select a Cheat to quick toggle via button when in-game!" },
-  {""                                 , CAT_ALIAS   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Infinite Health & Armor"           , CAT_ALIAS   , MENU_SWITCH      , true  , true  , true  , true  , 0      , -1  , godmode               , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "You are immune to explosions, gunshots, fall damage, fire etc.." },
+  {"Wanted Level:"                     , CAT_ALIAS   , MENU_VALSWITCH   , true  , true  , true  , false , 0      , -1  , wanted_level          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(RunAlternativeItemFunction, "Set current level as max") )                                         , "Adjust your Wanted Level, lock it and set the Maximum Level possible." },
+  {"Time:"                             , CAT_ALIAS   , MENU_VALSWITCH   , true  , true  , true  , true  , 0      , -1  , world_time            , ICMDS( ICMDCFG(InteractItem, "Freeze/Unfreeze time"), ICMD(INPUT_LEFT_RIGHT, "Adjust hour") )                                                                                , "Adjust the Worlds time and freeze it completely." },
+  {"Weather:"                          , CAT_ALIAS   , MENU_VALSWITCH   , true  , true  , true  , true  , 0      , -1  , world_weather         , ICMDS( ICMDCFG(InteractItem, "Lock/Unlock weather"), ICMD(INPUT_LEFT_RIGHT, "Select weather") )                                                                              , "Adjust and lock the Weather so it won't ever change again." },
+  {"Vehicle Spawner:"                  , CAT_ALIAS   , MENU_VALUE       , true  , true  , true  , false , 0      , -1  , vehicle_spawner       , ICMDS( ICMDCFG(InteractItem, "Spawn Vehicle"), ICMDCFG(RunAlternativeItemFunction, "Spawn and Enter Vehicle"), ICMD(INPUT_LEFT_RIGHT, "Adjust") )                         , "Spawns selected Vehicle in front of you." },
+  {"Teleport:"                         , CAT_ALIAS   , MENU_VALUE       , true  , true  , true  , true  , 0      , -1  , teleporter            , ICMDS( ICMDCFG(InteractItem, "Teleport to location"), ICMD(INPUT_LEFT_RIGHT, "Select Location") )                                                                            , "Teleport yourself to a preset location on the map." },
+  {"Hover Bike & Car"                  , CAT_ALIAS   , MENU_SWITCH      , true  , true  , true  , true  , 0      , -1  , hover_vehicle         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Your vehicle hovers and can fly like a hovercraft." },
+  {"Button Up:"                        , CAT_ALIAS   , MENU_VALSWITCH   , true  , true  , true  , false , 0      , -1  , up_button             , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust option") )                                                                              , "Select a Cheat to quick toggle via button when in-game!" },
+  {"Button Down:"                      , CAT_ALIAS   , MENU_VALSWITCH   , true  , true  , true  , false , 0      , -1  , down_button           , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust option") )                                                                              , "Select a Cheat to quick toggle via button when in-game!" },
+  {""                                  , CAT_ALIAS   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
   // // CHEATS // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
-  {"Player"                           , CAT_PLAYER  , MENU_CATEGORY    , true  , true  , true  , true  , 0x245F , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , "" },
-  {"Infinite Health & Armor"          , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x1A93 , OFF , godmode              , "CROSS: Enable/Disable Cheat"      , ""                                   , "You are immune to explosions, gunshots, fall damage, fire etc.." },
-  {"Unlimited Ammo & No reloading"    , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x18AB , OFF , unlimited_ammo       , "CROSS: Enable/Disable Cheat"      , ""                                   , "All your Weapons have unlimited ammunition and no reloading needed." },
-  {"Unlimited sprinting"              , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x11E0 , -1  , unlimited_sprinting  , "CROSS: Enable/Disable Cheat"      , "SQUARE: Lock Setting"               , "You are never getting tired from sprinting ever again." },
-  {"Unlimited swimming"               , CAT_PLAYER  , MENU_SWITCH      , false , true  , true  , false , 0x11E1 , -1  , unlimited_swimming   , "CROSS: Enable/Disable Cheat"      , "SQUARE: Lock Setting"               , "You are never getting tired from swimming ever again." },
-  {"Fireproof"                        , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x11E2 , -1  , fireproof_cheat      , "CROSS: Enable/Disable Cheat"      , "SQUARE: Lock Setting"               , "Be one with fire." },
-  {"Walking Speed:"                   , CAT_PLAYER  , MENU_VALSWITCH   , true  , true  , true  , false , 0x192C , OFF , walking_speed        , "CROSS: Enable/Disable Cheat"      , "CIRCLE: Disable and reset"          , "Adjust your speed of walking, sprinting etc" },
-  {"Invisible"                        , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x1D18 , OFF , invisible            , "CROSS: Enable/Disable Cheat"      , ""                                   , "You are invisible but can still be attacked." },
-  {"Ignored by everyone"              , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x155A , OFF , ignored              , "CROSS: Enable/Disable Cheat"      , ""                                   , "Everyone including police and mission enemys will ignore you." },
-  {"Wanted Level:"                    , CAT_PLAYER  , MENU_VALSWITCH   , true  , true  , true  , false , 0x19DF , OFF , wanted_level         , "CROSS: Enable/Disable Cheat"      , "SQUARE: Set current level as max"   , "Adjust your Wanted Level, lock it and set the Maximum Level possible." },
-  {"Heavy Player"                     , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x1F3B , OFF , heavy_player         , "CROSS: Enable/Disable Cheat"      , ""                                   , "You can push cars by running against them but are to heavy to jump!" },
-  {"Aim of Death"                     , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x1BBC , OFF , aim_of_death         , "CROSS: Enable/Disable Cheat"      , ""                                   , "Aiming down at a target will instantly kill it." },
-  {"Warp out of Water automatically"  , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x1A48 , OFF , warp_out_water       , "CROSS: Enable/Disable Cheat"      , ""                                   , "If you fall into the ocean you will be teleported out automatically." },
-  {"Model:"                           , CAT_PLAYER  , MENU_VALUE       , true  , true  , true  , false , 0x1C87 , OFF , player_model         , "CROSS: Change now"                , "LEFT/RIGHT: Select model"           , "Change the actor skin / model. Beware: May break the game!" },
-  {"Maximum Health:"                  , CAT_PLAYER  , MENU_VALUE       , true  , true  , true  , false , 0x1D7D , -1  , max_health           , "LEFT/RIGHT: Adjust multiplier"    , ""                                   , "Adjust the Multiplier value giving extra health! ('Health Plus')" },
-  {"Maximum Armor:"                   , CAT_PLAYER  , MENU_VALUE       , true  , true  , true  , false , 0x178E , -1  , max_armor            , "LEFT/RIGHT: Adjust multiplier"    , ""                                   , "Adjust the Multiplier value giving extra armor! ('Armor Plus')" },
-  {"Power Jump"                       , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x1E4A , OFF , powerjump            , "CROSS: Enable/Disable Cheat"      , ""                                   , "Hold the jumping key to jump as high as you want." }, // "Super Jump" in VCS
-  {"Untouchable"                      , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x15D3 , OFF , untouchable          , "CROSS: Enable/Disable Cheat"      , ""                                   , "Vehicles and pedestrians wont be able to get near you and will be pushed back." },
+  {"Player"                            , CAT_PLAYER  , MENU_CATEGORY    , true  , true  , true  , true  , 0x245F , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Infinite Health & Armor"           , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x1A93 , OFF , godmode               , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "You are immune to explosions, gunshots, fall damage, fire etc.." },
+  {"Unlimited Ammo & No reloading"     , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x18AB , OFF , unlimited_ammo        , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "All your Weapons have unlimited ammunition and no reloading needed." },
+  {"Unlimited sprinting"               , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x11E0 , -1  , unlimited_sprinting   , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(RunAlternativeItemFunction, "Lock Setting") )                                                     , "You are never getting tired from sprinting ever again." },
+  {"Unlimited swimming"                , CAT_PLAYER  , MENU_SWITCH      , false , true  , true  , false , 0x11E1 , -1  , unlimited_swimming    , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(RunAlternativeItemFunction, "Lock Setting") )                                                     , "You are never getting tired from swimming ever again." },
+  {"Fireproof"                         , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x11E2 , -1  , fireproof_cheat       , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(RunAlternativeItemFunction, "Lock Setting") )                                                     , "Be one with fire." },
+  {"Walking Speed:"                    , CAT_PLAYER  , MENU_VALSWITCH   , true  , true  , true  , false , 0x192C , OFF , walking_speed         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(DisableItem, "Disable and reset") )                                                                              , "Adjust your speed of walking, sprinting etc" },
+  {"Invisible"                         , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x1D18 , OFF , invisible             , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "You are invisible but can still be attacked." },
+  {"Ignored by everyone"               , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x155A , OFF , ignored               , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Everyone including police and mission enemys will ignore you." },
+  {"Wanted Level:"                     , CAT_PLAYER  , MENU_VALSWITCH   , true  , true  , true  , false , 0x19DF , OFF , wanted_level          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(RunAlternativeItemFunction, "Set current level as max") )                                         , "Adjust your Wanted Level, lock it and set the Maximum Level possible." },
+  {"Heavy Player"                      , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x1F3B , OFF , heavy_player          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "You can push cars by running against them but are to heavy to jump!" },
+  {"Aim of Death"                      , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , false , 0x1BBC , OFF , aim_of_death          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Aiming down at a target will instantly kill it." },
+  {"Warp out of Water automatically"   , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x1A48 , OFF , warp_out_water        , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "If you fall into the ocean you will be teleported out automatically." },
+  {"Model:"                            , CAT_PLAYER  , MENU_VALUE       , true  , true  , true  , false , 0x1C87 , OFF , player_model          , ICMDS( ICMDCFG(InteractItem, "Change now"), ICMD(INPUT_LEFT_RIGHT, "Select model") )                                                                                         , "Change the actor skin / model. Beware: May break the game!" },
+  {"Maximum Health:"                   , CAT_PLAYER  , MENU_VALUE       , true  , true  , true  , false , 0x1D7D , -1  , max_health            , ICMDS( ICMD(INPUT_LEFT_RIGHT, "Adjust multiplier") )                                                                                                                                      , "Adjust the Multiplier value giving extra health! ('Health Plus')" },
+  {"Maximum Armor:"                    , CAT_PLAYER  , MENU_VALUE       , true  , true  , true  , false , 0x178E , -1  , max_armor             , ICMDS( ICMD(INPUT_LEFT_RIGHT, "Adjust multiplier") )                                                                                                                                      , "Adjust the Multiplier value giving extra armor! ('Armor Plus')" },
+  {"Power Jump"                        , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x1E4A , OFF , powerjump             , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Hold the jumping key to jump as high as you want." }, // "Super Jump" in VCS
+  {"Untouchable"                       , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x15D3 , OFF , untouchable           , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Vehicles and pedestrians wont be able to get near you and will be pushed back." },
   #ifdef SWIM
-  {"Swimming"                         , CAT_PLAYER  , MENU_SWITCH      , true  , false , true  , true  , 0x173E , OFF , fake_swimming        , "CROSS: Enable/Disable Cheat"      , ""                                   , "You finally learned to swim! No more drowning. Experimental though!"},
+  {"Swimming"                          , CAT_PLAYER  , MENU_SWITCH      , true  , false , true  , true  , 0x173E , OFF , fake_swimming         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "You finally learned to swim! No more drowning. Experimental though!" },
   #endif
-  {""                                 , CAT_PLAYER  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {""                                  , CAT_PLAYER  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Current Vehicle"                  , CAT_VEHICL  , MENU_CATEGORY    , true  , true  , true  , true  , 0x258B , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , "" },
-  {"Hover Bike & Car"                 , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1A4C , OFF , hover_vehicle        , "CROSS: Enable/Disable Cheat"      , ""                                   , "Your vehicle hovers and can fly like a hovercraft." },
-  {"Indestructible Vehicle"           , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1F53 , OFF , indestr_vehicle      , "CROSS: Enable/Disable Cheat"      , ""                                   , "Your vehicle is immune to explosions, gunshots, fire etc.." },
-  {"Lock Doors when inside"           , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x14AB , OFF , lockdoors            , "CROSS: Enable/Disable Cheat"      , ""                                   , "As soon as you enter a vehicle with doors they will be locked." },
-  {"Never fall off Bike"              , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x188D , OFF , neverfalloffbike     , "CROSS: Enable/Disable Cheat"      , ""                                   , "Never fall off your bike when rolling backwards or hitting objects." },
-  {"Power Brake"                      , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1EBD , OFF , powerbrake           , "CROSS: Enable/Disable Cheat"      , ""                                   , "Hitting the brakes will make your vehicle stop immediately." },
-  {"Primary Color:"                   , CAT_VEHICL  , MENU_VALUE       , true  , true  , true  , false , 0x15D1 , -1  , vehicle_base_color   , "CROSS: Select Red/Green/Blue"     , "LEFT/RIGHT: Adjust color value"     , "Adjust your current vehicles primary color!" },
-  {"Secondary Color:"                 , CAT_VEHICL  , MENU_VALUE       , true  , true  , true  , false , 0x19AC , -1  , vehicle_stripe_color , "CROSS: Select Red/Green/Blue"     , "LEFT/RIGHT: Adjust color value"     , "Adjust your current vehicles secondary color!" },
-  {"Heavy Vehicle"                    , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x18D4 , OFF , heavy_vehicle        , "CROSS: Enable/Disable Cheat"      , ""                                   , "You can easily push other cars and world objects." },
-  {"Automatic Flip Over"              , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1E07 , OFF , automaticflipover    , "CROSS: Enable/Disable Cheat"      , ""                                   , "Never end up stuck on your roof ever again." },
-  {"Drive on walls"                   , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x165A , OFF , driveonwalls         , "CROSS: Enable/Disable Cheat"      , ""                                   , "Drive on walls! Good luck, its tricky ;)" },
-  {"N.O.S boost"                      , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x19A9 , OFF , nitro                , "CROSS: Enable/Disable Cheat"      , ""                                   , "Press O to activate a 2 sec Nitro Boost for your vehicle." },
-  {"Rocket boost:"                    , CAT_VEHICL  , MENU_VALUE       , true  , true  , true  , true  , 0x19A8 , OFF , rocketboost          , "LEFT/RIGHT: Adjust multiplier"    , "CIRCLE: Disable and reset"          , "Continuous additional boost to your vehicle forward speed." },
-  {"Behave like Tank"                 , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , false , 0x1489 , OFF , tank                 , "CROSS: Enable/Disable Cheat"      , "SQUARE: Toggle explode on touch"    , "Press O to fire cannon and make vehicles explode when run into!" },
-  {"Warp out of Water automatically"  , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1A49 , OFF , warp_out_water_veh   , "CROSS: Enable/Disable Cheat"      , ""                                   , "If you fall into the ocean you will be teleported out automatically." },
-  {"Cars drive on Water"              , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , false , 0x15F7 , OFF , driveonwater         , "CROSS: Enable/Disable Cheat"      , ""                                   , "Your car can drive on water." },
-  {""                                 , CAT_VEHICL  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Current Vehicle"                   , CAT_VEHICL  , MENU_CATEGORY    , true  , true  , true  , true  , 0x258B , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Hover Bike & Car"                  , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1A4C , OFF , hover_vehicle         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Your vehicle hovers and can fly like a hovercraft." },
+  {"Indestructible Vehicle"            , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1F53 , OFF , indestr_vehicle       , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Your vehicle is immune to explosions, gunshots, fire etc.." },
+  {"Lock Doors when inside"            , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x14AB , OFF , lockdoors             , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "As soon as you enter a vehicle with doors they will be locked." },
+  {"Never fall off Bike"               , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x188D , OFF , neverfalloffbike      , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Never fall off your bike when rolling backwards or hitting objects." },
+  {"Power Brake"                       , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1EBD , OFF , powerbrake            , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Hitting the brakes will make your vehicle stop immediately." },
+  {"Primary Color:"                    , CAT_VEHICL  , MENU_VALUE       , true  , true  , true  , false , 0x15D1 , -1  , vehicle_base_color    , ICMDS( ICMDCFG(InteractItem, "Select Red/Green/Blue"), ICMD(INPUT_LEFT_RIGHT, "Adjust color value") )                                                                        , "Adjust your current vehicles primary color!" },
+  {"Secondary Color:"                  , CAT_VEHICL  , MENU_VALUE       , true  , true  , true  , false , 0x19AC , -1  , vehicle_stripe_color  , ICMDS( ICMDCFG(InteractItem, "Select Red/Green/Blue"), ICMD(INPUT_LEFT_RIGHT, "Adjust color value") )                                                                        , "Adjust your current vehicles secondary color!" },
+  {"Heavy Vehicle"                     , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x18D4 , OFF , heavy_vehicle         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "You can easily push other cars and world objects." },
+  {"Automatic Flip Over"               , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1E07 , OFF , automaticflipover     , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Never end up stuck on your roof ever again." },
+  {"Drive on walls"                    , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x165A , OFF , driveonwalls          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Drive on walls! Good luck, its tricky ;)" },
+  {"N.O.S boost"                       , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x19A9 , OFF , nitro                 , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Press O to activate a 2 sec Nitro Boost for your vehicle." },
+  #ifdef PREVIEW
+  {"Rocket boost:"                     , CAT_VEHICL  , MENU_VALUE       , true  , true  , true  , true  , 0x19A8 , OFF , rocketboost           , ICMDS( ICMD(INPUT_LEFT_RIGHT, "Adjust multiplier"), ICMDCFG(DisableItem, "Disable and reset"), ICMDCFG(RunAlternativeItemFunction, "Disable Air Check (EXPERIMENTAL)") )     , "Continuous additional boost to your vehicle forward speed." },
+  #else
+  {"Rocket boost:"                     , CAT_VEHICL  , MENU_VALUE       , true  , true  , true  , true  , 0x19A8 , OFF , rocketboost           , ICMDS( ICMD(INPUT_LEFT_RIGHT, "Adjust multiplier"), ICMDCFG(DisableItem, "Disable and reset") )                                                                              , "Continuous additional boost to your vehicle forward speed." },
+  #endif
+  {"Behave like Tank"                  , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , false , 0x1489 , OFF , tank                  , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(RunAlternativeItemFunction, "Toggle explode on touch") )                                                       , "Press O to fire cannon and make vehicles explode when run into!" },
+  {"Warp out of Water automatically"   , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1A49 , OFF , warp_out_water_veh    , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "If you fall into the ocean you will be teleported out automatically." },
+  {"Cars drive on Water"               , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , false , 0x15F7 , OFF , driveonwater          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Your car can drive on water." },
+  {""                                  , CAT_VEHICL  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Teleporting"                      , CAT_TELEP   , MENU_CATEGORY    , true  , true  , true  , true  , 0x2B73 , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , "" },
-  {"Teleport:"                        , CAT_TELEP   , MENU_VALUE       , true  , true  , true  , true  , 0x18FA , OFF , teleporter           , "CROSS: Teleport to location"      , "LEFT/RIGHT: Select Location"        , "Teleport yourself to a preset location on the map." },
-  {"Teleport near marker"             , CAT_TELEP   , MENU_FUNCTION    , true  , true  , true  , false , 0x1647 , -1  , teleport_marker      , "CROSS: Teleport"                  , ""                                   , "Teleport near the custom marker" },
-  {"Step Through Wall"                , CAT_TELEP   , MENU_FUNCTION    , true  , true  , true  , true  , 0x195A , -1  , stepthroughwall      , "CROSS: Teleport one step forward" , ""                                   , "With this you can easily step through walls get inside buildings etc" },
-  {""                                 , CAT_TELEP   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Teleporting"                       , CAT_TELEP   , MENU_CATEGORY    , true  , true  , true  , true  , 0x2B73 , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Teleport:"                         , CAT_TELEP   , MENU_VALUE       , true  , true  , true  , true  , 0x18FA , OFF , teleporter            , ICMDS( ICMDCFG(InteractItem, "Teleport to location"), ICMD(INPUT_LEFT_RIGHT, "Select Location") )                                                                            , "Teleport yourself to a preset location on the map." },
+  {"Teleport near marker"              , CAT_TELEP   , MENU_FUNCTION    , true  , true  , true  , false , 0x1647 , -1  , menu_teleport_marker  , ICMDS( ICMDCFG(InteractItem, "Teleport") )                                                                                                                                   , "Teleport near the custom marker" },
+  {"Step Through Wall"                 , CAT_TELEP   , MENU_FUNCTION    , true  , true  , true  , true  , 0x195A , -1  , stepthroughwall       , ICMDS( ICMDCFG(InteractItem, "Teleport one step forward") )                                                                                                                  , "With this you can easily step through walls get inside buildings etc" },
+  {""                                  , CAT_TELEP   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Vehicles"                         , CAT_TRFFIC  , MENU_CATEGORY    , true  , true  , true  , true  , 0x215F , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , ""  },
-  {"Disable Traffic"                  , CAT_TRFFIC  , MENU_SWITCH      , true  , true  , true  , false , 0x198C , OFF , traffic_density      , "CROSS: Enable/Disable Cheat"      , ""                                   , "Completely disable the worlds traffic! (Parked vehicles still appear)"  },
-  {"Freeze Traffic"                   , CAT_TRFFIC  , MENU_SWITCH      , true  , true  , true  , false , 0x17EC , OFF , traffic_freeze       , "CROSS: Enable/Disable Cheat"      , ""                                   , "Completely freeze the worlds vehicles except your own!"  },
-  {"Touch Vehicle to:"                , CAT_TRFFIC  , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1EC4 , OFF , touch_vehicle        , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust option"          , "Decide what should happen with a vehicle as soon as you touch." },
-  {"Default RadioStation:"            , CAT_TRFFIC  , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1B98 , OFF , traffic_radiostation , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Select Station"         , "Select a Radio Station that will be played when entering a vehicle."  },
-  {"BMX Jump Height:"                 , CAT_TRFFIC  , MENU_VALUE       , false , true  , true  , true  , 0x1BDE , OFF , bmxjumpheight        , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust multiplier"      , "Adjust the BMXs jump height." },
-  {""                                 , CAT_TRFFIC  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Vehicles"                          , CAT_TRFFIC  , MENU_CATEGORY    , true  , true  , true  , true  , 0x215F , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Disable Traffic"                   , CAT_TRFFIC  , MENU_SWITCH      , true  , true  , true  , false , 0x198C , OFF , traffic_density       , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Completely disable the worlds traffic! (Parked vehicles still appear)" },
+  {"Freeze Traffic"                    , CAT_TRFFIC  , MENU_SWITCH      , true  , true  , true  , false , 0x17EC , OFF , traffic_freeze        , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Completely freeze the worlds vehicles except your own!" },
+  {"Touch Vehicle to:"                 , CAT_TRFFIC  , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1EC4 , OFF , touch_vehicle         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust option") )                                                                              , "Decide what should happen with a vehicle as soon as you touch." },
+  {"Default RadioStation:"             , CAT_TRFFIC  , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1B98 , OFF , traffic_radiostation  , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Select Station") )                                                                             , "Select a Radio Station that will be played when entering a vehicle." },
+  {"BMX Jump Height:"                  , CAT_TRFFIC  , MENU_VALUE       , false , true  , true  , true  , 0x1BDE , OFF , bmxjumpheight         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust multiplier") )                                                                          , "Adjust the BMXs jump height." },
+  {""                                  , CAT_TRFFIC  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Pedestrians"                      , CAT_PEDS    , MENU_CATEGORY    , true  , true  , true  , true  , 0x28A4 , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , ""  },
-  {"Disable Peds"                     , CAT_PEDS    , MENU_SWITCH      , true  , true  , true  , true  , 0x1770 , OFF , peds_density         , "CROSS: Enable/Disable Cheat"      , ""                                   , "Completely disable Pedestrians! (special ones might still appear)"  },
-  {"Freeze Peds"                      , CAT_PEDS    , MENU_SWITCH      , true  , true  , true  , false , 0x191C , OFF , peds_freeze          , "CROSS: Enable/Disable Cheat"      , ""                                   , "Freeze Pedestrians current positions in the world."  },
-  {"Touch Ped to:"                    , CAT_PEDS    , MENU_VALSWITCH   , true  , true  , true  , false , 0x14BA , OFF , touch_pedestrian     , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust option"          , "Decide what should happen with a Ped as soon as you touch it." },
-  {"Kill everyone aiming at you"      , CAT_PEDS    , MENU_SWITCH      , true  , true  , true  , true  , 0x1611 , OFF , peds_killaiming      , "CROSS: Enable/Disable Cheat"      , ""                                   , "Everyone aiming at you will be killed instantly!"  },
-  {"Ped Walking Speed:"               , CAT_PEDS    , MENU_VALSWITCH   , true  , true  , true  , false , 0x191A , OFF , pedwalking_speed     , "CROSS: Enable/Disable Cheat"      , "CIRCLE: Disable and reset"          , "Adjust the Pedestrians walking and sprinting speed." },
-  {""                                 , CAT_PEDS    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Pedestrians"                       , CAT_PEDS    , MENU_CATEGORY    , true  , true  , true  , true  , 0x28A4 , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Disable Peds"                      , CAT_PEDS    , MENU_SWITCH      , true  , true  , true  , true  , 0x1770 , OFF , peds_density          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Completely disable Pedestrians! (special ones might still appear)" },
+  {"Freeze Peds"                       , CAT_PEDS    , MENU_SWITCH      , true  , true  , true  , false , 0x191C , OFF , peds_freeze           , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Freeze Pedestrians current positions in the world." },
+  {"Touch Ped to:"                     , CAT_PEDS    , MENU_VALSWITCH   , true  , true  , true  , false , 0x14BA , OFF , touch_pedestrian      , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust option") )                                                                              , "Decide what should happen with a Ped as soon as you touch it." },
+  {"Kill everyone aiming at you"       , CAT_PEDS    , MENU_SWITCH      , true  , true  , true  , true  , 0x1611 , OFF , peds_killaiming       , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Everyone aiming at you will be killed instantly!" },
+  {"Ped Walking Speed:"                , CAT_PEDS    , MENU_VALSWITCH   , true  , true  , true  , false , 0x191A , OFF , pedwalking_speed      , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(DisableItem, "Disable and reset") )                                                                              , "Adjust the Pedestrians walking and sprinting speed." },
+  {""                                  , CAT_PEDS    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Missions"                         , CAT_MISSON  , MENU_CATEGORY    , true  , true  , true  , false , 0x235B , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , ""  },
-  {"Mission Selector"                 , CAT_MISSON  , MENU_FUNCTION    , true  , true  , true  , false , 0x1F98 , -1  , mission_selector     , "CROSS: Open Menu"                 , ""                                   , "Use the build-in level-skip menu to start missions." },
-  {"Force OnMission bool:"            , CAT_MISSON  , MENU_VALSWITCH   , true  , true  , true  , false , 0x17B5 , OFF , onmission            , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust option"          , "Control OnMission check. Handle with care!"  },
-  {"Freeze Mission Timers"            , CAT_MISSON  , MENU_SWITCH      , true  , true  , true  , false , 0x16EE , OFF , freeze_timers        , "CROSS: Enable/Disable Cheat"      , ""                                   , "Freeze side missions on screen timers."  },
-  {"Kill / destroy all targets"       , CAT_MISSON  , MENU_FUNCTION    , true  , true  , true  , false , 0x18BC , -1  , kill_all_targets     , "CROSS: Execute Order 66"          , ""                                   , "Kill all Targets marked red!" },
-  {"Freeze all targets"               , CAT_MISSON  , MENU_FUNCTION    , true  , true  , true  , false , 0x1C56 , -1  , freeze_all_targets   , "CROSS: Freeze Targets"            , ""                                   , "Freeze all Targets marked red!" },
-  {"Teleport to next Objective"       , CAT_MISSON  , MENU_VALUE       , true  , true  , true  , false , 0x1762 , -1  , teleport_next        , "CROSS: Teleport"                  , ""                                   , "Teleport to next marked destination, target or object" },
-  {"Teleport to next Mission"         , CAT_MISSON  , MENU_FUNCTION    , true  , true  , true  , false , 0x1799 , -1  , teleport_mission     , "CROSS: Teleport"                  , ""                                   , "Teleport to next Story-Mission marker." },
-  {""                                 , CAT_MISSON  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Missions"                          , CAT_MISSON  , MENU_CATEGORY    , true  , true  , true  , false , 0x235B , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Mission Selector"                  , CAT_MISSON  , MENU_FUNCTION    , true  , true  , true  , false , 0x1F98 , -1  , menu_mission_selector , ICMDS( ICMDCFG(InteractItem, "Open Menu") )                                                                                                                                  , "Use the build-in level-skip menu to start missions." },
+  {"Force OnMission bool:"             , CAT_MISSON  , MENU_VALSWITCH   , true  , true  , true  , false , 0x17B5 , OFF , onmission             , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust option") )                                                                              , "Control OnMission check. Handle with care!" },
+  {"Freeze Mission Timers"             , CAT_MISSON  , MENU_SWITCH      , true  , true  , true  , false , 0x16EE , OFF , freeze_timers         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Freeze side missions on screen timers." },
+  {"Kill / destroy all targets"        , CAT_MISSON  , MENU_FUNCTION    , true  , true  , true  , false , 0x18BC , -1  , menu_kill_all_targets , ICMDS( ICMDCFG(InteractItem, "Execute Order 66") )                                                                                                                           , "Kill all Targets marked red!" },
+  {"Freeze all targets"                , CAT_MISSON  , MENU_FUNCTION    , true  , true  , true  , false , 0x1C56 , -1  , menu_freeze_all_targets, ICMDS( ICMDCFG(InteractItem, "Freeze Targets") )                                                                                                                             , "Freeze all Targets marked red!" },
+  {"Teleport to next Objective"        , CAT_MISSON  , MENU_VALUE       , true  , true  , true  , false , 0x1762 , -1  , teleport_next         , ICMDS( ICMDCFG(InteractItem, "Teleport") )                                                                                                                                   , "Teleport to next marked destination, target or object" },
+  {"Teleport to next Mission"          , CAT_MISSON  , MENU_FUNCTION    , true  , true  , true  , false , 0x1799 , -1  , menu_teleport_mission , ICMDS( ICMDCFG(InteractItem, "Teleport") )                                                                                                                                   , "Teleport to next Story-Mission marker." },
+  {""                                  , CAT_MISSON  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Map"                              , CAT_MAP     , MENU_CATEGORY    , true  , true  , true  , false , 0x2A11 , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , ""  },
-  {"Mark on Map:"                     , CAT_MAP     , MENU_VALSWITCH   , true  , true  , true  , false , 0x165F , OFF , markonmap            , "CROSS: Enable/Disable Cheat"      , "SQUARE: Cycle options"              , "Select what should be displayed on the map and radar." },
-  {""                                 , CAT_MAP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Map"                               , CAT_MAP     , MENU_CATEGORY    , true  , true  , true  , false , 0x2A11 , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Mark on Map:"                      , CAT_MAP     , MENU_VALSWITCH   , true  , true  , true  , false , 0x165F , OFF , markonmap             , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(RunAlternativeItemFunction, "Cycle options") )                                                    , "Select what should be displayed on the map and radar." },
+  {""                                  , CAT_MAP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Camera"                           , CAT_CAMERA  , MENU_CATEGORY    , true  , true  , true  , true  , 0x254B , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , ""  },
-  {"Classic TopDown view"             , CAT_CAMERA  , MENU_SWITCH      , true  , true  , true  , true  , 0x1458 , OFF , camera_topdown       , "CROSS: Enable/Disable Cheat"      , ""                                   , "Experience the classic top-down camera angle!" },
-  {"Always Centered behind Vehicle"   , CAT_CAMERA  , MENU_SWITCH      , true  , true  , true  , true  , 0x1A3C , OFF , camera_centered      , "CROSS: Enable/Disable Cheat"      , ""                                   , "The camera will always be centered behind a vehicle." },
-  {"FOV:"                             , CAT_CAMERA  , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1DC7 , OFF , fieldofview          , "CROSS: Enable/Disable Cheat"      , "CIRCLE: Disable and reset"          , "Adjust the Field of View for a better viewing angle." },
-  {""                                 , CAT_CAMERA  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Camera"                            , CAT_CAMERA  , MENU_CATEGORY    , true  , true  , true  , true  , 0x254B , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Classic TopDown view"              , CAT_CAMERA  , MENU_SWITCH      , true  , true  , true  , true  , 0x1458 , OFF , camera_topdown        , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Experience the classic top-down camera angle!" },
+  {"Always Centered behind Vehicle"    , CAT_CAMERA  , MENU_SWITCH      , true  , true  , true  , true  , 0x1A3C , OFF , camera_centered       , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "The camera will always be centered behind a vehicle." },
+  {"FOV:"                              , CAT_CAMERA  , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1DC7 , OFF , fieldofview           , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(DisableItem, "Disable and reset") )                                                                              , "Adjust the Field of View for a better viewing angle." },
+  {""                                  , CAT_CAMERA  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Button Cheats"                    , CAT_STCKCHT , MENU_CATEGORY    , true  , true  , true  , false , 0x2E5F , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , ""  },
-  {"Give Health"                      , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x19CA , -1  , bttncht_givehealth   , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Give Armor"                       , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1874 , -1  , bttncht_givearmor    , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Give 250k Dollars"                , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x198F , -1  , bttncht_givemoney    , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Weaponset 1"                      , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1AC1 , -1  , bttncht_weaponset1   , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Weaponset 2"                      , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x16AC , -1  , bttncht_weaponset2   , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Weaponset 3"                      , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x17EB , -1  , bttncht_weaponset3   , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Spawn Rhino"                      , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x122B , -1  , bttncht_spawnrhino   , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Cars drive on Water"              , CAT_STCKCHT , MENU_FUNCTION    , true  , false , true  , false , 0x187A , -1  , bttncht_carsonwater  , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Blow up all nearby Vehicles"      , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x138D , -1  , bttncht_blowupcars   , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Change Player Model to:"          , CAT_STCKCHT , MENU_VALUE       , true  , false , true  , false , 0x1D45 , OFF , bttncht_randomplayer , "CROSS: Trigger Stock Cheat"       , "LEFT/RIGHT: Adjust model"           , ""  },
-  {"Perfect Traction & Jumping"       , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1654 , -1  , bttncht_perftraction , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Unlock 100% Multiplayer"          , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1D80 , -1  , bttncht_unlockmult100, "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Bubble Heads"                     , CAT_STCKCHT , MENU_FUNCTION    , true  , false , true  , false , 0x146A , -1  , bttncht_bubblehead   , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Play Credits"                     , CAT_STCKCHT , MENU_FUNCTION    , true  , false , true  , false , 0x187C , -1  , bttncht_playcredits  , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Peds have Weapons"                , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x195C , -1  , bttncht_pedsweapons  , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Peds attack you"                  , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x135C , -1  , bttncht_pedsattack   , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Peds Riot"                        , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1C71 , -1  , bttncht_pedsriot     , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Aggressive Drivers"               , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x15F3 , -1  , bttncht_agrodrivers  , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {"Chrome Vehicles"                  , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1E4C , -1  , bttncht_traffichrome , "CROSS: Trigger Stock Cheat"       , ""                                   , ""  },
-  {""                                 , CAT_STCKCHT , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Button Cheats"                     , CAT_STCKCHT , MENU_CATEGORY    , true  , true  , true  , false , 0x2E5F , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Give Health"                       , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x19CA , -1  , menu_bttncht_givehealth   , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Give Armor"                        , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1874 , -1  , menu_bttncht_givearmor    , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Give 250k Dollars"                 , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x198F , -1  , menu_bttncht_givemoney    , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Weaponset 1"                       , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1AC1 , -1  , menu_bttncht_weaponset1   , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Weaponset 2"                       , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x16AC , -1  , menu_bttncht_weaponset2   , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Weaponset 3"                       , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x17EB , -1  , menu_bttncht_weaponset3   , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Spawn Rhino"                       , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x122B , -1  , menu_bttncht_spawnrhino   , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Cars drive on Water"               , CAT_STCKCHT , MENU_FUNCTION    , true  , false , true  , false , 0x187A , -1  , menu_bttncht_carsonwater  , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Blow up all nearby Vehicles"       , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x138D , -1  , menu_bttncht_blowupcars   , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Change Player Model to:"           , CAT_STCKCHT , MENU_VALUE       , true  , false , true  , false , 0x1D45 , OFF , bttncht_randomplayer      , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust model") )                                                                                , "" },
+  {"Perfect Traction & Jumping"        , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1654 , -1  , menu_bttncht_perftraction , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Unlock 100% Multiplayer"           , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1D80 , -1  , menu_bttncht_unlockmult100, ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Bubble Heads"                      , CAT_STCKCHT , MENU_FUNCTION    , true  , false , true  , false , 0x146A , -1  , menu_bttncht_bubblehead   , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Play Credits"                      , CAT_STCKCHT , MENU_FUNCTION    , true  , false , true  , false , 0x187C , -1  , menu_bttncht_playcredits  , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Peds have Weapons"                 , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x195C , -1  , menu_bttncht_pedsweapons  , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Peds attack you"                   , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x135C , -1  , menu_bttncht_pedsattack   , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Peds Riot"                         , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1C71 , -1  , menu_bttncht_pedsriot     , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Aggressive Drivers"                , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x15F3 , -1  , menu_bttncht_agrodrivers  , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {"Chrome Vehicles"                   , CAT_STCKCHT , MENU_FUNCTION    , true  , true  , true  , false , 0x1E4C , -1  , menu_bttncht_traffichrome , ICMDS( ICMDCFG(InteractItem, "Trigger Stock Cheat") )                                                                                                                        , "" },
+  {""                                  , CAT_STCKCHT , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"World"                            , CAT_WORLD   , MENU_CATEGORY    , true  , true  , true  , true  , 0x280A , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , "" },
-  {"Time:"                            , CAT_WORLD   , MENU_VALSWITCH   , true  , true  , true  , true  , 0x18AC , OFF , world_time           , "CROSS: Freeze/Unfreeze time"      , "LEFT/RIGHT: Adjust hour"            , "Adjust the Worlds time and freeze it completely." },
-  {"Realtime Clock"                   , CAT_WORLD   , MENU_SWITCH      , true  , true  , true  , false , 0x19C1 , OFF , world_realtimeclock  , "CROSS: Enable/Disable Cheat"      , "SQUARE: Sync with System time"      , "A day will last 24 real hours!" },
-  {"Weather:"                         , CAT_WORLD   , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1E2F , OFF , world_weather        , "CROSS: Lock/Unlock weather"       , "LEFT/RIGHT: Select weather"         , "Adjust and lock the Weather so it won't ever change again."},
-  {"Water Level:"                     , CAT_WORLD   , MENU_VALSWITCH   , true  , true  , true  , true  , 0x173A , OFF , world_waterlevel     , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust height"          , "Adjust the oceans water level height."},
-  {"Gravity:"                         , CAT_WORLD   , MENU_VALUE       , true  , true  , true  , true  , 0x115C , OFF , world_gravity        , "CROSS: Reverse-button On/Off"     , "LEFT/RIGHT: Adjust gravity"         , "Adjust gravity intensity and hold 'UP' button in-game to reverse it!" },
-  {"Touch Object to:"                 , CAT_WORLD   , MENU_VALSWITCH   , true  , true  , true  , false , 0x142B , OFF , touch_object         , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust option"          , "Decide what should happen to a world object when touching it." },
-  {"Staunton Bridge Lift is:"         , CAT_WORLD   , MENU_VALSWITCH   , true  , false , true  , true  , 0x18CA , OFF , world_liftcontrol    , "CROSS: Force position"            , "LEFT/RIGHT: Adjust option"          , "Change & force Staunton Bridge's Lift position to a selected position." },
-  {""                                 , CAT_WORLD   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"World"                             , CAT_WORLD   , MENU_CATEGORY    , true  , true  , true  , true  , 0x280A , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Time:"                             , CAT_WORLD   , MENU_VALSWITCH   , true  , true  , true  , true  , 0x18AC , OFF , world_time            , ICMDS( ICMDCFG(InteractItem, "Freeze/Unfreeze time"), ICMD(INPUT_LEFT_RIGHT, "Adjust hour") )                                                                                , "Adjust the Worlds time and freeze it completely." },
+  {"Realtime Clock"                    , CAT_WORLD   , MENU_SWITCH      , true  , true  , true  , false , 0x19C1 , OFF , world_realtimeclock   , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(RunAlternativeItemFunction, "Sync with System time") )                                            , "A day will last 24 real hours!" },
+  {"Weather:"                          , CAT_WORLD   , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1E2F , OFF , world_weather         , ICMDS( ICMDCFG(InteractItem, "Lock/Unlock weather"), ICMD(INPUT_LEFT_RIGHT, "Select weather") )                                                                              , "Adjust and lock the Weather so it won't ever change again." },
+  {"Water Level:"                      , CAT_WORLD   , MENU_VALSWITCH   , true  , true  , true  , true  , 0x173A , OFF , world_waterlevel      , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust height") )                                                                              , "Adjust the oceans water level height." },
+  {"Gravity:"                          , CAT_WORLD   , MENU_VALUE       , true  , true  , true  , true  , 0x115C , OFF , world_gravity         , ICMDS( ICMDCFG(InteractItem, "Reverse-button On/Off"), ICMD(INPUT_LEFT_RIGHT, "Adjust gravity") )                                                                            , "Adjust gravity intensity and hold 'UP' button in-game to reverse it!" },
+  {"Touch Object to:"                  , CAT_WORLD   , MENU_VALSWITCH   , true  , true  , true  , false , 0x142B , OFF , touch_object          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust option") )                                                                              , "Decide what should happen to a world object when touching it." },
+  {"Staunton Bridge Lift is:"          , CAT_WORLD   , MENU_VALSWITCH   , true  , false , true  , true  , 0x18CA , OFF , world_liftcontrol     , ICMDS( ICMDCFG(InteractItem, "Force position"), ICMD(INPUT_LEFT_RIGHT, "Adjust option") )                                                                                    , "Change & force Staunton Bridge's Lift position to a selected position." },
+  {""                                  , CAT_WORLD   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Miscellaneous"                    , CAT_MISC    , MENU_CATEGORY    , true  , true  , true  , true  , 0x2847 , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , "" },
-  {"Button Up:"                       , CAT_MISC    , MENU_VALSWITCH   , true  , true  , true  , false , 0x1620 , OFF , up_button            , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust option"          , "Select a Cheat to quick toggle via button when in-game!" },
-  {"Button Down:"                     , CAT_MISC    , MENU_VALSWITCH   , true  , true  , true  , false , 0x176A , OFF , down_button          , "CROSS: Enable/Disable Cheat"      , "LEFT/RIGHT: Adjust option"          , "Select a Cheat to quick toggle via button when in-game!" },
-  {"Pickup Spawner:"                  , CAT_MISC    , MENU_VALUE       , true  , true  , true  , false , 0x1501 , OFF , pickup_spawner       , "CROSS: Create one-time pickup"    , "SQUARE: Create reappearing"         , "Spawns selected Pickup in front of you." },
-  {"Vehicle Spawner:"                 , CAT_MISC    , MENU_VALUE       , true  , true  , true  , false , 0x18FF , OFF , vehicle_spawner      , "CROSS/SQUARE: Spawn Vehicle"      , "LEFT/RIGHT: Adjust"                 , "Spawns selected Vehicle in front of you." },
-  {"Reset Button Cheats history"      , CAT_MISC    , MENU_VALUE       , true  , true  , true  , false , 0      , -1  , no_cheating_warning  , "CROSS: Reset"                     , ""                                   , "Remove all evidence of stock Cheats ever being used. Safe saving!" },
-  {"Vehicle Speedometer:"             , CAT_MISC    , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1507 , OFF , speedometer_toggle   , "CROSS: Toggle Speedometer"        , "SQUARE: Switch calculation"         , "Display a Speed'O'Meter when inside a Vehicle to monitor speed." },
-  {"Display FPS"                      , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x179A , OFF , fps_toggle           , "CROSS: Toggle Display"            , ""                                   , "Display the Games' Frames Per Second" },
-  {"Display Memory Usage"             , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x179B , OFF , mem_toggle           , "CROSS: Toggle Display"            , ""                                   , "Display the Games' free main memory" },
-  {"Display Coordinates"              , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x1814 , OFF , coords_toggle        , "CROSS: Toggle Coordinates"        , ""                                   , "Display your current xyz coordinates in the world." },
-  {"Gather Spell"                     , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x1E35 , OFF , gather_spell         , "CROSS: Enable/Disable Cheat"      , ""                                   , "Gather everything!! (There will be LAG.. but its worth it!)"  },
-  {""                                 , CAT_DUMMY   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Miscellaneous"                     , CAT_MISC    , MENU_CATEGORY    , true  , true  , true  , true  , 0x2847 , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Button Up:"                        , CAT_MISC    , MENU_VALSWITCH   , true  , true  , true  , false , 0x1620 , OFF , up_button             , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust option") )                                                                              , "Select a Cheat to quick toggle via button when in-game!" },
+  {"Button Down:"                      , CAT_MISC    , MENU_VALSWITCH   , true  , true  , true  , false , 0x176A , OFF , down_button           , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust option") )                                                                              , "Select a Cheat to quick toggle via button when in-game!" },
+  {"Pickup Spawner:"                   , CAT_MISC    , MENU_VALUE       , true  , true  , true  , false , 0x1501 , OFF , pickup_spawner        , ICMDS( ICMDCFG(InteractItem, "Create one-time pickup"), ICMDCFG(RunAlternativeItemFunction, "Create reappearing") )                                             , "Spawns selected Pickup in front of you." },
+  {"Vehicle Spawner:"                  , CAT_MISC    , MENU_VALUE       , true  , true  , true  , false , 0x18FF , OFF , vehicle_spawner       , ICMDS( ICMDCFG(InteractItem, "Spawn Vehicle"), ICMDCFG(RunAlternativeItemFunction, "Spawn and Enter Vehicle"), ICMD(INPUT_LEFT_RIGHT, "Adjust") )               , "Spawns selected Vehicle in front of you." },
+  {"Reset Button Cheats history"       , CAT_MISC    , MENU_VALUE       , true  , true  , true  , false , 0      , -1  , no_cheating_warning   , ICMDS( ICMDCFG(InteractItem, "Reset") )                                                                                                                                      , "Remove all evidence of stock Cheats ever being used. Safe saving!" },
+  {"Vehicle Speedometer:"              , CAT_MISC    , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1507 , OFF , speedometer_toggle    , ICMDS( ICMDCFG(InteractItem, "Toggle Speedometer"), ICMDCFG(RunAlternativeItemFunction, "Switch calculation") )                                                 , "Display a Speed'O'Meter when inside a Vehicle to monitor speed." },
+  {"Display FPS"                       , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x179A , OFF , fps_toggle            , ICMDS( ICMDCFG(InteractItem, "Toggle Display") )                                                                                                                             , "Display the Games' Frames Per Second" },
+  {"Display Memory Usage"              , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x179B , OFF , mem_toggle            , ICMDS( ICMDCFG(InteractItem, "Toggle Display") )                                                                                                                             , "Display the Games' free main memory" },
+  {"Display Coordinates"               , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x1814 , OFF , coords_toggle         , ICMDS( ICMDCFG(InteractItem, "Toggle Coordinates") )                                                                                                                         , "Display your current xyz coordinates in the world." },
+  {"Gather Spell"                      , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x1E35 , OFF , gather_spell          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Gather everything!! (There will be LAG.. but its worth it!)" },
+  {""                                  , CAT_DUMMY   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Multiplayer"                      , CAT_MULTI   , MENU_CATEGORY    , true  , true  , false , true  , 0x2D2A , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , "" },
-  {"test"                             , CAT_MULTI   , MENU_SWITCH      , true  , true  , false , true  , 0x181C , OFF , mp_test              , "CROSS: Enable/Disable Cheat"      , ""                                   , "" },
-  {""                                 , CAT_DUMMY   , MENU_DUMMY       , true  , true  , false , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Multiplayer"                       , CAT_MULTI   , MENU_CATEGORY    , true  , true  , false , true  , 0x2D2A , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"test"                              , CAT_MULTI   , MENU_SWITCH      , true  , true  , false , true  , 0x181C , OFF , mp_test               , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "" },
+  {""                                  , CAT_DUMMY   , MENU_DUMMY       , true  , true  , false , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Game Options"                     , CAT_GAME    , MENU_CATEGORY    , true  , true  , true  , true  , 0x2542 , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , "" },
-  {"Developer Flag"                   , CAT_GAME    , MENU_SWITCH      , true  , false , true  , true  , 0x14C0 , OFF , dev_flag             , "CROSS: Enable/Disable Cheat"      , ""                                   , "Spawn at Debug area on New Game & Start Multiplayer alone" },
-  {"Gamespeed:"                       , CAT_GAME    , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1965 , OFF , gamespeed            , "CROSS: Enable/Disable Cheat"      , "CIRCLE: Disable and reset"          , "Adjust the games speed." },
+  {"Game Options"                      , CAT_GAME    , MENU_CATEGORY    , true  , true  , true  , true  , 0x2542 , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
+  {"Developer Flag"                    , CAT_GAME    , MENU_SWITCH      , true  , false , true  , true  , 0x14C0 , OFF , dev_flag              , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Spawn at Debug area on New Game & Start Multiplayer alone" },
+  {"Gamespeed:"                        , CAT_GAME    , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1965 , OFF , gamespeed             , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(DisableItem, "Disable and reset") )                                                                              , "Adjust the games speed." },
   #ifdef CONFIG
-  {"Skip Intro Movies"                , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x1DD1 , OFF , skip_intros          , "CROSS: Enable/Disable Cheat"      , ""                                   , "Skip Rockstar Logo and Intro Movie when starting the game." },
+  {"Skip Intro Movies"                 , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x1DD1 , OFF , skip_intros           , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Skip Rockstar Logo and Intro Movie when starting the game." },
   #endif
-  {"Debug Messages on Loadscreen"     , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x184C , OFF , debug_loadscreens    , "CROSS: Enable/Disable"            , ""                                   , "Re-enable some of Rockstars debug messages on the Loadscreen." },
-  {"Random Loadscreens"               , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x18D3 , OFF , random_loadscreens   , "CROSS: Enable/Disable"            , ""                                   , "Real random Loadscreens including Multiplayer ones!" },
-  {"Disable World Textures"           , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x17CF , OFF , disable_textures     , "CROSS: Enable/Disable"            , ""                                   , "Stop World Textures from being applied to models." },
-  {"Limit FPS to:"                    , CAT_GAME    , MENU_VALSWITCH   , true  , true  , true  , true  , 0x16F0 , OFF , fps_cap              , "CROSS: Toggle FPS Limit"          , ""                                   , "Limit the Games' Frames Per Second and enable 60 FPS!" },
-  {""                                 , CAT_GAME    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Debug Messages on Loadscreen"      , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x184C , OFF , debug_loadscreens     , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Re-enable some of Rockstars debug messages on the Loadscreen." },
+  {"Random Loadscreens"                , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x18D3 , OFF , random_loadscreens    , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Real random Loadscreens including Multiplayer ones!" },
+  {"Disable World Textures"            , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x17CF , OFF , disable_textures      , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Stop World Textures from being applied to models." },
+  {"Limit FPS to:"                     , CAT_GAME    , MENU_VALSWITCH   , true  , true  , true  , true  , 0x16F0 , OFF , fps_cap               , ICMDS( ICMDCFG(InteractItem, "Toggle FPS Limit") )                                                                                                                           , "Limit the Games' Frames Per Second and enable 60 FPS!" },
+  {""                                  , CAT_GAME    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"CheatDevice Options"              , CAT_CHDEV   , MENU_CATEGORY    , true  , true  , true  , true  , 0x285E , OFF , category_toggle      , "CROSS: Show/Hide Category"        , ""                                   , "" },
+  {"CheatDevice Options"               , CAT_CHDEV   , MENU_CATEGORY    , true  , true  , true  , true  , 0x285E , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
   #ifdef CONFIG
-  {"Autostart CheatDevice Menu"       , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x38F4 , OFF , cdr_autostartmenu    , "CROSS: Enable/Disable"            , ""                                   , "Enabling will automatically start the CheatDevice after spawning." },
-  {"Autosave Settings to Config"      , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3E81 , OFF , cdr_liveconfig       , "CROSS: Enable/Disable"            , ""                                   , "All settings will be auto-saved to config when closing the menu." },
+  {"Autostart CheatDevice Menu"        , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x38F4 , OFF , cdr_autostartmenu     , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Enabling will automatically start the CheatDevice after spawning." },
+  {"Autosave Settings to Config"       , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3E81 , OFF , cdr_liveconfig        , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "All settings will be auto-saved to config when closing the menu." },
   #endif
-  {"Collapsible Categories"           , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x365A , ON  , cdr_collapsecats     , "CROSS: Enable/Disable"            , ""                                   , "Choose between collapsible or always expanded categories." },
-  {"Show popular cheats on top"       , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3C42 , ON  , cdr_showpopular      , "CROSS: Enable/Disable"            , ""                                   , "Enabling will show a preset selection of popular Cheats on top." },
-  {"Hide some UserInterfaces in Menu" , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3881 , ON  , cdr_allowuiblocking  , "CROSS: Enable/Disable"            , ""                                   , "Allow Games's UserInterface elements to be blocked in some menus etc" },
-  {"Freeze Game when in Menu"         , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , false , 0x3F9E , OFF , cdr_freezegameinmenu , "CROSS: Enable/Disable"            , ""                                   , "Freeze the Game when the CheatDevice Menu is in use." },
-  {"Hide Button Legend & Info"        , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x365B , OFF , cdr_uselegend        , "CROSS: Enable/Disable"            , ""                                   , "Hide the button legend allowing for more space and menu displayed!" },
-  {"Alternative font for Categories"  , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3846 , OFF , cdr_alternativefont  , "CROSS: Enable/Disable"            , ""                                   , "Use an alternative font for categories just like the main menu does." },
-  {"Swap X with R for acceleration"   , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x7F92 , OFF , cdr_swapacceleration , "CROSS: Enable/Disable"            , ""                                   , "Activate this if you use gta_remastered's X and R swapped controls." },
+  {"Collapsible Categories"            , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x365A , ON  , cdr_collapsecats      , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Choose between collapsible or always expanded categories." },
+  {"Show popular cheats on top"        , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3C42 , ON  , cdr_showpopular       , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Enabling will show a preset selection of popular Cheats on top." },
+  {"Hide some UserInterfaces in Menu"  , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3881 , ON  , cdr_allowuiblocking   , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Allow Games's UserInterface elements to be blocked in some menus etc" },
+  {"Freeze Game when in Menu"          , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , false , 0x3F9E , OFF , cdr_freezegameinmenu  , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Freeze the Game when the CheatDevice Menu is in use." },
+  {"Hide Button Legend & Info"         , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x365B , OFF , cdr_uselegend         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Hide the button legend allowing for more space and menu displayed!" },
+  {"Alternative font for Categories"   , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3846 , OFF , cdr_alternativefont   , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Use an alternative font for categories just like the main menu does." },
+  {"Swap X with R for acceleration"    , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x7F92 , OFF , cdr_swapacceleration  , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Activate this if you use gta_remastered's X and R swapped controls." },
+  {"Swap X with O for menu interaction", CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x7F93 , OFF , cdr_swapinteractbutton, ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Activated automatically when playing the Japanese release." },
 
   #ifdef LANG
-  {"Menu Language:"                   , CAT_CHDEV   , MENU_VALUE       , true  , true  , true  , true  , 0x1FB9 , OFF , cdr_changelang       , "CROSS: Change Menu Language"      , "LEFT/RIGHT: Select Language"        , "Translate CDR to your native language!"}, // Description will be automatically generated when LANG is enabled
+  {"Menu Language:"                    , CAT_CHDEV   , MENU_VALUE       , true  , true  , true  , true  , 0x1FB9 , OFF , cdr_changelang        , ICMDS( ICMDCFG(InteractItem, "Change Menu Language"), ICMD(INPUT_LEFT_RIGHT, "Select Language") )                                                                            , "Translate CDR to your native language!" }, // Description will be automatically generated when LANG is enabled
   #endif
 
-  {""                                 , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {""                                  , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
   #ifdef USERSCRIPTS
-  {"User Scripts"                     , CAT_MAIN    , MENU_CDR_USCM    , true  , true  , true  , false , 0      , -1  , user_scripts         , "CROSS: Open UserScripts"          , "TRIANGLE: Open Location"            , "Basic GTA Scripting Language Interpreter. See Readme on how to use" },
-  {""                                 , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , false , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"User Scripts"                      , CAT_MAIN    , MENU_CDR_USCM    , true  , true  , true  , false , 0      , -1  , user_scripts          , ICMDS( ICMDCFG(InteractItem, "Open UserScripts"), ICMDCFG(OpenWithHexEditor, "Open Location") )                                                                 , "Basic GTA Scripting Language Interpreter. See Readme on how to use" },
+  {""                                  , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , false , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
   #endif
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
   #ifdef HEXEDITOR
-  {"Hex Editor"                       , CAT_MAIN    , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditor            , "CROSS: Open HexEditor"            , ""                                   , "A fully fledged HexEditor to directly monitor and work in memory!" },
-  {"Hex Edit 'pplayer'"               , CAT_MAIN    , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditpplayer       , "CROSS: Open HexEditor"            , ""                                   , "Open Object in Hex Editor" },
-  {"Hex Edit 'pcar'"                  , CAT_MAIN    , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditpcar          , "CROSS: Open HexEditor"            , ""                                   , "Open Object in Hex Editor" },
-  {""                                 , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Hex Editor"                        , CAT_MAIN    , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditor             , ICMDS( ICMDCFG(InteractItem, "Open HexEditor") )                                                                                                                             , "A fully fledged HexEditor to directly monitor and work in memory!" },
+  {"Hex Edit 'pplayer'"                , CAT_MAIN    , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditpplayer        , ICMDS( ICMDCFG(InteractItem, "Open HexEditor") )                                                                                                                             , "Open Object in Hex Editor" },
+  {"Hex Edit 'pcar'"                   , CAT_MAIN    , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditpcar           , ICMDS( ICMDCFG(InteractItem, "Open HexEditor") )                                                                                                                             , "Open Object in Hex Editor" },
+  {""                                  , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
   #endif
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
   #ifdef FREECAM
-  {"Free Camera"                      , CAT_MAIN    , MENU_CDR_FREECAM , true  , true  , true  , true  , 0      , -1  , freecam              , "CROSS: Free Camera Mode"          , "TRIANGLE: Open in HexEditor"        , "Unbind the camera to freely explore the world!" },
-  {""                                 , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Free Camera"                       , CAT_MAIN    , MENU_CDR_FREECAM , true  , true  , true  , true  , 0      , -1  , freecam               , ICMDS( ICMDCFG(InteractItem, "Free Camera Mode"), ICMDCFG(OpenWithHexEditor, "Open in HexEditor") )                                                             , "Unbind the camera to freely explore the world!" },
+  {""                                  , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
   #endif
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
   #ifdef EDITORS
-  {"People Objects Editor"            , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x4D7E , -1  , editor_pedobj        , "CROSS: Open Editor"               , ""                                   , "Edit Pedestrian objects" },
-  {"Vehicle Objects Editor"           , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x46AA , -1  , editor_vehicleobj    , "CROSS: Open Editor"               , ""                                   , "Edit Vehicle objects" },
-  {"World Objects Editor"             , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x48AB , -1  , editor_worldobj      , "CROSS: Open Editor"               , ""                                   , "Edit World objects" },
-//{"Business Objects Editor"          , CAT_MAIN    , MENU_CDR_EDITOR  , false , true  , true  , true  , 0x4EF2 , -1  , editor_businessobj   , "CROSS: Open Editor"               , ""                                   , "Edit Business objects" },
-  {"Pickups Editor"                   , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x4DD7 , -1  , editor_pickups       , "CROSS: Open Editor"               , ""                                   , "Edit Pickups objects" },
-  {"Mapicons Editor"                  , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x4814 , -1  , editor_mapicons      , "CROSS: Open Editor"               , ""                                   , "Edit Mapicon objects" },
-  {"Parked Vehicles Editor"           , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , false , 0x47F1 , -1  , editor_vehspawns     , "CROSS: Open Editor"               , ""                                   , "Edit the parked world vehicles values and create new spawns." },
-  {"Garage Editor"                    , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , false , 0x4D66 , -1  , editor_garage        , "CROSS: Open Editor"               , ""                                   , "Edit your stored Garage Vehicles. Garage must be closed!" },
-  {"Empire Editor"                    , CAT_MAIN    , MENU_CDR_EDITOR  , false , true  , true  , false , 0x7B96 , -1  , editor_empire        , "CROSS: Open Editor"               , ""                                   , "Edit your Empire Locations" },
-  {""                                 , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"People Objects Editor"             , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x4D7E , -1  , editor_pedobj         , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Pedestrian objects" },
+  {"Vehicle Objects Editor"            , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x46AA , -1  , editor_vehicleobj     , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Vehicle objects" },
+  {"World Objects Editor"              , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x48AB , -1  , editor_worldobj       , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit World objects" },
+//{"Business Objects Editor"           , CAT_MAIN    , MENU_CDR_EDITOR  , false , true  , true  , true  , 0x4EF2 , -1  , editor_businessobj   , "ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Business objects" },
+  {"Pickups Editor"                    , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x4DD7 , -1  , editor_pickups        , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Pickups objects" },
+  {"Mapicons Editor"                   , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x4814 , -1  , editor_mapicons       , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Mapicon objects" },
+  {"Parked Vehicles Editor"            , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , false , 0x47F1 , -1  , editor_vehspawns      , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit the parked world vehicles values and create new spawns." },
+  {"Garage Editor"                     , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , false , 0x4D66 , -1  , editor_garage         , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit your stored Garage Vehicles. Garage must be closed!" },
+  {"Empire Editor"                     , CAT_MAIN    , MENU_CDR_EDITOR  , false , true  , true  , false , 0x7B96 , -1  , editor_empire         , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit your Empire Locations" },
+  {""                                  , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
-  {"IDEs"                             , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x437E , -1  , editor_ide           , "CROSS: Open Editor"               , ""                                   , "Edit 'ItemDefinitions' of Peds, Vehicles, Objects, etc..." },
-  {""                                 , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"IDEs"                              , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x437E , -1  , editor_ide            , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit 'ItemDefinitions' of Peds, Vehicles, Objects, etc..." },
+  {""                                  , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
 
-  {"Buildings.ipl"                    , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x45AB , -1  , editor_buildingsipl  , "CROSS: Open Editor"               , ""                                   , "Edit 'ItemPlacement' of Buildings" },
-  {"Treadables.ipl"                   , CAT_MAIN    , MENU_CDR_FILES   , true  , false , true  , true  , 0x44D7 , -1  , editor_treadablesipl , "CROSS: Open Editor"               , ""                                   , "Edit 'ItemPlacement' of Roads, Grounds etc" },
-  {"Dummys.ipl"                       , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x4D78 , -1  , editor_dummysipl     , "CROSS: Open Editor"               , ""                                   , "Edit 'ItemPlacement' of Doors, Objects etc" },
-  {"Carcols.dat"                      , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x411E , -1  , editor_carcolsdat    , "CROSS: Open Editor"               , ""                                   , "Edit Vehicle color presets." },
-  {"Pedcols.dat"                      , CAT_MAIN    , MENU_CDR_FILES   , false , true  , true  , true  , 0x465F , -1  , editor_pedcolsdat    , "CROSS: Open Editor"               , ""                                   , "Edit Pedestrian color presets." },
-  {"Handling.cfg"                     , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x4632 , -1  , editor_handlingcfg   , "CROSS: Open Editor"               , ""                                   , "Adjust a Vehicles' handling behavior." },
-  {"Particle.cfg"                     , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x4624 , -1  , editor_particlecfg   , "CROSS: Open Editor"               , ""                                   , "Adjust particle color, behaviour, timings etc" },
-  {"Pedstats.dat"                     , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x4DB4 , -1  , editor_pedstatsdat   , "CROSS: Open Editor"               , ""                                   , "Edit Pedestrian's behaviour, abilities and statistics." },
-  {"Weapon.dat"                       , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x41A2 , -1  , editor_weapondat     , "CROSS: Open Editor"               , ""                                   , "Edit Weapon's behaviour, abilities and animations." },
-  {"Timecyc.dat"                      , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x4143 , -1  , editor_timecycdat    , "CROSS: Open Editor"               , ""                                   , "Edit World's colors per hour and weather" },
-  {""                                 , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
+  {"Buildings.ipl"                     , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x45AB , -1  , editor_buildingsipl   , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit 'ItemPlacement' of Buildings" },
+  {"Treadables.ipl"                    , CAT_MAIN    , MENU_CDR_FILES   , true  , false , true  , true  , 0x44D7 , -1  , editor_treadablesipl  , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit 'ItemPlacement' of Roads, Grounds etc" },
+  {"Dummys.ipl"                        , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x4D78 , -1  , editor_dummysipl      , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit 'ItemPlacement' of Doors, Objects etc" },
+  {"Carcols.dat"                       , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x411E , -1  , editor_carcolsdat     , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Vehicle color presets." },
+  {"Pedcols.dat"                       , CAT_MAIN    , MENU_CDR_FILES   , false , true  , true  , true  , 0x465F , -1  , editor_pedcolsdat     , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Pedestrian color presets." },
+  {"Handling.cfg"                      , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x4632 , -1  , editor_handlingcfg    , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Adjust a Vehicles' handling behavior." },
+  {"Particle.cfg"                      , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x4624 , -1  , editor_particlecfg    , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Adjust particle color, behaviour, timings etc" },
+  {"Pedstats.dat"                      , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x4DB4 , -1  , editor_pedstatsdat    , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Pedestrian's behaviour, abilities and statistics." },
+  {"Weapon.dat"                        , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x41A2 , -1  , editor_weapondat      , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Weapon's behaviour, abilities and animations." },
+  {"Timecyc.dat"                       , CAT_MAIN    , MENU_CDR_FILES   , true  , true  , true  , true  , 0x4143 , -1  , editor_timecycdat     , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit World's colors per hour and weather" },
+  {""                                  , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
   #endif
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
   #ifdef CONFIG
-  {"Save Settings to Config"          , CAT_MAIN    , MENU_CONFIG      , true  , true  , true  , true  , 0      , -1  , save_config          , "CROSS: Save settings to config"   , ""                                   , "Save your current preferences to the config file." },
-  {"Load Settings from Config"        , CAT_MAIN    , MENU_CONFIG      , true  , true  , true  , true  , 0      , -1  , load_config          , "CROSS: Reload config"             , ""                                   , "Load custom saved settings from the config file." },
+  {"Save Settings to Config"           , CAT_MAIN    , MENU_CONFIG      , true  , true  , true  , true  , 0      , -1  , menu_save_config      , ICMDS( ICMDCFG(InteractItem, "Save settings to config") )                                                                                                                    , "Save your current preferences to the config file." },
+  {"Load Settings from Config"         , CAT_MAIN    , MENU_CONFIG      , true  , true  , true  , true  , 0      , -1  , menu_load_config      , ICMDS( ICMDCFG(InteractItem, "Reload config") )                                                                                                                              , "Load custom saved settings from the config file." },
   #endif
-  {"Restore default Settings"         , CAT_MAIN    , MENU_CONFIG      , true  , true  , true  , true  , 0      , -1  , load_defaults        , "CROSS: Reset cheats to default"   , ""                                   , "Reset all menu cheats to their default disabled values." },
+  {"Restore default Settings"          , CAT_MAIN    , MENU_CONFIG      , true  , true  , true  , true  , 0      , -1  , menu_load_defaults    , ICMDS( ICMDCFG(InteractItem, "Reset cheats to default") )                                                                                                                    , "Reset all menu cheats to their default disabled values." },
 
-  {""                                 , CAT_DUMMY   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                 , NULL                               , NULL                                 , NULL },
-  {"Exit Game"                        , CAT_MAIN    , MENU_FUNCTION    , true  , true  , true  , true  , 0      , -1  , exit_game            , "CROSS: Exit game"                 , ""                                   , "Exit the game and return to the main menu." },
+  {""                                  , CAT_DUMMY   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL },
+  {"Exit Game"                         , CAT_MAIN    , MENU_FUNCTION    , true  , true  , true  , true  , 0      , -1  , menu_exit_game        , ICMDS( ICMDCFG(InteractItem, "Exit game") )                                                                                                                                  , "Exit the game and return to the main menu." },
 
-  {"",0,0,-1,-1,-1,-1,-1,-1,NULL,NULL,NULL,NULL}
-}; const array_size menu_size = ARRAY_SIZE(main_menu) - 1;
+  {""                                  , 0           , 0                , -1    , -1    , -1    , -1    , -1     , -1  , NULL                  , NULL                                                                                                                                                                                      , NULL }
+}; const array_size main_menu_size = ARRAY_SIZE(main_menu) - 1;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -453,7 +450,8 @@ void drawLegendMessageNoTVarg(int side, int pos, CRGBA color, u8str str) { // si
   drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, side ? 240.0f : 20.0f, 256.0f - (pos * 12.0f), color, str);
 }
 
-void drawLegendMessageNoT(int side, int pos, CRGBA color, u8str str, ...) { // side: 0 = LEFT, 1 = RIGHT & pos: 0 = bottom, 1 = second last, 2 = "first text when three rows" etc
+// side: 0 = LEFT, 1 = RIGHT & pos: 0 = bottom, 1 = second last, 2 = "first text when three rows" etc
+void drawLegendMessageNoT(int side, int pos, CRGBA color, u8str str, ...) {
 
   u8char finalstr[MAX_TEXT_SIZE];
   va_list args;
@@ -501,11 +499,11 @@ char meta_date[META_DATE_SIZE];
 char meta_description[META_DESC_SIZE];
 
 void resetMeta() {  // clear
-  memset(meta_author, 0, sizeof(meta_author));
-  memset(meta_version, 0, sizeof(meta_version));
-  memset(meta_category, 0, sizeof(meta_category));
-  memset(meta_date, 0, sizeof(meta_date));
-  memset(meta_description, 0, sizeof(meta_description));
+  memset(meta_author,       0, sizeof(meta_author));
+  memset(meta_version,      0, sizeof(meta_version));
+  memset(meta_category,     0, sizeof(meta_category));
+  memset(meta_date,         0, sizeof(meta_date));
+  memset(meta_description,  0, sizeof(meta_description));
 }
 #endif
 
@@ -569,7 +567,7 @@ void usercheats_draw() {
   char local_buff[512];
   u8char filename[64];
 
-  snprintf(buffer, sizeof(buffer), PLUGIN_USERCHEATS_GAME_PATH, BOOLGTA_NAME());
+  snprintf(buffer, sizeof(buffer), PLUGIN_USERCHEATS_GAME_PATH, BOOLGTA_NAME);
 
   /// draw title
   drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_BIG, SHADOW_OFF, 8.0f, 5.0f, COLOR_USERCHEATS, "User Cheats");
@@ -882,7 +880,7 @@ void usercheats_draw() {
 void usercheats_ctrl() {
   if( usercheat_selector ) { // cursor in top menu (txt select)
 
-    if( hold_buttons & PSP_CTRL_DOWN ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) ) {
       if( usercheat_draw_lower ) {
         usercheat_selector = 0; // switch to values
         //readtxtneeded = 1;
@@ -891,7 +889,7 @@ void usercheats_ctrl() {
       }
     }
 
-    if(  hold_buttons & PSP_CTRL_LEFT ) { // previous txt
+    if(  Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) { // previous txt
       if( usercheat_dirno > 0 ) {
         usercheat_dirno--;
         usercheat_options = 0;
@@ -902,7 +900,7 @@ void usercheats_ctrl() {
       }
     }
 
-    if( hold_buttons & PSP_CTRL_RIGHT ) { // next txt
+    if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) { // next txt
       if( usercheat_dirno < cur_dirno-1 ) {
         usercheat_dirno++;
         usercheat_options = 0;
@@ -915,7 +913,7 @@ void usercheats_ctrl() {
 
   } else { // cursor in lower menu (cheat select)
 
-    if( hold_buttons & PSP_CTRL_UP ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_UP) ) {
       if( usercheat_selected_val <= 0 ) {
         if( usercheat_toptions )
           usercheat_selector = 1; // switch to top menu
@@ -931,7 +929,7 @@ void usercheats_ctrl() {
       resetMeta();
     }
 
-    if( hold_buttons & PSP_CTRL_DOWN ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) ) {
       if( usercheat_showoptions == 1 ) { // handling 1 option only
         if( usercheat_selected_val >= usercheat_options-1 )
           usercheat_selected_val = usercheat_options-1; // selection = 0;
@@ -965,7 +963,7 @@ void usercheats_ctrl() {
     }
 
 
-    if( pressed_buttons & PSP_CTRL_CROSS ) { // toggle cheat
+    if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // toggle cheat
 
       ////////////////////////////////////////////////////////////
 
@@ -987,13 +985,10 @@ void usercheats_ctrl() {
 
   }
 
-  if( pressed_buttons & PSP_CTRL_CIRCLE ) // exit
+  if( Control.WasPressedThisFrame(Control.config.controlsMenu.ExitEditor) ) // exit
     flag_usercheats = 0;
 }
 #endif
-
-
-
 
 /********************************************************************************************************
 *
@@ -1103,6 +1098,8 @@ static void userscripts_update_array()
 
   array_uidx i = 0;
 
+  u8char pathBuf[PATH_MAX] = { 0 };
+
   // While we can read from dir
   while ( i < userscript_cd_scripts_count && sceIoDread(dir, &dirent) > 0 ) {
 
@@ -1119,8 +1116,12 @@ static void userscripts_update_array()
     // Check if is folder
     if ( FIO_SO_ISDIR(dirent.d_stat.st_attr) )
     {
+      memset(pathBuf, 0, sizeof(pathBuf));
+      StrAppend(pathBuf, sizeof(pathBuf), script_workfldr);
+      StrAppend(pathBuf, sizeof(pathBuf), dirent.d_name);
+
       // Calc files and folders count
-      uscript->files_folders_count = countFilesInFolder(uscript->path) + countFoldersInFolder(uscript->path);
+      uscript->files_folders_count = countFilesInFolder(pathBuf) + countFoldersInFolder(pathBuf);
     }
 
     // Clear dirent
@@ -1517,7 +1518,7 @@ static void userscript_run(u8str currentfile)
               extern uaddr ptr_gxtloadadr;
 
               // not found in GXT
-              if( strlen(identifier) > 7 || (getShort(LoadStringFromGXT(getInt(ptr_gxtloadadr + gp_), identifier, 2, 0xFF, 0xFF, 0, 0x00FF0000, 0x00FFFFFF)) == 0x0000) )
+              if( strlen(identifier) > 7 || (getShort(LoadStringFromGXT(getInt(ptr_gxtloadadr + gp_), identifier)) == 0x0000) )
               {
                 USERSCRIPT_LOG("not found in GXT.."); // could be custom string or special string at this point
 
@@ -1990,7 +1991,7 @@ void userscripts_create() {
   userscript_readtxtneeded = true; // now
   //userscript_readfolderneeded = 1; // now
 
-  snprintf(script_workfldr, sizeof(script_workfldr), PLUGIN_USERSCRIPTS_GAME_PATH "%s%s", BOOLGTA_NAME(), script_subfldrs, BOOLSTRCUSTOM(!STR_EMPTY(script_subfldrs), "/", ""));
+  snprintf(script_workfldr, sizeof(script_workfldr), PLUGIN_USERSCRIPTS_GAME_PATH "%s%s", BOOLGTA_NAME, script_subfldrs, BOOLSTRCUSTOM(!STR_EMPTY(script_subfldrs), "/", ""));
   userscripts_update_array();
 
   flag_userscripts = true; // only set here!
@@ -2015,13 +2016,13 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
     // no longer needed as we auto-create the path and folder
     /* if( userscript_options == 0x80010002 ) { // no folder (doesn't work like this anymore since + countFolder... anyways)
       drawStringNoVarg(ALIGN_CENTER, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, SCREEN_WIDTH/2, SCREEN_HEIGHT/2, COLOR_TEXT, "No user scripts folder found!");
-      drawString(ALIGN_CENTER, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, SCREEN_WIDTH/2, SCREEN_HEIGHT/2 + userscript_row_spacing, COLOR_TEXT, "Create '%s%s%s/' and place .txt there", basefolder, folder_scripts, BOOLGTA_NAME());
+      drawString(ALIGN_CENTER, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, SCREEN_WIDTH/2, SCREEN_HEIGHT/2 + userscript_row_spacing, COLOR_TEXT, "Create '%s%s%s/' and place .txt there", basefolder, folder_scripts, BOOLGTA_NAME);
       return FUNC_ERROR; // no cheats folder
     } */
 
     if( userscript_cd_scripts_count == 0 ) { // folder found but empty
       drawStringNoVarg(ALIGN_CENTER, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, SCREEN_WIDTH/2, SCREEN_HEIGHT/2 - userscript_row_spacing, COLOR_TEXT, "No UserScript files found!");
-      drawString(ALIGN_CENTER, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, SCREEN_WIDTH/2, SCREEN_HEIGHT/2 + userscript_row_spacing, COLOR_TEXT, "Place User Scripts to '" PLUGIN_USERSCRIPTS_GAME_PATH "'", BOOLGTA_NAME());
+      drawString(ALIGN_CENTER, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, SCREEN_WIDTH/2, SCREEN_HEIGHT/2 + userscript_row_spacing, COLOR_TEXT, "Place User Scripts to '" PLUGIN_USERSCRIPTS_GAME_PATH "'", BOOLGTA_NAME);
       return; // no cheats folder
     }
     else if ( !userscript_currentdir_scripts ) { // No memory???
@@ -2073,7 +2074,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
       if ( !userscript_currentdir_scripts || !userscript_currentdir_scripts[i].path ) break;
 
       // Get info from allocated array
-      int files_folders_count = userscript_currentdir_scripts[i].files_folders_count;
+      usize files_folders_count = userscript_currentdir_scripts[i].files_folders_count;
 
       strcpy(filename, userscript_currentdir_scripts[i].path); // save filename
 
@@ -2154,7 +2155,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
 
             /// check "Author:" comment
             temphandle = strstr(linehandle, "Author:");
-            if( temphandle != NULL ) {
+            if( removeNewLineFromString(temphandle) != NULL ) {
               memcpy(meta_author, temphandle+=7, META_AUTH_SIZE);
               meta_category[META_AUTH_SIZE-1] = '\0';
               continue;
@@ -2162,7 +2163,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
 
             /// check "Version:" comment
             temphandle = strstr(linehandle, "Version:");
-            if( temphandle != NULL ) {
+            if( removeNewLineFromString(temphandle) != NULL ) {
               memcpy(meta_version, temphandle+=8, META_VERS_SIZE);
               meta_category[META_VERS_SIZE-1] = '\0';
               continue;
@@ -2170,7 +2171,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
 
             /// check "Category:" comment
             temphandle = strstr(linehandle, "Category:");
-            if( temphandle != NULL ) {
+            if( removeNewLineFromString(temphandle) != NULL ) {
               memcpy(meta_category, temphandle+=9, META_CATG_SIZE);
               meta_category[META_CATG_SIZE-1] = '\0';
               continue;
@@ -2178,13 +2179,13 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
 
             /// check "Date:" comment
             temphandle = strstr(linehandle, "Date:");
-            if( temphandle != NULL ) {
+            if( removeNewLineFromString(temphandle) != NULL ) {
               memcpy(meta_date, temphandle+=5, META_DATE_SIZE);
               meta_date[META_DATE_SIZE-1] = '\0';
               continue;
             }
             temphandle = strstr(linehandle, "Time:");
-            if( temphandle != NULL ) {
+            if( removeNewLineFromString(temphandle) != NULL ) {
               memcpy(meta_date, temphandle+=5, META_DATE_SIZE);
               meta_date[META_DATE_SIZE-1] = '\0';
               continue;
@@ -2192,14 +2193,13 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
 
             /// check "Description:" comment
             temphandle = strstr(linehandle, "Description:");
-            if( temphandle != NULL ) {
+            if( removeNewLineFromString(temphandle) != NULL ) {
               memcpy(meta_description, temphandle+=12, META_DESC_SIZE);
               meta_description[META_DESC_SIZE-3] = '.';
               meta_description[META_DESC_SIZE-2] = '.';
               meta_description[META_DESC_SIZE-1] = '\0';
               continue;
             }
-
           }
         }
 
@@ -2232,7 +2232,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 200.0f, RED, "userscript_showoptions = %i", userscript_showoptions);
 
     // drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 220.0f, RED, "userscript_draw_lower = %i", userscript_draw_lower);
-    drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 220.0f, RED, "scripts_folder = " PLUGIN_USERSCRIPTS_GAME_PATH, BOOLGTA_NAME());
+    drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 220.0f, RED, "scripts_folder = " PLUGIN_USERSCRIPTS_GAME_PATH, BOOLGTA_NAME);
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 235.0f, RED, "script_workfldr = %s", script_workfldr);
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 250.0f, RED, "currentfile = %s", currentfile);
   }
@@ -2248,7 +2248,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
     //drawLegendMessageNoVarg(1, 2, COLOR_TEXT, "UP/DOWN: Navigate Menu"); // right side, first row
     //drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "LEFT/RIGHT: Navigate files"); // left side, second row
     //drawLegendMessageNoVarg(1, 1, COLOR_TEXT, "TRIANGLE: Open in Editor"); // right side, second row
-    //drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "CROSS: Enable/Disable Cheat"); // left side, third row
+    //drawLegendMessageNoVarg(0, 0, COLOR_TEXT, ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )); // left side, third row
     //drawLegendMessageNoVarg(1, 0, COLOR_TEXT, "CIRCLE: Exit to Menu"); // right side, third row
 
 
@@ -2266,9 +2266,9 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
 
     } else { //its a folder
       if( currentdir_files_folders_count > 0 ) {
-        drawLegendMessageNoVarg(1, 2, COLOR_TEXT, "CROSS: Enter Folder"); // right side, first row
-        drawLegendMessageNoVarg(1, 1, COLOR_TEXT, "TRIANGLE: Leave Folder"); // right side, second row
-        drawLegendMessageNoVarg(1, 0, COLOR_TEXT, "CIRCLE: Exit to Menu"); // right side, third row
+        drawLegendMessage(1, 2, COLOR_TEXT, "%s: Enter Folder", INPUTSTR(Control.config.controlsMenu.InteractItem)); // right side, first row
+        drawLegendMessage(1, 1, COLOR_TEXT, "%s: Leave Folder", INPUTSTR(Control.config.controlsUserScripts.ExitCurrentDirectory)); // right side, second row
+        drawLegendMessage(1, 0, COLOR_TEXT, "%s: Exit to Menu", INPUTSTR(Control.config.controlsMenu.ExitEditor)); // right side, third row
 
       } else {
         drawLegendMessageNoVarg(0, 2, COLOR_TEXT, "This folder is empty!"); // left side, first row
@@ -2278,7 +2278,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
 }
 
 static void userscripts_ctrl() {
-  if( hold_buttons & PSP_CTRL_UP ) {
+  if( Control.MenuDirectionalBeingHeld(INPUT_UP) ) {
     if( userscript_selected_val <= 0 ) {
     } else userscript_selected_val--;
 
@@ -2292,7 +2292,7 @@ static void userscripts_ctrl() {
     resetMeta();
   }
 
-  if( hold_buttons & PSP_CTRL_DOWN ) {
+  else if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) ) {
     if( userscript_showoptions == 1 ) { // handling 1 option only
       if( userscript_selected_val >= userscript_cd_scripts_count-1 )
         userscript_selected_val = userscript_cd_scripts_count-1; // selection = 0;
@@ -2324,8 +2324,8 @@ static void userscripts_ctrl() {
     resetMeta();
   }
 
-  if( pressed_buttons & PSP_CTRL_TRIANGLE ) {
-    snprintf(buffer, sizeof(buffer), PLUGIN_USERSCRIPTS_GAME_PATH, BOOLGTA_NAME()); // "../scripts/xCS/"
+  if( Control.WasPressedThisFrame(Control.config.controlsUserScripts.ExitCurrentDirectory) ) {
+    snprintf(buffer, sizeof(buffer), PLUGIN_USERSCRIPTS_GAME_PATH, BOOLGTA_NAME); // "../userscripts/xCS/"
     if( strcmp(buffer, script_workfldr) != 0 || script_subfldrs[0] != 0x00) { // we are not yet back in root..
 
       /// remove last folder from working path string
@@ -2349,39 +2349,39 @@ static void userscripts_ctrl() {
   }
 
 
-    if( pressed_buttons & PSP_CTRL_CROSS ) { // toggle cheat
-      char curr_us_entry[1024];
-      snprintf(curr_us_entry, sizeof(curr_us_entry), "%s%s", script_workfldr, currentfile);
+  if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // toggle cheat
+    char curr_us_entry[1024];
+    snprintf(curr_us_entry, sizeof(curr_us_entry), "%s%s", script_workfldr, currentfile);
 
-      if( doesDirExist(curr_us_entry) && (countFilesInFolder(curr_us_entry) > 0 || (countFoldersInFolder(curr_us_entry) > 0)) ) {  // check folder + not empty
-        if ( script_subfldrs[0] ) strcat(script_subfldrs, "/");
-        strncat(script_subfldrs, currentfile, strlen(currentfile));
+    if( doesDirExist(curr_us_entry) && (countFilesInFolder(curr_us_entry) > 0 || (countFoldersInFolder(curr_us_entry) > 0)) ) {  // check folder + not empty
+      if ( script_subfldrs[0] ) strcat(script_subfldrs, "/");
+      strncat(script_subfldrs, currentfile, strlen(currentfile));
 
-        snprintf(script_workfldr, sizeof(script_workfldr), PLUGIN_USERSCRIPTS_GAME_PATH "%s/", BOOLGTA_NAME(), script_subfldrs);
-        userscripts_update_array();
+      snprintf(script_workfldr, sizeof(script_workfldr), PLUGIN_USERSCRIPTS_GAME_PATH "%s/", BOOLGTA_NAME, script_subfldrs);
+      userscripts_update_array();
 
-        userscript_selected_val = 0;
-        userscript_top = 0;
+      userscript_selected_val = 0;
+      userscript_top = 0;
 
-        return;
-      }
+      return;
+    }
 
-      if( is_file_userscript(currentfile) ) {
-        closeMenu();
-        userscript_run(currentfile);
+    if( is_file_userscript(currentfile) ) {
+      closeMenu();
+      userscript_run(currentfile);
 
-        // // // // // // // // // // // // // // // // // // // //
-        //snprintf(buffer, sizeof(buffer), "Success: '%s' executed!", currentfile);
-        //setTimedTextbox(buffer, 7.00f);
-      }
+      // // // // // // // // // // // // // // // // // // // //
+      //snprintf(buffer, sizeof(buffer), "Success: '%s' executed!", currentfile);
+      //setTimedTextbox(buffer, 7.00f);
+    }
 
       ////////////////////////////////////////////////////////////
-    }
+  }
 
-    if( pressed_buttons & PSP_CTRL_CIRCLE ) { // exit
-      free_userscripts_array();
-      flag_userscripts = false;
-    }
+  if( Control.WasPressedThisFrame(Control.config.controlsMenu.ExitEditor) ) { // exit
+    free_userscripts_array();
+    flag_userscripts = false;
+  }
 }
 #endif
 
@@ -2392,7 +2392,7 @@ static void userscripts_ctrl() {
 *********************************************************************************************************/
 #ifdef EDITORS
 
-static uint16 flag_editor = 0;
+static bool flag_editor = false;
 static u8char editor_titlebuffer[64];
 static const EditorItem *editor_curmenu;
 
@@ -2441,7 +2441,7 @@ static uint32 editor_selection_top; // selected topmenu option
 static uint32 editor_selection_val; // selected option in values number
 static usize editor_top;           // the values option on top when there are more options than editor_showoptions
 static int editor_cur_type;      // value type
-static int editor_trigger;       // triggers something like teleporting for pickups / set current car for vehicle editors etc
+static bool editor_trigger;       // triggers something like teleporting for pickups / set current car for vehicle editors etc
 
 static uint32 waittime = 0;
 
@@ -2475,12 +2475,12 @@ void editor_create(uint8 mode, array_size toptions, const u8str editortitle, con
   editor_selection_val = 0;
   editor_top = 0;
   editor_cur_type = 0;
-  editor_trigger = 0;
+  editor_trigger = false;
   editor_wasused = 0;
 
   optionAdjust();
 
-  flag_editor = 1; // only set here!
+  flag_editor = true; // only set here!
 }
 
 static void editor_draw() {
@@ -2488,7 +2488,6 @@ static void editor_draw() {
   char buffer_top0[128]; // top option
   char buffer_top1[128]; // top option 2
 
-  void *(* func)(int calltype, int keypress, uaddr base_address, uaddr address, int steps);
   const char *val;
 
   /// color sample box
@@ -2826,7 +2825,9 @@ static void editor_draw() {
       editor_temp_blocksize = 0x2bf0; // TODO: ???
       break;
 
-    default: break;
+    
+    default:
+      break;
   }
   //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+////+//+//+//+//+/+//+//+//+//+//+//+//+//
 
@@ -2916,9 +2917,8 @@ static void editor_draw() {
       ///Name selected
       drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x, y, COLOR_TEMP, (u8str)editor_curmenu[i].name);
 
-      if( editor_curmenu[i].value != 0 ) { // use the function to take care of everything
-        func = editor_curmenu[i].value;
-        val = func(FUNC_GET_STRING, 0, editor_base_adr, editor_curmenu[i].addr_offset+editor_base_adr, (int)editor_curmenu[i].step);
+      if( editor_curmenu[i].function ) { // use the function to take care of everything
+        val = editor_curmenu[i].function(FUNC_CT(FUNC_GET_STRING), editor_base_adr, editor_curmenu[i].addr_offset+editor_base_adr, EDITMARGS( .steps = (usize)editor_curmenu[i].step ));
         snprintf(buffer, sizeof(buffer), "%s%s", val, editor_curmenu[i].postfix );
 
       } else { // plain value editing
@@ -3024,7 +3024,9 @@ static void editor_draw() {
         drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x, y, COLOR_TEXT, "No IDE here!");
         break;
 
-      default: break;
+      
+    default:
+      break;
     }
     //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+////+//+//+//+//+/+//+//+//+//+//+//+//+//
 
@@ -3052,17 +3054,17 @@ static void editor_draw() {
     drawLegendBox(2, COLOR_BACKGROUND); // only 2 lines in small legend mode
 
     /* if( !flag_small_legend) {
-      drawLegendMessageNoVarg(0, 2, COLOR_TEXT, "UP/DOWN: Select Entry"); // left side, first row
-      drawLegendMessageNoVarg(1, 2, COLOR_TEXT, "LEFT/RIGHT: Change Value"); // right side, first row
+      drawLegendMessage(0, 2, COLOR_TEXT, "UP/DOWN: Select Entry"); // left side, first row
+      drawLegendMessage(1, 2, COLOR_TEXT, "LEFT/RIGHT: Change Value"); // right side, first row
     } */
 
     //+//+// OPTION //+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+////+//+//+//+//+/+//+//+//+//+//
     if( editor_menumode == EDITOR_VEHICLEOBJ ) {
       if( editor_selector && pcar && editor_base_adr != pcar ) {
-        drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SELECT: Current Vehicle"); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Current Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
       if(editor_selector && !pcar && editor_base_adr != getObjectsTouchedObjectAddress(pobj) && getObjectsTouchedObjectAddress(pobj) >= editor_firstobj && getObjectsTouchedObjectAddress(pobj) <= editor_lastobj ) {
-        drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SELECT: Touched Vehicle"); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Touched Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
 
       if( editor_selector
@@ -3070,13 +3072,13 @@ static void editor_draw() {
         && getShort(editor_base_adr+0x62) != -1 //
         && getInt(editor_base_adr+0x1C) == 0    //
         && editor_base_adr != pcar ) {          // no need to teleport to own coordinates
-        drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SQUARE: Teleport there"); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
 
     }
     if( editor_menumode == EDITOR_PEDOBJ  ) {
       if( editor_selector && pplayer && editor_base_adr != pplayer ) {
-        drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SELECT: Player Object"); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Player Object", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
 
       if( editor_selector
@@ -3084,23 +3086,23 @@ static void editor_draw() {
         && getInt(editor_base_adr+0x40) != 0      //
         && getByte(editor_base_adr+0x43) == 0x09  //
         && editor_base_adr != pplayer ) {         // no need to teleport to own coordinates
-        drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SQUARE: Teleport there"); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_GARAGE  ) {
       if(editor_selector && getShort(editor_base_adr) != 0 && getFloat(editor_base_adr+0x4) != 0.0f) { // detect saved vehicle
-        drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SQUARE: Teleport there"); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
       if( editor_selector && getShort(editor_base_adr) == 0 && editor_garageslot_current == 0 ) {
-        drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SELECT: Generate Vehicle"); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Generate Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     if( editor_menumode == EDITOR_WORLDOBJ  ) {
       if( editor_selector && getFloat(editor_base_adr+0x30) != 0.0f && getWorldObjectIsActive(editor_base_adr) ) {
-        drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SQUARE: Teleport there"); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
       if( editor_selector && editor_base_adr != getObjectsTouchedObjectAddress(pobj) && getObjectsTouchedObjectAddress(pobj) >= editor_firstobj && getObjectsTouchedObjectAddress(pobj) <= editor_lastobj ) {
-        drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SELECT: Touched Object"); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Touched Object", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
   /*if( editor_menumode == EDITOR_BUSINESSOBJ  ) {
@@ -3110,78 +3112,75 @@ static void editor_draw() {
     }*/
 	if( editor_menumode == EDITOR_EMPIRE  ) {
       if( editor_selector ) {
-        drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SELECT: Toggle Visible Damage"); // left side, first row
-        drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SQUARE: Teleport there"); // left side, second row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Toggle Visible Damage", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, first row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_PICKUPS  ) {
       if( editor_selector && getFloat(editor_base_adr) != 0 && getPickupIsActive(editor_base_adr) ) {
-        drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SQUARE: Teleport there"); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_MAPICONS  ) {
       if( editor_selector && getMapiconIsActive(editor_base_adr) && (getFloat(GTA_ADDR(editor_base_adr, 0x14, 0x18)) != 0.0f || getMapiconType(editor_base_adr) < 4) ) {
-        drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SQUARE: Teleport there"); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_HANDLINGCFG  ) {
       if( editor_selector && pcar && pcar_id != editor_vehicle_current) {
-        drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SELECT: Set current vehicle"); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Set current vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_VEHWORLDSPAWNS  ) {
       if( editor_selector && getFloat(editor_base_adr+(0xC)) != 0 ) {
-        drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SQUARE: Teleport there"); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
       if( editor_selector && pcar) {
-        drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SELECT: Overwrite Vehicle"); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Overwrite Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     if( editor_menumode == EDITOR_BUILDINGSIPL || editor_menumode == EDITOR_TREADABLESIPL || editor_menumode == EDITOR_DUMMYSIPL ) {
       if( editor_selector && getFloat(editor_base_adr+(0x38)) != 0 ) {
-        drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SQUARE: Teleport there"); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, second row
       }
 
       if( editor_selector && editor_base_adr != getObjectsTouchedObjectAddress(pobj) && getObjectsTouchedObjectAddress(pobj) >= editor_firstobj && getObjectsTouchedObjectAddress(pobj) <= editor_lastobj ) {
-        drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SELECT: Touched Entity"); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Touched Entity", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     if( editor_menumode == EDITOR_WEAPONDAT  ) {
       if( editor_selector ) {
-        drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SELECT: Current Weapon"); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Current Weapon", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     if( editor_menumode == EDITOR_TIMECYCDAT  ) {
       if( editor_selector ) {
-        drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SELECT: Current Cycle"); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Current Cycle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+////+//+//+//+//+/+//+//+//+//+//+//+//+//
     #ifdef HEXEDITOR
-    drawLegendMessageNoVarg(1, 1, COLOR_TEXT, "TRIANGLE: Open in HexEditor"); // right side, second row
+    drawLegendMessage(1, 1, COLOR_TEXT, "%s: Open in HexEditor", INPUTSTR(Control.config.controlsMenu.OpenWithHexEditor)); // right side, second row
     #endif
-    drawLegendMessageNoVarg(1, 0, COLOR_TEXT, "CIRCLE: Exit to Menu"); // right side, third row
+    drawLegendMessage(1, 0, COLOR_TEXT, "%s: Exit to Menu", INPUTSTR(Control.config.controlsMenu.ExitEditor)); // right side, third row
   }
 }
 
 static void editor_ctrl() {
   #ifdef HEXEDITOR
-  int editor_mode = 0; // default
+  bool editor_mode = false; // default
   #endif
-
-  void (* func)(int calltype, int keypress, uaddr base_address, uaddr address, int steps, int block);
-  static int keypress;
 
   if( editor_selector ) { // top menu
 
-    if( hold_buttons & PSP_CTRL_DOWN ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) ) {
       if( editor_selection_top <= 0 ) {
         if(editor_draw_lower) editor_selector = false; // switch to values
         editor_selection_top = 0; // to be sure
       } else editor_selection_top--;
     }
 
-    if( hold_buttons & PSP_CTRL_UP ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_UP) ) {
       if( editor_toptions > 1 ) {
         if ( editor_selection_top >= 1 ) {
           editor_selection_top = 1;
@@ -3189,43 +3188,43 @@ static void editor_ctrl() {
       }
     }
 
-    if( pressed_buttons & PSP_CTRL_SQUARE ) {
+    if( Control.WasPressedThisFrame(Control.config.controlsEditors.TeleportToXYZ) ) {
       //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
       if( (editor_menumode == EDITOR_PEDOBJ) && getFloat(editor_base_adr+0x30) != 0 && getPedObjectIsActive(editor_base_adr) && editor_base_adr != pplayer ) {
-        editor_trigger = 1; // trigger teleport
+        editor_trigger = true; // trigger teleport
       }
       if( (editor_menumode == EDITOR_VEHICLEOBJ) && getFloat(editor_base_adr+0x30) != 0 && getVehicleObjectIsActive(editor_base_adr) && editor_base_adr != pcar ) {
-        editor_trigger = 1; // trigger teleport
+        editor_trigger = true; // trigger teleport
       }
       if( (editor_menumode == EDITOR_WORLDOBJ) && getFloat(editor_base_adr+0x30) != 0 && getWorldObjectIsActive(editor_base_adr) ) {
-        editor_trigger = 1; // trigger teleport
+        editor_trigger = true; // trigger teleport
       }
     /*if( (editor_menumode == EDITOR_BUSINESSOBJ) && getFloat(editor_base_adr+0x30) != 0 ) {
-        editor_trigger = 1; // trigger teleport
+        editor_trigger = true; // trigger teleport
       }*/
       if( (editor_menumode == EDITOR_PICKUPS) && getFloat(editor_base_adr) != 0 && getPickupIsActive(editor_base_adr) ) {
-        editor_trigger = 1; // trigger teleport
+        editor_trigger = true; // trigger teleport
       }
       if( (editor_menumode == EDITOR_MAPICONS) && getMapiconIsActive(editor_base_adr) && (getFloat(GTA_ADDR(editor_base_adr, 0x14, 0x18)) != 0 || getMapiconType(editor_base_adr) < 4) ) {
-        editor_trigger = 1; // trigger teleport
+        editor_trigger = true; // trigger teleport
       }
       if( editor_menumode == EDITOR_GARAGE && getFloat(editor_base_adr+0x4) != 0 ) {
-        editor_trigger = 1; // trigger teleport
+        editor_trigger = true; // trigger teleport
       }
       if( editor_menumode == EDITOR_VEHWORLDSPAWNS && getFloat(editor_base_adr+0x4) != 0 ) { // z coordinate is 0.00f for boats so we check x
-        editor_trigger = 1; // trigger teleport
+        editor_trigger = true; // trigger teleport
       }
       if( (editor_menumode == EDITOR_BUILDINGSIPL || editor_menumode == EDITOR_TREADABLESIPL || editor_menumode == EDITOR_DUMMYSIPL) && getFloat(editor_base_adr+0x30) != 0 ) {
-        editor_trigger = 1; // trigger teleport
+        editor_trigger = true; // trigger teleport
       }
       if( editor_menumode == EDITOR_EMPIRE  ) {
-        editor_trigger = 1; // trigger teleport
+        editor_trigger = true; // trigger teleport
       }
 
       //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
     }
 
-    if( pressed_buttons & PSP_CTRL_SELECT ) {
+    if( Control.WasPressedThisFrame(Control.config.controlsEditors.RunFunction) ) {
       //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
       if( (editor_menumode == EDITOR_PEDOBJ) && pplayer && editor_base_adr != pplayer ) {
         uaddr tadr;
@@ -3266,7 +3265,7 @@ static void editor_ctrl() {
 
 
       if( editor_menumode == EDITOR_HANDLINGCFG ) {
-        if( pcar ) editor_trigger = 1; // trigger teleport
+        if( pcar ) editor_trigger = true; // trigger teleport
       }
 
       if( editor_menumode == EDITOR_WEAPONDAT ) {
@@ -3284,7 +3283,7 @@ static void editor_ctrl() {
 		    };
         empire_script_damage[3] = editor_empire_current;
         empire_script_damage[5] = !empire_script_damage[5];
-        CustomScriptExecute((int)&empire_script_damage); // make game execute it
+        CustomScriptExecute((uaddr)&empire_script_damage); // make game execute it
       }
 
       if( editor_menumode == EDITOR_GARAGE && getShort(editor_base_adr) == 0 && editor_garageslot_current == 0 ) {
@@ -3314,9 +3313,9 @@ static void editor_ctrl() {
       //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
     }
 
-    if( (current_buttons & PSP_CTRL_RTRIGGER) == 0 ) { // fast scroll button not presssed
+    if( !Control.BeingPressed(Control.config.controlsMenu.FastScroll) ) { // fast scroll button not presssed
 
-      if( hold_buttons & PSP_CTRL_LEFT ) {
+      if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) {
         //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
         if( editor_menumode == EDITOR_GARAGE ) {
           if( editor_selection_top == 1 ) { // garage select
@@ -3335,7 +3334,7 @@ static void editor_ctrl() {
         waittime = getGametime() + 500; // about 0.5 sec
       }
 
-      if( hold_buttons & PSP_CTRL_RIGHT ) {
+      if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) {
         //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
         if( editor_menumode == EDITOR_GARAGE ) {
           if( editor_selection_top == 1 ) { //garage select
@@ -3358,7 +3357,7 @@ static void editor_ctrl() {
   } else {
 
       /// Navigation UP ////////////////////////////
-      if( hold_buttons & PSP_CTRL_UP ) {
+      if( Control.MenuDirectionalBeingHeld(INPUT_UP) ) {
         if( editor_selection_val <= 0 ) {
           if( editor_toptions ) editor_selector = true; // switch to top menu
         } else editor_selection_val--;
@@ -3369,7 +3368,7 @@ static void editor_ctrl() {
       }
 
       /// Navigation DOWN ////////////////////////////
-      if( hold_buttons & PSP_CTRL_DOWN ) {
+      if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) ) {
         if( editor_showoptions == 1 ) { // handling 1 option only
           if( editor_selection_val >= editor_options-1 )
             editor_selection_val = editor_options-1; // selection = 0;
@@ -3401,24 +3400,17 @@ static void editor_ctrl() {
       /// left right depending on value editing or function (if allowed)
       if( editor_curmenu[editor_selection_val].edit_bool ) {
 
-        if( editor_curmenu[editor_selection_val].value != 0 ) {
-          keypress = 0;
-          if( hold_buttons & PSP_CTRL_LEFT )
-            keypress = PSP_CTRL_LEFT;
-          if( hold_buttons & PSP_CTRL_RIGHT )
-            keypress = PSP_CTRL_RIGHT;
-          func = (void (*)(int calltype, int keypress, uaddr base_address, uaddr address, int steps, int block))(editor_curmenu[editor_selection_val].value);
-          func(FUNC_CHANGE_VALUE, keypress, editor_base_adr, editor_curmenu[editor_selection_val].addr_offset+editor_base_adr, (int)editor_curmenu[editor_selection_val].step, editor_block_current);
+        if( editor_curmenu[editor_selection_val].function ) {
+          editor_curmenu[editor_selection_val].function(FUNC_CT(FUNC_READ_INPUT), editor_base_adr, editor_curmenu[editor_selection_val].addr_offset+editor_base_adr, EDITMARGS( .steps = editor_curmenu[editor_selection_val].step, .slot = editor_block_current ));
           editor_wasused++;
 
         } else {
-
           char c, c_new;
           uaddr adr = editor_curmenu[editor_selection_val].addr_offset+editor_base_adr;
           uint8 pre = editor_curmenu[editor_selection_val].precision;
 
-          if( (current_buttons & PSP_CTRL_RTRIGGER) == 0 ) { // not R Trigger
-            if( hold_buttons & PSP_CTRL_LEFT ) {
+          if( !Control.BeingPressed(Control.config.controlsMenu.FastScroll) ) { // not R Trigger
+            if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) {
               switch( editor_cur_type ) {
                 case TYPE_BYTE: case TYPE_BYTE_AS_FLT:
                   *(byte*)(adr)-=editor_curmenu[editor_selection_val].step;
@@ -3467,7 +3459,7 @@ static void editor_ctrl() {
               editor_wasused++;
             }
 
-            if( hold_buttons & PSP_CTRL_RIGHT ) {
+            if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) {
               switch( editor_cur_type ) {
                 case TYPE_BYTE: case TYPE_BYTE_AS_FLT:
                   *(byte*)(adr)+=editor_curmenu[editor_selection_val].step;
@@ -3518,7 +3510,7 @@ static void editor_ctrl() {
 
           }
 
-          if( hold_buttons & PSP_CTRL_CROSS ) {
+          if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
             switch( editor_cur_type ) {
               case TYPE_BOOL:
                 *(bool*)(adr) = !(*(bool*)(adr));
@@ -3541,9 +3533,9 @@ static void editor_ctrl() {
   }
 
 
-  if( hold_buttons & PSP_CTRL_RTRIGGER ) { // fast scrolling
+  if( Control.BeingHeld(Control.config.controlsMenu.FastScroll) ) { // fast scrolling
 
-    if( hold_buttons & PSP_CTRL_LEFT ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) {
       //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
       switch( editor_menumode ) {
         case EDITOR_GARAGE:
@@ -3574,7 +3566,7 @@ static void editor_ctrl() {
       waittime = getGametime() + 500; // about 0.5 sec
     }
 
-    if( hold_buttons & PSP_CTRL_RIGHT ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) {
       //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
       switch( editor_menumode ) {
         case EDITOR_GARAGE:
@@ -3606,7 +3598,7 @@ static void editor_ctrl() {
   }
 
   #ifdef HEXEDITOR
-  if( pressed_buttons & PSP_CTRL_TRIANGLE ) {
+  if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
     //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
     switch( editor_menumode ) {
       case EDITOR_GARAGE:
@@ -3702,7 +3694,7 @@ static void editor_ctrl() {
     }
     //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
 
-    editor_mode = 1;
+    editor_mode = true;
     editor_wasused++; // we can't really know but..
 
     hex_marker_clear();
@@ -3737,7 +3729,7 @@ static void editor_ctrl() {
       if( editor_trigger ) {
         SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+0.5f);
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
 
@@ -3747,7 +3739,7 @@ static void editor_ctrl() {
       if( editor_trigger ) {
         SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
 
@@ -3756,7 +3748,7 @@ static void editor_ctrl() {
       if( editor_trigger ) {
         SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
 
@@ -3765,7 +3757,7 @@ static void editor_ctrl() {
       if( editor_trigger ) {
         teleport(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;*/
 
@@ -3774,7 +3766,7 @@ static void editor_ctrl() {
       if( editor_trigger ) {
         SetPlayerPosition(getFloat(editor_base_adr), getFloat(editor_base_adr+0x4), getFloat(editor_base_adr+0x8) + 1.00f);
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
 
@@ -3818,7 +3810,7 @@ static void editor_ctrl() {
           SetPlayerPosition(getFloat(GTA_ADDR(editor_base_adr, 0xC, 0x10)), getFloat(GTA_ADDR(editor_base_adr, 0x10, 0x14)), getFloat(GTA_ADDR(editor_base_adr, 0x14, 0x18)) + 2.00f);
         }
         //closeMenu(); // close menugetFloat(editor_base_adr+)
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
 
@@ -3827,7 +3819,7 @@ static void editor_ctrl() {
       if( editor_trigger ) {
         SetPlayerPosition(getFloat(editor_base_adr+0x4), getFloat(editor_base_adr+0x8), getFloat(editor_base_adr+0xC)+2.00f);
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
 
@@ -3841,7 +3833,7 @@ static void editor_ctrl() {
         if( pcar )
           editor_vehicle_current = pcar_id;
 
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
 
@@ -3851,7 +3843,7 @@ static void editor_ctrl() {
       if( editor_trigger ) {
         SetPlayerPosition(getFloat(editor_base_adr+0x4), getFloat(editor_base_adr+0x8), getFloat(editor_base_adr+0xC)+2.00f);
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
 
@@ -3871,9 +3863,9 @@ static void editor_ctrl() {
           0x23, 0x00 // 0023: terminate_this_script
 		    };
         empire_script_teleport[4] = editor_empire_current;
-        CustomScriptExecute((int)&empire_script_teleport); // make game execute it
+        CustomScriptExecute((uaddr)&empire_script_teleport); // make game execute it
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
 
@@ -3882,7 +3874,7 @@ static void editor_ctrl() {
       if( editor_trigger ) {
         SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
     case EDITOR_TREADABLESIPL:
@@ -3890,7 +3882,7 @@ static void editor_ctrl() {
       if( editor_trigger ) {
         SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
     case EDITOR_DUMMYSIPL:
@@ -3898,7 +3890,7 @@ static void editor_ctrl() {
       if( editor_trigger ) {
         SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
-        editor_trigger = 0;
+        editor_trigger = false;
       }
       break;
 
@@ -3933,18 +3925,15 @@ static void editor_ctrl() {
 
 
     default:
-      flag_editor = 0; // just to be sure
+      flag_editor = false; // just to be sure
       break;
   }
   //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+////+//+//+//+//+/+//+//+//+//+//+//+//+//
 
-  if( pressed_buttons & PSP_CTRL_CIRCLE )
-    flag_editor = 0;
+  if( Control.WasPressedThisFrame(Control.config.controlsMenu.ExitEditor) )
+    flag_editor = false;
 }
 #endif
-
-
-
 
 /********************************************************************************************************
 *
@@ -3963,6 +3952,7 @@ static float movespeed = 0.40, turnspeed = 0.05;
 static bool printinfo = true;
 static int protofix = 0, protofix2 = 0; // TODO: make dynamic?!
 extern uaddr global_camera;
+static void freecam_ctrl(void);
 
 void freecam_create() {
   DEBUG_LOG("%lu: freecam_create()", getGametime());
@@ -3999,24 +3989,16 @@ static void freecam_draw() {
   cam_coord_y1 = getFloat(GTA_ADDR(global_camera, 0x334+protofix, 0x84));
   cam_coord_z1 = getFloat(GTA_ADDR(global_camera, 0x338+protofix, 0x88));
 
-
   /// calculate
   radius = 1.00f; // root( a^2 + b^2 + c^2 )
   inclination = acosf(cam_coord_z1 / radius); // theta
   azimuth = atanf(cam_coord_y1 / cam_coord_x1); // phi
+  freecam_ctrl(); // TODO: not a good place for this to be
 
-  azimuth     -= (xstick_ * turnspeed);
-  inclination += (ystick_ * turnspeed);
+  azimuth     -= Control.RightStick.x * turnspeed;
+  inclination += Control.RightStick.y * turnspeed;
   if( inclination < 0.20f ) inclination = 0.20f; // set bound
-  if( inclination > 3.00f ) inclination = 3.00f; // set bound
-
-  /// camera turning via keys combo
-  if( current_buttons & PSP_CTRL_CROSS ) {
-    if( current_buttons & PSP_CTRL_UP ) inclination -= turnspeed;   // cam up
-    if( current_buttons & PSP_CTRL_DOWN ) inclination += turnspeed; // cam down
-    if( current_buttons & PSP_CTRL_LEFT ) azimuth += turnspeed;     // cam left
-    if( current_buttons & PSP_CTRL_RIGHT ) azimuth -= turnspeed;    // cam right
-  }
+  else if( inclination > 3.00f ) inclination = 3.00f; // set bound
 
   /// calc new values
   float back_x1 = cam_coord_x1; // for ulgy fix
@@ -4044,60 +4026,6 @@ static void freecam_draw() {
     cam_coord_y2 = -cam_coord_y2;
   }
 
-    if( current_buttons & PSP_CTRL_SQUARE ) {
-      if( current_buttons & PSP_CTRL_UP )
-        camera_z = camera_z + movespeed; // camera up
-      if( current_buttons & PSP_CTRL_DOWN )
-        camera_z = camera_z - movespeed; // camera down
-
-      if( current_buttons & PSP_CTRL_LEFT )
-        if( fov <= 149.5f )
-          fov += 0.5; // zoom out
-      if( current_buttons & PSP_CTRL_RIGHT )
-        if( fov >= 0.5f )
-          fov -= 0.5; // zoom in
-    }
-
-      if( !(current_buttons & PSP_CTRL_SQUARE) && !(current_buttons & PSP_CTRL_CROSS) ) {
-        if( current_buttons & PSP_CTRL_UP ) { // forward
-          camera_x = camera_x + (cam_coord_x1 * movespeed);
-          camera_y = camera_y + (cam_coord_y1 * movespeed);
-          camera_z = camera_z + (cam_coord_z1 * movespeed);
-        }
-
-        if( current_buttons & PSP_CTRL_DOWN ) { // backwards
-          camera_x = camera_x - (cam_coord_x1  * movespeed);
-          camera_y = camera_y - (cam_coord_y1  * movespeed);
-          camera_z = camera_z - (cam_coord_z1  * movespeed);
-        }
-
-        if( current_buttons & PSP_CTRL_LEFT ) { // to left
-          camera_x = camera_x - (cam_coord_y1  * movespeed);
-          camera_y = camera_y + (cam_coord_x1  * movespeed);
-        }
-
-        if( current_buttons & PSP_CTRL_RIGHT ) { // to right
-          camera_x = camera_x + (cam_coord_y1  * movespeed);
-          camera_y = camera_y - (cam_coord_x1  * movespeed);
-        }
-      }
-
-    if( current_buttons & PSP_CTRL_LTRIGGER ) { // adjust movement speed
-      if( current_buttons & PSP_CTRL_CROSS ) {
-        if( turnspeed > 0.001 ) turnspeed -= 0.001;
-      } else {
-        if( movespeed > 0.01 ) movespeed -= 0.01;
-      }
-    }
-
-    if( current_buttons & PSP_CTRL_RTRIGGER ) { // adjust movement speed
-      if( current_buttons & PSP_CTRL_CROSS ) {
-        if( turnspeed < 0.3 ) turnspeed += 0.001;
-      } else {
-        if( movespeed < 5.00 ) movespeed += 0.01;
-      }
-    }
-
   /////////////////////////////////////////////////////////////////////////////////////
 
   /// write back new values
@@ -4120,13 +4048,6 @@ static void freecam_draw() {
   setFloat(GTA_ADDR(global_camera, 0x360+protofix, 0xD0), cam_coord_x2);
   setFloat(GTA_ADDR(global_camera, 0x364+protofix, 0xD4), cam_coord_y2);
   setFloat(GTA_ADDR(global_camera, 0x368+protofix, 0xD8), cam_coord_z2);
-
-
-  /////////////////////////////////////////////////////////////////////////////////////
-
-  if( pressed_buttons & PSP_CTRL_SELECT ) {
-    SetPlayerPosition(camera_x, camera_y, camera_z);
-  }
 
   /////////////////////////////////////////////////////////////////////////////////////
 
@@ -4171,31 +4092,104 @@ static void freecam_draw() {
 
     if( flag_use_legend ) {
       drawLegendBox(3, COLOR_BACKGROUND);
-      drawLegendMessageNoVarg(0, 2, COLOR_TEXT, "D-PAD: Move Camera position"); // left side, first row
-      drawLegendMessageNoVarg(1, 2, COLOR_TEXT, "TRIANGLE: Show/Hide text"); // right side, first row
-      drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "CROSS + D-PAD: Turn Camera"); // left side, second row
-      drawLegendMessageNoVarg(1, 1, COLOR_TEXT, "L/R (+ CROSS): Adjust Speed(s)"); // right side, second row
-      drawLegendMessageNoVarg(0, 0, COLOR_TEXT, "SQUARE + D-PAD: Height & FOV"); // left side, third row
-      drawLegendMessageNoVarg(1, 0, COLOR_TEXT, "CIRCLE: Exit to Menu"); // right side, third row
+      drawLegendMessage(0, 2, COLOR_TEXT, "%s: Move Camera position", INPUTSTR(INPUT_DIRECTIONAL)); // left side, first row
+      drawLegendMessage(1, 2, COLOR_TEXT, "%s: Show/Hide text", INPUTSTR(Control.config.controlsFreeCamera.ToggleHUD)); // right side, first row
+      drawLegendMessage(0, 1, COLOR_TEXT, "%s + %s: Turn Camera", INPUTSTR(Control.config.controlsFreeCamera.ActivateTurningMode), INPUTSTR(INPUT_DIRECTIONAL)); // left side, second row
+      drawLegendMessage(1, 1, COLOR_TEXT, "%s (+ %s): Adjust Speed(s)", INPUTSTR(Control.config.controlsFreeCamera.DecreaseCameraSpeed | Control.config.controlsFreeCamera.IncreaseCameraSpeed), INPUTSTR(Control.config.controlsFreeCamera.ChangeCameraTurnSpeedMode)); // right side, second row
+      drawLegendMessage(0, 0, COLOR_TEXT, "%s + %s: Height & FOV", INPUTSTR(Control.config.controlsFreeCamera.ActivateHeightFOVMode), INPUTSTR(INPUT_DIRECTIONAL)); // left side, third row
+      drawLegendMessage(1, 0, COLOR_TEXT, "%s: Teleport player to camera", INPUTSTR(Control.config.controlsFreeCamera.TeleportPlayerToCamera)); // right side, third row
     }
   }
 }
 
 static void freecam_ctrl()
 {
-  if( pressed_buttons & PSP_CTRL_CIRCLE ) {
+  /// camera turning via keys combo
+  if( Control.BeingPressed(Control.config.controlsFreeCamera.ActivateTurningMode) ) {
+    if( Control.BeingPressed(INPUT_UP) ) inclination -= turnspeed;   // cam up
+    else if( Control.BeingPressed(INPUT_DOWN) ) inclination += turnspeed; // cam down
+    else if( Control.BeingPressed(INPUT_LEFT) ) azimuth += turnspeed;     // cam left
+    else if( Control.BeingPressed(INPUT_RIGHT) ) azimuth -= turnspeed;    // cam right
+  }
+
+  else if ( !Control.BeingPressed(Control.config.controlsFreeCamera.ActivateHeightFOVMode) )
+  {
+    if( Control.BeingPressed(INPUT_UP) ) { // forward
+      camera_x = camera_x + (cam_coord_x1 * movespeed);
+      camera_y = camera_y + (cam_coord_y1 * movespeed);
+      camera_z = camera_z + (cam_coord_z1 * movespeed);
+    }
+
+    else if( Control.BeingPressed(INPUT_DOWN) ) { // backwards
+      camera_x = camera_x - (cam_coord_x1  * movespeed);
+      camera_y = camera_y - (cam_coord_y1  * movespeed);
+      camera_z = camera_z - (cam_coord_z1  * movespeed);
+    }
+
+    else if( Control.BeingPressed(INPUT_LEFT) ) { // to left
+      camera_x = camera_x - (cam_coord_y1  * movespeed);
+      camera_y = camera_y + (cam_coord_x1  * movespeed);
+    }
+
+    else if( Control.BeingPressed(INPUT_RIGHT) ) { // to right
+      camera_x = camera_x + (cam_coord_y1  * movespeed);
+      camera_y = camera_y - (cam_coord_x1  * movespeed);
+    }
+  }
+
+  else {
+    if( Control.BeingPressed(INPUT_UP) )
+    {
+      camera_z = camera_z + movespeed; // camera up
+    }
+
+    else if( Control.BeingPressed(INPUT_DOWN) )
+    {
+      camera_z = camera_z - movespeed; // camera down
+    }
+
+    else if( Control.BeingPressed(INPUT_LEFT) )
+    {
+      if( fov <= 149.5f ) fov += 0.5f; // zoom out
+    }
+
+    else if( Control.BeingPressed(INPUT_RIGHT) )
+    {
+      if( fov >= 0.5f ) fov -= 0.5f; // zoom in
+    }
+  }
+
+  if( Control.BeingPressed(Control.config.controlsFreeCamera.DecreaseCameraSpeed) ) { // adjust movement speed
+    if( Control.BeingPressed(Control.config.controlsFreeCamera.ChangeCameraTurnSpeedMode) ) {
+      if( turnspeed > 0.001f ) turnspeed -= 0.001f;
+    } else {
+      if( movespeed > 0.01f ) movespeed -= 0.01f;
+    }
+  }
+
+  else if( Control.BeingPressed(Control.config.controlsFreeCamera.IncreaseCameraSpeed) ) { // adjust movement speed
+    if( Control.BeingPressed(Control.config.controlsFreeCamera.ChangeCameraTurnSpeedMode) ) {
+      if( turnspeed < 0.3f ) turnspeed += 0.001f;
+    } else {
+      if( movespeed < 5.00f ) movespeed += 0.01f;
+    }
+  }
+
+  if( Control.WasPressedThisFrame(Control.config.controlsFreeCamera.TeleportPlayerToCamera) ) {
+    SetPlayerPosition(camera_x, camera_y, camera_z);
+  }
+
+  if( Control.WasPressedThisFrame(Control.config.controlsMenu.ExitEditor) ) {
     flag_freecam = false;
     setByte(GTA_ADDR(pplayer, 0x560, 0x550) + protofix2, 0); // rebind camera to player
     setFloat(GTA_ADDR(global_camera, 0xCC, 0x798), 2.0f); // rebind camera to vehicle
   }
 
-  if( pressed_buttons & PSP_CTRL_TRIANGLE ) {
+  else if( Control.WasPressedThisFrame(Control.config.controlsFreeCamera.ToggleHUD) ) {
     printinfo = !printinfo;
   }
 }
 #endif
-
-
 
 /********************************************************************************************************
 *
@@ -4230,48 +4224,54 @@ void address_create() {
 
 static void address_draw() {
   drawUiBox(120.0f, 82.0f, 240.0f,  22.0f, 2.0f, COLOR_UIBORDER, COLOR_UIBACKGROUND); // header (x, y, width, height, border, color, color)
-  drawUiBox(120.0f, 82.0f, 240.0f, (tempaddress > GameManager.modInfo.TextAddr) ? (GameManager.game == GTA_LCS ? 130.0f : 175.0f) : (GameManager.game == GTA_LCS ? 85.0f : 130.0f), 2.0f, COLOR_UIBORDER, COLOR_UIBACKGROUND); // main
+
+  float boxYScale;
+
+  boxYScale = 85.0f;
+  if (tempaddress > GameManager.modInfo.TextAddr)
+  {
+    boxYScale += 45.0f;
+    if (GameManager.game == GTA_VCS && tempaddress > gp)
+      boxYScale += 45.0f;
+  }
+
+  drawUiBox(120.0f, 82.0f, 240.0f, boxYScale, 2.0f, COLOR_UIBORDER, COLOR_UIBACKGROUND); // main
 
   drawStringNoVarg(ALIGN_CENTER, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, SCREEN_WIDTH/2, 85.0f, COLOR_TITLE, "Enter Address");
   //drawBox(197.0f, 100.0f, 100.0f, 1.0f, COLOR_TITLE); // x, y, width, height, color
 
   /// draw physical address
-  uint32 i = 0, x = 320, y = 130, temp = tempaddress; // x = 290
-  drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-170), (float)y, COLOR_TEXT, "Physical:");
-  while( temp ) {
-    drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=10), (float)y, COLOR_TEXT, "%X", temp % 0x10);
-    if( i == addresspos ) { //cursor
-      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x+2, y-15, COLOR_TEXT, "v");
-      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x+1, y+15, COLOR_TEXT, "^");
-    } temp /= 0x10; i++;
-  } drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=30), (float)y, COLOR_TEXT, "0x 0");
+  uint32 i = 0, x = 320, y = 130;
+  uaddr temp = tempaddress; // x = 290
+  drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-155), (float)y, COLOR_TEXT, "Physical:");
+  while( i < 7 ) {
+    drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=10), (float)y, i == addresspos ? RED : COLOR_TEXT, "%X", temp % 0x10);
+    temp /= 0x10; i++;
+  } drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, GameManager.game == GTA_LCS ? (float)(x-=27) : (float)(x-=23), (float)y, COLOR_TEXT, "0x0");
 
 
   /// draw text_addr depending address
   if( tempaddress > GameManager.modInfo.TextAddr ) {
     i = 0, x = 320, y += 45, temp = FROMTEXTADDR(tempaddress);
     drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-170), (float)y, YELLOW, "text_addr:");
-    while( temp ) {
-      drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=10), (float)y, YELLOW, "%X", temp % 0x10);
-      if( i == addresspos ) { // cursor
-        drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x+2, y-15, YELLOW, "v");
-        drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x+1, y+15, YELLOW, "^");
-      } temp /= 0x10; i++;
-    } drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=20), (float)y, YELLOW, "0x");
+    while( i < 7 ) {
+      drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=10), (float)y, i == addresspos ? RED : YELLOW, "%X", temp % 0x10);
+      temp /= 0x10; i++;
+    } drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, GameManager.game == GTA_LCS ? (float)(x-=27) : (float)(x-=23), (float)y, YELLOW, "0x0");
   }
 
 
   /// draw $gp depending address
   if( GameManager.game == GTA_VCS ) {
     i = 0, x = 320, y += 45, temp = tempaddress - gp;
-    drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-170), (float)y, ORANGE, "To $gp:");
-    while( temp ) {
-      drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=10), (float)y, ORANGE, "%X", temp % 0x10);
-      if( i == addresspos ) { // cursor
-        drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x+2, y-15, ORANGE, "v");
-        drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x+1, y+15, ORANGE, "^");
-      } temp /= 0x10; i++;
-    } drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=20), (float)y, ORANGE, "0x");
+    if (tempaddress > gp)
+    {
+      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-153), (float)y, ORANGE, "To $gp:");
+      while( i < 7 ) {
+        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=10), (float)y, i == addresspos ? RED : ORANGE, "%X", temp % 0x10);
+        temp /= 0x10; i++;
+      } drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, GameManager.game == GTA_LCS ? (float)(x-=27) : (float)(x-=23), (float)y, ORANGE, "0x0");
+    }
   }
 
 
@@ -4299,59 +4299,59 @@ static void address_draw() {
 }
 
 static void address_ctrl() {
-  if( hold_buttons & PSP_CTRL_LEFT ) {
+  if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) {
     if( addresspos < 6 )
       addresspos++;
   }
 
-  if( hold_buttons & PSP_CTRL_RIGHT ) {
+  if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) {
     if( addresspos > 0 )
       addresspos--;
   }
 
-  if( hold_buttons & PSP_CTRL_DOWN ) {
+  if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) ) {
     tempaddress -= 1 << (addresspos * 4); // addresspos 0: -= 0x1, 1: -= 0x10, 2: -= 0x100, ....
     if( tempaddress < pluginMemory.LowestMemoryAddr )
       tempaddress = pluginMemory.LowestMemoryAddr;
     history_position = 0;
   }
 
-  if( hold_buttons & PSP_CTRL_UP ) {
+  if( Control.MenuDirectionalBeingHeld(INPUT_UP) ) {
     tempaddress += 1 << (addresspos * 4); // addresspos 0: += 0x1, 1: += 0x10, 2: += 0x100, ....
   if ( tempaddress > pluginMemory.HighestMemoryAddr )
       tempaddress = pluginMemory.HighestMemoryAddr;
     history_position = 0;
   }
 
-  if( pressed_buttons & PSP_CTRL_SQUARE ) {
+  if( Control.WasPressedThisFrame(INPUT_SQUARE) ) {
     tempaddress = TEXTADDR(GameManager.modInfo.TextSize + GameManager.modInfo.DataSize);
     history_position = 0;
   }
 
-  if( pressed_buttons & PSP_CTRL_SELECT ) { // ultra secret backdoor lul
+  if( Control.WasPressedThisFrame(INPUT_SELECT) ) { // ultra secret backdoor lul
     //category_index[CAT_DEBUG] = DEBUG = !DEBUG; // outdated - but works for 1.0e and below ;)
   }
 
-  if( pressed_buttons & PSP_CTRL_LTRIGGER ) {
+  if( Control.WasPressedThisFrame(INPUT_L) ) {
     if( history_position == 0 && adr_history[0] != 0 ) // make tempaddr histroy[0]
       add_adr_to_history(tempaddress);
     if( history_position < ADR_HISTORY_SIZE-1 && adr_history[history_position+1] != 0 )
       tempaddress = adr_history[++history_position];
   }
 
-  if( pressed_buttons & PSP_CTRL_RTRIGGER ) {
+  if( Control.WasPressedThisFrame(INPUT_R) ) {
     if( history_position > 0 )
       tempaddress = adr_history[--history_position];
   }
 
-  if( pressed_buttons & PSP_CTRL_CROSS ) {
+  if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
     flag_address = false;
     history_position = 0;
     add_adr_to_history(tempaddress);
     hex_adr = tempaddress;
     hexeditor_create(hex_adr, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "");
   }
-  if( pressed_buttons & PSP_CTRL_CIRCLE ) {
+  if( Control.WasPressedThisFrame(Control.config.controlsMenu.ExitEditor) ) {
     history_position = 0;
     flag_address = false;
   }
@@ -4381,22 +4381,22 @@ static void editbyte_draw() {
 
   drawStringNoVarg(ALIGN_CENTER, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, SCREEN_WIDTH/2, 100.0f, COLOR_TITLE, "Edit Byte");
 
-  int x = 225, y = 140;
+  uint32 x = (SCREEN_WIDTH_I / 2) + 19, y = 140;
 
-  drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)x, (float)y, COLOR_TEXT, "0x%02X", editbyte_current);
+  uint32 i = 0;
+  uaddr temp = editbyte_current; // x = 290
 
-  if( GameManager.game == GTA_LCS ) // graphical fix
-    x += 2;
-
-  drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x+(editbyte_pos*10)+14, y-15, COLOR_TEXT, "v");
-  drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x+(editbyte_pos*10)+14, y+15, COLOR_TEXT, "^");
+  while( i < 2 ) {
+    drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=10), (float)y, i == !editbyte_pos ? RED : COLOR_TEXT, "%X", temp % 0x10);
+    temp /= 0x10; i++;
+  } drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-=17), (float)y, COLOR_TEXT, "0x");
 }
 
 static void editbyte_ctrl() {
-  if( hold_buttons & PSP_CTRL_LEFT ) editbyte_pos = 0;
-  if( hold_buttons & PSP_CTRL_RIGHT ) editbyte_pos = 1;
+  if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) editbyte_pos = 0;
+  if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) editbyte_pos = 1;
 
-  if( hold_buttons & PSP_CTRL_DOWN ) {
+  if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) ) {
     if( editbyte_pos == 0 ) {
       if( editbyte_current < 0x10 )
         editbyte_current = 0x00;
@@ -4406,7 +4406,7 @@ static void editbyte_ctrl() {
         editbyte_current -= 0x1;
     }
   }
-  if( hold_buttons & PSP_CTRL_UP ) {
+  if( Control.MenuDirectionalBeingHeld(INPUT_UP) ) {
     if( editbyte_pos == 0 ) {
       if( editbyte_current >= 0xF0 )
         editbyte_current = 0xFF;
@@ -4416,12 +4416,12 @@ static void editbyte_ctrl() {
         editbyte_current += 0x1;
     }
   }
-  if( pressed_buttons & PSP_CTRL_CROSS ) {
+  if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
     setByte(hex_adr, editbyte_current);
     clearICacheFor(hex_adr); // for PPSSPP
     flag_editbyte = false;
   }
-  if( pressed_buttons & PSP_CTRL_CIRCLE ) {
+  if( Control.WasPressedThisFrame(Control.config.controlsMenu.ExitEditor) ) {
     flag_editbyte = false;
   }
 }
@@ -4629,13 +4629,13 @@ static void hexeditor_draw() {
     /// draw current address
     COLOR_TEMP = RED;
     if( hex_addressmode == 1 ) {
-      snprintf(buffer, sizeof(buffer), "%X", FROMTEXTADDR(hex_adr));
+      snprintf(buffer, sizeof(buffer), "0x%08X", FROMTEXTADDR(hex_adr));
       COLOR_TEMP = YELLOW;
     } else if( hex_addressmode == 2 ) {
-      snprintf(buffer, sizeof(buffer), "%X", hex_adr - gp);
+      snprintf(buffer, sizeof(buffer), "0x%08X", hex_adr - gp);
       COLOR_TEMP = ORANGE;
-    } else snprintf(buffer, sizeof(buffer), "%X", hex_adr);
-    drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 8, y-line_spaceing-8, COLOR_TEMP, buffer);
+    } else snprintf(buffer, sizeof(buffer), "0x%08X", hex_adr);
+    drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, GameManager.game == GTA_LCS ? 0.675f : SIZE_HEXEDIT, SHADOW_OFF, 8, y-line_spaceing-8, COLOR_TEMP, buffer);
 
     /// draw 0 to F legend
     for( uint8 i = 0x0; i <= 0xF; i++, x1+=hex_spaceing ) {
@@ -4796,16 +4796,16 @@ static void hexeditor_draw() {
   if( flag_use_legend && !flag_draw_DBGVALS ) {
     #ifndef DEBUG
     drawBox(320, 220, 155, 50, COLOR_BACKGROUND);
-    drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 222.0f, COLOR_TEXT, "CROSS: Edit selected Byte");
-    drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 233.0f, COLOR_TEXT, "SQUARE: Set Byte to 0x00");
-    drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 244.0f, COLOR_TEXT, "TRIANGLE: Open Address");
-    drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 255.0f, COLOR_TEXT, "CIRCLE: Exit HexEditor");
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 222.0f, COLOR_TEXT, "%s: Edit selected Byte", INPUTSTR(Control.config.controlsMenu.InteractItem));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 233.0f, COLOR_TEXT, "%s: Set Byte to 0x00", INPUTSTR(Control.config.controlsHexEditor.NullifyByte));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 244.0f, COLOR_TEXT, "%s: Open Address", INPUTSTR(Control.config.controlsHexEditor.GoToAddress));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 255.0f, COLOR_TEXT, "%s: Exit HexEditor", INPUTSTR(Control.config.controlsMenu.ExitEditor));
 
     drawBox(160, 220, 155, 50, COLOR_BACKGROUND);
-    drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 233.0f, COLOR_TEXT, "R + SQUARE: Zero 4 Bytes");
-    drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 244.0f, COLOR_TEXT, "R + TRIANGLE: Teleport xyz");
-    drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 255.0f, COLOR_TEXT, "SELECT: Cycle Baseadr.");
-    drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 222.0f, COLOR_TEXT, "R + CROSS: Mark selected");
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 233.0f, COLOR_TEXT, "%s: Zero 4 Bytes", INPUTSTR(Control.config.controlsHexEditor.Nullify4Bytes));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 244.0f, COLOR_TEXT, "%s: Teleport to XYZ", INPUTSTR(Control.config.controlsHexEditor.TeleportToXYZ));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 255.0f, COLOR_TEXT, "%s: Cycle Baseadr.", INPUTSTR(Control.config.controlsHexEditor.CycleBaseAddress));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 222.0f, COLOR_TEXT, "%s: Mark selected", INPUTSTR(Control.config.controlsHexEditor.AddHexMarker));
    #endif
   }
 
@@ -4826,7 +4826,7 @@ static void hexeditor_draw() {
 }
 
 static void hexeditor_ctrl() {
-  if( hold_buttons & PSP_CTRL_DOWN ) {
+  if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) ) {
     if( hexeditor_browse_y == hexeditor_lines-1 && (hexeditor_address+(hexeditor_lines*0x10) < hexeditor_highbound) ) {
       hexeditor_address+=0x10;
       hexeditor_showadr+=0x10;
@@ -4856,7 +4856,7 @@ static void hexeditor_ctrl() {
     }
   }
 
-  if( hold_buttons & PSP_CTRL_UP ) {
+  else if( Control.MenuDirectionalBeingHeld(INPUT_UP) ) {
     if( hexeditor_browse_y == 0 && hexeditor_address+hexeditor_browse_y > hexeditor_lowbound ) {
       hexeditor_address-=0x10;
       hexeditor_showadr-=0x10;
@@ -4868,21 +4868,21 @@ static void hexeditor_ctrl() {
     }
   }
 
-  if( hold_buttons & PSP_CTRL_LEFT ) {
-      if( hexeditor_browse_x == 0 ) {
-        hexeditor_browse_x = 0x10-1;
-        while( (hexeditor_address + (hexeditor_browse_y*0x10) + hexeditor_browse_x) >= hexeditor_highbound ) // bound handling
-        {
-          if ( hexeditor_browse_x > 0 ) hexeditor_browse_x--;
-          else {
-            hexeditor_browse_x = 0;
-            hexeditor_browse_y--;
-          }
+  else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) ) {
+    if( hexeditor_browse_x == 0 ) {
+      hexeditor_browse_x = 0x10-1;
+      while( (hexeditor_address + (hexeditor_browse_y*0x10) + hexeditor_browse_x) >= hexeditor_highbound ) // bound handling
+      {
+        if ( hexeditor_browse_x > 0 ) hexeditor_browse_x--;
+        else {
+          hexeditor_browse_x = 0;
+          hexeditor_browse_y--;
         }
-      } else hexeditor_browse_x--;
+      }
+    } else hexeditor_browse_x--;
   }
 
-  if( hold_buttons & PSP_CTRL_RIGHT ) {
+  else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) ) {
     if( (hexeditor_address + (hexeditor_browse_y*0x10) + hexeditor_browse_x+1) < hexeditor_highbound ){ // only allow go right when there is a value next to it (bound handling)
       if( hexeditor_browse_x == 0x10-1 )
         hexeditor_browse_x = 0;
@@ -4891,71 +4891,71 @@ static void hexeditor_ctrl() {
   }
 
 
-  if( pressed_buttons & PSP_CTRL_SELECT ) {
+  if( Control.WasPressedThisFrame(Control.config.controlsHexEditor.CycleBaseAddress) ) {
     if( hex_addressmode < (GameManager.game == GTA_LCS ? 1 : 2) )
       hex_addressmode++;
     else hex_addressmode = 0;
   }
 
-  if( pressed_buttons & PSP_CTRL_CROSS ) {
-    if( current_buttons & PSP_CTRL_RTRIGGER ) { // mark
-      if( hex_marker_check(hex_adr) )
-        hex_marker_remove(hex_adr);
-      else hex_marker_add(hex_adr);
-      //setTimedTextbox("Test in hex! delete", 3);
-    } else editbyte_create(); // edit byte
+  else if ( Control.WasPressedThisFrame(Control.config.controlsHexEditor.AddHexMarker) )
+  {
+    if( hex_marker_check(hex_adr) )
+      hex_marker_remove(hex_adr);
+    else hex_marker_add(hex_adr);
   }
 
-  if( hold_buttons & PSP_CTRL_SQUARE ) { // set zero
-    if( current_buttons & PSP_CTRL_RTRIGGER ) {
-      setByte(hex_adr+0x0, 0x00);
-      setByte(hex_adr+0x1, 0x00);
-      setByte(hex_adr+0x2, 0x00);
-      setByte(hex_adr+0x3, 0x00);
-    } else setByte(hex_adr, 0x00); // set zero
+  else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+  {
+    editbyte_create(); // edit byte
+  }
+
+  else if( Control.BeingPressed(Control.config.controlsHexEditor.Nullify4Bytes) ) {
+    setByte(hex_adr+0x0, 0x00);
+    setByte(hex_adr+0x1, 0x00);
+    setByte(hex_adr+0x2, 0x00);
+    setByte(hex_adr+0x3, 0x00);
     clearICacheFor(hex_adr); // for PPSSPP
   }
 
+  else if ( Control.BeingHeld(Control.config.controlsHexEditor.NullifyByte) )
+  {
+    setByte(hex_adr, 0x00); // set zero
+    clearICacheFor(hex_adr); // for PPSSPP
+  }
 
   /// open location
-  if( pressed_buttons & PSP_CTRL_TRIANGLE ) {
+  else if( Control.WasPressedThisFrame(Control.config.controlsHexEditor.GoToAddress) ) {
+    if( hex_adr % 0x4 == 0x0 )
+      SetPlayerPosition( getFloat(hex_adr), getFloat(hex_adr+0x4), getFloat(hex_adr+0x8) ); // Note: no value check!
+  }
+  
+  else if ( Control.WasPressedThisFrame(Control.config.controlsHexEditor.TeleportToXYZ) )
+  {
+    if( hex_adr % 0x4 == 0x0 && isInMemBounds((uaddr)getInt(hex_adr)) ) { // pointer to accessible memory
+      /* old version (drop mode 1)
+      hex_adr = getInt(hex_adr);
+      hexeditor_address=(hex_adr/0x10)*0x10; //get rid of last hex 0xX
+      hexeditor_browse_x = hex_adr-hexeditor_address;
+      hexeditor_browse_y = 0;
+      hexeditor_mode = 0;
 
-    if( current_buttons & PSP_CTRL_RTRIGGER ) { // teleport to location
-      if( hex_adr % 0x4 == 0x0 )
-        SetPlayerPosition( getFloat(hex_adr), getFloat(hex_adr+0x4), getFloat(hex_adr+0x8) ); // Note: no value check!
+      hexeditor_lowbound = pluginMemory.LowestMemoryAddr;
+      hexeditor_highbound = pluginMemory.HighestMemoryAddr;*/
 
-    } else { // open pointer location
-      if( hex_adr % 0x4 == 0x0 ) {
-        if( isInMemBounds((uaddr)getInt(hex_adr)) ) { // pointer to accessible memory
+      memset(hexeditor_memory, 0, sizeof(hexeditor_memory[0][0]) * hexeditor_lines * 0x10);
+      memset(hexeditor_memtime, 0, sizeof(hexeditor_memtime[0][0]) * hexeditor_lines * 0x10);
 
-          /* old version (drop mode 1)
-          hex_adr = getInt(hex_adr);
-          hexeditor_address=(hex_adr/0x10)*0x10; //get rid of last hex 0xX
-          hexeditor_browse_x = hex_adr-hexeditor_address;
-          hexeditor_browse_y = 0;
-          hexeditor_mode = 0;
-
-          hexeditor_lowbound = pluginMemory.LowestMemoryAddr;
-          hexeditor_highbound = pluginMemory.HighestMemoryAddr;*/
-
-          memset(hexeditor_memory, 0, sizeof(hexeditor_memory[0][0]) * hexeditor_lines * 0x10);
-          memset(hexeditor_memtime, 0, sizeof(hexeditor_memtime[0][0]) * hexeditor_lines * 0x10);
-
-          add_adr_to_history(hex_adr); // add address to history array
-          snprintf(hexeditor_infobuffer, sizeof(hexeditor_infobuffer), "> via offset at 0x%08X", hex_adr);
-          hexeditor_create(getInt(hex_adr), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, hexeditor_infobuffer);
-        }
-      }
-
+      add_adr_to_history(hex_adr); // add address to history array
+      snprintf(hexeditor_infobuffer, sizeof(hexeditor_infobuffer), "> via offset at 0x%08X", hex_adr);
+      hexeditor_create(getInt(hex_adr), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, hexeditor_infobuffer);
     }
   }
 
-  if( pressed_buttons & PSP_CTRL_CIRCLE ) {
+  else if( Control.WasPressedThisFrame(Control.config.controlsMenu.ExitEditor) ) {
     flag_hexeditor = false;
   }
 }
 #endif
-
 
 /// These functions are 'original display settings -save' and only reset if enabled there!
 static void hideHUD() {
@@ -4986,8 +4986,6 @@ static void showRadar() { // only show if it was enabled before
   }
 }
 
-
-
 void draw() { // called by hijacked game function
   flag_menu_show = true; // menu is allowed
 
@@ -5000,7 +4998,6 @@ void draw() { // called by hijacked game function
   //#ifdef PREVIEW
   drawStringNoTVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 478.0f, 0.0f, WHITE, "PREVIEW");
   //#endif
-
 
   /// draw welcome message in textbox (only when menu autostart is disabled!)
   if( flag_draw_welcomsg ) {
@@ -5083,7 +5080,7 @@ void draw() { // called by hijacked game function
         //blockLocationText();
         hideHUD();
         hideRadar();
-      } freecam_draw();
+      } freecam_draw(); // TODO: Also calls _ctrl();
     #endif
 
     #ifdef EDITORS
@@ -5125,14 +5122,13 @@ void draw() { // called by hijacked game function
         blockDialogs();
         //blockLocationText();
         hideRadar();
-      } menu_draw(main_menu, menu_size);
+      } menu_draw();
     }
 
   } else { // reset hidden UI elements for good (if they were hidden)
     showHUD();
     showRadar();
   }
-
 
   /// SpeedOmeter (when enabled)
   if( pcar && flag_draw_SPEEDO && !flag_menu_running && !isHudDisabledWhileCutsceneCamera() && !flag_draw_DEBUG && !isDialogShowing() ) {
@@ -5209,7 +5205,7 @@ void draw() { // called by hijacked game function
 void closeMenu() { // can be called by cheat (see teleport)
   DEBUG_LOG("%lu: closeMenu() called", getGametime());
   flag_menu_running = false; // trigger closing cheat device menu
-  flag_keys_disable = false; // free keys to work in-game again
+  Control.blockMainGameControls = false; // free keys to work in-game again
 
   #ifdef CONFIG
   if( flag_use_liveconfig ) {
@@ -5225,7 +5221,7 @@ void stopMenu() { // called by hijacked game function
   if( flag_menu_running ) { // menu is open
     DEBUG_LOG("%lu: stopMenu() called", getGametime());
     flag_menu_running = false; // stop and exit menu thread (if running)
-    flag_keys_disable = false; // reset to be able to use keys when menu closed
+    Control.blockMainGameControls = false; // reset to be able to use keys when menu closed
     flag_menu_start = 1;   // restart flag since the running menu was interrupted
 
     #ifdef CONFIG
@@ -5245,51 +5241,9 @@ pressed_buttons = "on button down"
 hold_buttons    = for scrolling
 **/
 
-void buttonInput() { // called by hijacked game function
-  sceCtrlPeekBufferPositive(&pad, 1);
-
-  /// Left Analog //////////////////////////////////////////
-  xstick = (float)(pad.Lx - 128) / 128.0f;
-  ystick = (float)(pad.Ly - 128) / 128.0f;
-
-  if( xstick < 0.25f && xstick > -0.25f )
-    xstick = 0.00f; // fix
-
-  if( ystick < 0.25f && ystick > -0.25f )
-    ystick = 0.00f; // fix
-
-  lx = pad.Lx - 128;
-  ly = pad.Ly - 128;
-
-
-  /// Right Analog ////////////////////////////////////////
-  xstick_ = (float)(pad.Rx - 128) / 128.0f;
-  ystick_ = (float)(pad.Ry - 128) / 128.0f;
-
-  if( xstick_ < 0.25f && xstick_ > -0.25f )
-    xstick_ = 0.00f; // fix
-
-  if( ystick_ < 0.25f && ystick_ > -0.25f )
-    ystick_ = 0.00f; // fix
-
-  if( xstick_ <= -0.99f && ystick_ <= -0.99f ) {
-    xstick_ = 0.00f; // fix
-    ystick_ = 0.00f; // fix
-  }
-  rx = pad.Rx - 128;
-  ry = pad.Ry - 128;
-
-  old_buttons = current_buttons;
-  current_buttons = pad.Buttons;
-  pressed_buttons = current_buttons & ~old_buttons;
-  hold_buttons = pressed_buttons;
-
-  if( old_buttons & current_buttons ) {
-    if( hold_timer >= 0.250f ) {
-      hold_buttons = current_buttons;
-      hold_timer -= 0.065f;
-    } hold_timer += fps_deltaTime;
-  } else hold_timer = 0.0f;
+void buttonInput() // called by hijacked game function
+{
+  Control.Update();
 
   if( flag_menu_running ) { // menu is open
 
@@ -5308,8 +5262,7 @@ void buttonInput() { // called by hijacked game function
     #endif
 
     #ifdef FREECAM
-    else if( flag_freecam ) // freecam
-      freecam_ctrl();
+    else if ( flag_freecam ) { /* TODO: ctrl is being called inside freecam_draw() (i know, bad code) */ }
     #endif
 
     #ifdef EDITORS
@@ -5328,13 +5281,12 @@ void buttonInput() { // called by hijacked game function
     #endif
 
     else  // main menu
-      menu_ctrl(main_menu, menu_size);
+      menu_ctrl();
 
-
-    if( ((current_buttons & open_key ) == open_key) && current_buttons != old_buttons ) {
+    if( Control.WasPressedThisFrame(Control.config.controlsMain.OpenMenu) ) {
       DEBUG_LOG("%lu: closing menu via L + UP", getGametime());
       flag_menu_running = false; // stop menu
-      flag_keys_disable = false; // set keys work in-game & for menu
+      Control.blockMainGameControls = false; // set keys work in-game & for menu
 
       #ifdef CONFIG
       if( flag_use_liveconfig ) {
@@ -5344,10 +5296,10 @@ void buttonInput() { // called by hijacked game function
       #endif
     }
 
-    if( ((current_buttons & open_key_alt ) == open_key_alt) && current_buttons != old_buttons ) {
+    if( Control.WasPressedThisFrame(Control.config.controlsMain.OpenMenuAlternative) ) {
       DEBUG_LOG("%lu: closing menu via L + DOWN", getGametime());
       flag_menu_running = false; // stop menu
-      flag_keys_disable = false; // set keys work in-game & for menu
+      Control.blockMainGameControls = false; // set keys work in-game & for menu
 
       #ifdef CONFIG
       if( flag_use_liveconfig ) {
@@ -5362,18 +5314,18 @@ void buttonInput() { // called by hijacked game function
     if( flag_menu_show ) { // menu is allowed to be openend at this point
 
       /// Normal Mode ( L + UP )
-      if( flag_menu_start == 1 || (((current_buttons & open_key ) == open_key) && current_buttons != old_buttons )) { //) && (pressed_buttons &
+      if( flag_menu_start == 1 || Control.WasPressedThisFrame(Control.config.controlsMain.OpenMenu) ) { //) && (pressed_buttons &
         DEBUG_LOG("%lu: starting menu", getGametime());
         flag_menu_start = 0;   // reset
-        flag_keys_disable = true; // set keys exlusive for menu
+        Control.blockMainGameControls = true; // set keys exlusive for menu
         flag_menu_running = true; // start menu
       }
 
       /// Don't Eat Keys Mode ( L + DOWN )
-      if( flag_menu_start == 2 || (((current_buttons & open_key_alt ) == open_key_alt) && current_buttons != old_buttons )) {
+      if( flag_menu_start == 2 || Control.WasPressedThisFrame(Control.config.controlsMain.OpenMenuAlternative) ) {
         DEBUG_LOG("%lu: starting menu (without key eating)", getGametime());
         flag_menu_start = 0;   // reset
-        flag_keys_disable = false; // set keys work in-game & for menu
+        Control.blockMainGameControls = false; // set keys work in-game & for menu
         flag_menu_running = true; // start menu
       }
 
@@ -5384,20 +5336,20 @@ void buttonInput() { // called by hijacked game function
 
 
 void checkCheats() { // called by hijacked game function
-  menu_check(main_menu, menu_size); // FUNC_CHECK
+  menu_check(); // FUNC_CHECK
 }
 
 void applyCheats() { // called by hijacked game function
-  menu_apply(main_menu, menu_size); // FUNC_GET_STATUS & FUNC_APPLY
+  menu_apply(); // FUNC_GET_STATUS & FUNC_APPLY
 
   /// make Dodo flyable
   if( GameManager.game == GTA_LCS && pcar_id == 0xA4 && !flag_menu_running ) {
-    if( current_buttons & (flag_swapxr ? PSP_CTRL_RTRIGGER : PSP_CTRL_CROSS) ) {  // thrust
+    if( Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle) ) {  // thrust
       setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) + getFloat(pcar+0x10) * (getVehicleSpeed() + 5.0f) * 0.001f );
       setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) + getFloat(pcar+0x14) * (getVehicleSpeed() + 5.0f) * 0.001f );
       setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) + getFloat(pcar+0x18) * (getVehicleSpeed() + 5.0f) * 0.002f );
 
-    } else if(current_buttons & PSP_CTRL_SQUARE ) { // brake/reverse
+    } else if(Control.BeingPressed(Control.config.controlsOthers.BrakeVehicle) ) { // brake/reverse
       setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) - getFloat(pcar+0x10) * 0.002f );
       setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) - getFloat(pcar+0x14) * 0.002f );
       setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) - getFloat(pcar+0x18) * 0.005f );
@@ -5408,7 +5360,7 @@ void applyCheats() { // called by hijacked game function
   // temporary controls
   // TODO: create custom physics like for dodo
   if( pcar && ((GameManager.game == GTA_LCS && (pcar_id == 0xC8 || pcar_id == 0xC9)) || (GameManager.game == GTA_VCS && pcar_id == 0x118)) ){ // AEROPL & (Dead)DODO
-    hover_vehicle(FUNC_APPLY, -1, -1); // apply hover cheat in loop
+    hover_vehicle(FUNC_CT(FUNC_APPLY), -1, -1); // apply hover cheat in loop
   }
   #endif
 }
@@ -5449,7 +5401,7 @@ void applyOnce() { //called by hijacked game function
       0x86, 0x04, 0x07, 7, 0x07, 246, 0x07, 134, 0x07, 244, 0x07, 7, // (7, 246, 134, 244, 7); // Golfer
       0x23, 0x00 // 0023: terminate_this_script
     };
-    CustomScriptExecute((int)&empire_gang_colors); // make game execute it
+    CustomScriptExecute((uaddr)&empire_gang_colors); // make game execute it
   }
 
   /// disable map legend by default
@@ -5529,31 +5481,40 @@ void applyOnce() { //called by hijacked game function
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void *category_toggle(int type, int cat, int set) {
-  static char buffer[8];
-  if( type == FUNC_GET_STRING ) { // add indicator if category hidden
-    if( !flag_coll_cats )
-      return ""; // categories can't be expanded/collapsed -> don't show any indicator
+void *category_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+  static u8char buffer[8];
 
-    snprintf(buffer, sizeof(buffer), !category_index[cat] ? " +" : " -");
-    return (void *)buffer;
+  switch ( callInfo.callType )
+  {
+    case FUNC_GET_STRING:
+      if( !flag_coll_cats )
+        return ""; // categories can't be expanded/collapsed -> don't show any indicator
+
+      snprintf(buffer, sizeof(buffer), !category_index[callInfo.category] ? " +" : " -");
+      return (void *)buffer;
+
+    case FUNC_READ_INPUT:
+      if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
+        category_index[callInfo.category] = !category_index[callInfo.category];
+      break;
+
+    case FUNC_SET:
+      category_index[callInfo.category] = defaultStatus;
+      break;
+
+    default:
+      break;
   }
-
-  if( type == FUNC_CHANGE_VALUE )
-    category_index[cat] = !category_index[cat];
-
-  if( type == FUNC_SET )
-    category_index[cat] = set;
 
   return NULL;
 }
 
-static int checkMenuEntryAllowedToBeDisplayed(const CDRMenuItem *menu_list, int entry) {
-  if( (menu_list[entry].type != MENU_CATEGORY && !category_index[(int)menu_list[entry].cat]) ||
-    (GameManager.game == GTA_LCS && !menu_list[entry].LC) ||
-    (GameManager.game == GTA_VCS && !menu_list[entry].VC) ||
-    (!multiplayer && !menu_list[entry].SP) ||
-    (multiplayer && !menu_list[entry].MP) ) {
+static int checkMenuEntryAllowedToBeDisplayed(int entry) {
+  if( (main_menu[entry].type != MENU_CATEGORY && !category_index[(int)main_menu[entry].cat]) ||
+    (GameManager.game == GTA_LCS && !main_menu[entry].LC) ||
+    (GameManager.game == GTA_VCS && !main_menu[entry].VC) ||
+    (!multiplayer && !main_menu[entry].SP) ||
+    (multiplayer && !main_menu[entry].MP) ) {
       return 0; // nope
     }
   return 1; // ok
@@ -5564,7 +5525,7 @@ static uint16 menu_sel;    // currently/last selected option
 static uint16 toption = 0; // the option on top when there are more options than showoptions
 static uint16 hidden = 0;  // skipping menu draw with disabled entries
 
-void menu_draw(const CDRMenuItem *menu_list, usize menu_max) {
+void menu_draw() {
   u8str val;
   static CRGBA color;
   static float x, y;
@@ -5595,34 +5556,33 @@ void menu_draw(const CDRMenuItem *menu_list, usize menu_max) {
   /// ui box
   // drawUiBox(x-50.0f, y-5.0f, 340.0f, flag_use_legend ? 190.0f : 235.0f, 2.0f, COLOR_UIBORDER, COLOR_UIBACKGROUND); // main  //x, y, width, height, border, color, color
 
-  if( menu_sel > menu_max )
+  if( menu_sel >= main_menu_size )
     menu_sel = 0; // fix for switching between Menus or other out of bounds bug
 
   if( menu_sel < toption )
     toption = menu_sel; // for scrolling up with selection
 
-  for( array_uidx i = toption; i < menu_max; i++ ) { // skip all unallowed from toption to next available on the way scrolling down
-    if( checkMenuEntryAllowedToBeDisplayed(menu_list, i) == 0 ) {
+  for( array_uidx i = toption; i < main_menu_size; i++ ) { // skip all unallowed from toption to next available on the way scrolling down
+    if( checkMenuEntryAllowedToBeDisplayed(i) == 0 ) {
       toption = i;
     } else break;
   }
 
-  for( array_uidx i = toption; i < showoptions+toption+hidden && i <= menu_max; i++, y += row_spacing ) {
-    if( checkMenuEntryAllowedToBeDisplayed(menu_list, i) == 0 ) { // do not display
+  for( array_uidx i = toption; i < showoptions+toption+hidden && i < main_menu_size; i++, y += row_spacing ) {
+    if( checkMenuEntryAllowedToBeDisplayed(i) == 0 ) { // do not display
       y -= row_spacing;
       hidden++;
 
     } else { // OK to display
 
       val = ""; // set & reset value string
-      surrent_get = menu_list[i].value;
 
       /// draw cursor
       if( i == menu_sel )
         drawBox(x-50.0f, y, 340.0f, 16.0f, COLOR_CURSOR); // adjust for vcs
 
       /// draw cheat
-      switch( menu_list[i].type )  {
+      switch( main_menu[i].type )  {
 
         case MENU_CDR_USER: case MENU_CDR_USCM:
           color = COLOR_USERCHEATS;
@@ -5643,18 +5603,18 @@ void menu_draw(const CDRMenuItem *menu_list, usize menu_max) {
         #ifdef EDITORS
         case MENU_CDR_EDITOR:
           color = COLOR_EDITOR;
-          val = surrent_get(FUNC_GET_STRING, 0);
+          val = main_menu[i].function(FUNC_CT(FUNC_GET_STRING), false, 0);
           break;
         #endif
 
         case MENU_CDR_FILES:
           color = COLOR_FILES;
-          val = surrent_get(FUNC_GET_STRING, 0);
+          val = main_menu[i].function(FUNC_CT(FUNC_GET_STRING), false, 0);
           break;
 
         case MENU_CATEGORY:
           color = COLOR_CATEGORY;
-          val = surrent_get(FUNC_GET_STRING, menu_list[i].cat);
+          val = main_menu[i].function(FUNC_CI(FUNC_GET_STRING, .category = main_menu[i].cat), false, 0);
           break;
 
         case MENU_FUNCTION: case MENU_CONFIG:
@@ -5662,34 +5622,34 @@ void menu_draw(const CDRMenuItem *menu_list, usize menu_max) {
           break;
 
         case MENU_VALUE: // value list
-          if( surrent_get(FUNC_GET_STATUS, 0) ) { // if cheat "ON"
+          if( main_menu[i].function(FUNC_CT(FUNC_GET_STATUS), false, 0) ) { // if cheat "ON"
             color = COLOR_CHEAT_ON;
           } else {
             color = COLOR_CHEAT_OFF;
           }
-          val = surrent_get(FUNC_GET_STRING, 0);
+          val = main_menu[i].function(FUNC_CT(FUNC_GET_STRING), false, 0);
           break;
 
         case MENU_SWITCH: // ON/OFF
-          if( surrent_get(FUNC_GET_STATUS, 0) ) { // if cheat "ON"
+          if( main_menu[i].function(FUNC_CT(FUNC_GET_STATUS), false, 0) ) { // if cheat "ON"
             color = COLOR_CHEAT_ON;
             drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x-25, y, color, "ON");
           } else {
             color = COLOR_CHEAT_OFF;
             drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x-30, y, color, "OFF");
           }
-          val = surrent_get(FUNC_GET_STRING, 0);
+          val = main_menu[i].function(FUNC_CT(FUNC_GET_STRING), false, 0);
           break;
 
         case MENU_VALSWITCH: // ON/OFF + values
-          if( surrent_get(FUNC_GET_STATUS, 0) ) {
+          if( main_menu[i].function(FUNC_CT(FUNC_GET_STATUS), false, 0) ) {
             color = COLOR_CHEAT_ON;
             drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x-25, y, color, "ON");
           } else {
             color = COLOR_CHEAT_OFF;
             drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x-30, y, color, "OFF");
           }
-          val = surrent_get(FUNC_GET_STRING, 0);
+          val = main_menu[i].function(FUNC_CT(FUNC_GET_STRING), false, 0);
           break;
 
         default:
@@ -5697,18 +5657,18 @@ void menu_draw(const CDRMenuItem *menu_list, usize menu_max) {
       }
 
       /// draw menu
-      //if( menu_list[i].type != MENU_DUMMY ) {
+      //if( main_menu[i].type != MENU_DUMMY ) {
         memset(&buffer[0], 0, sizeof(buffer));
 
-        const u8str buffer_menu_path = menu_list[i].path;
+        const u8str buffer_menu_path = main_menu[i].path;
 
         if ( STR_ENDSWITH_CHAR(buffer_menu_path, ':') )
-          snprintf(buffer, sizeof(buffer), "%s %s", _t(menu_list[i].path), _t(val));
+          snprintf(buffer, sizeof(buffer), "%s %s", _t(main_menu[i].path), _t(val));
         else
-          snprintf(buffer, sizeof(buffer), "%s%s", _t(menu_list[i].path), _t(val));
+          snprintf(buffer, sizeof(buffer), "%s%s", _t(main_menu[i].path), _t(val));
 
 
-        if( flag_use_cataltfont && menu_list[i].type == MENU_CATEGORY ) // alternative font
+        if( flag_use_cataltfont && main_menu[i].type == MENU_CATEGORY ) // alternative font
           drawStringNoVarg(ALIGN_FREE, FONT_GTA, GameManager.game == GTA_LCS ? 0.9f : 0.33f, SHADOW_ON, x, y, color, buffer);
         else
           drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x, y, color, buffer);
@@ -5722,30 +5682,46 @@ void menu_draw(const CDRMenuItem *menu_list, usize menu_max) {
 
       /// draw message
       if( flag_use_legend ) {
-        if( i == menu_sel ) {
-          drawLegendMessageNoVarg(0, 1, COLOR_TEXT, (u8str)menu_list[i].msg1); // left side, second row
-          drawLegendMessageNoVarg(1, 1, COLOR_TEXT, (u8str)menu_list[i].msg2); // right side, second row
+        if( i == menu_sel )
+        {
+          CDRMenuItemCommand **commands = main_menu[i].commands;
+          if ( commands )
+          {
+            // TODO: Kinda ugly code
+            static const Vector2DInt text_positions[4] = { {0, 2}, {1, 2}, {0, 1}, {1, 1} };
 
-          if (strlen(menu_list[i].desc) > 0) {
-            char desc_formatted[128];
+            for (array_uidx command_index = 0; command_index < 4; command_index++)
+            {
+              CDRMenuItemCommand * current_command = commands[command_index];
+
+              if ( !current_command || (current_command->inputIsConfig && !isInMemBounds((uaddr)current_command->input.inputPtr)) ||
+                  (STR_NULL(current_command->name) || STR_EMPTY(current_command->name)) )
+                break;
+              
+              u8str input_string = INPUTSTR(current_command->inputIsConfig ? *current_command->input.inputPtr : current_command->input.input);
+              drawLegendMessage(text_positions[command_index].x, text_positions[command_index].y, COLOR_TEXT, "%s: %s", input_string, current_command->name);
+            }
+          }
+
+          if (!STR_NULL(main_menu[i].desc) && !STR_EMPTY(main_menu[i].desc)) {
+            u8char desc_formatted[128];
 
             // Write translation author in description
             // TODO: There really isn't a better way to this?
             #ifdef LANG
-            if ( menu_list[i].conf_id == 0x1FB9 && main_file_table && main_file_table->size > 1 )
+            if ( main_menu[i].conf_id == 0x1FB9 && main_file_table && main_file_table->size > 1 )
             {
-              void *(* func)(int, int, int, int) = (void *)(menu_list[i].value);
-              int currSelectedLangID = (int)func(FUNC_GET_VALUE, 0, 0, 0);
+              int currSelectedLangID = (int)main_menu[i].function(FUNC_CT(FUNC_GET_VALUE), false, 0);
 
               // Check if it's valid to do it, this looks excessive I know...
               if ( currSelectedLangID > 0 && main_file_table->lang_files[currSelectedLangID] && main_file_table->lang_files[currSelectedLangID]->author_name )
                 snprintf(desc_formatted, sizeof(desc_formatted), "> %s %s", _t("Translation done by"), main_file_table->lang_files[currSelectedLangID]->author_name);
               else
-                snprintf(desc_formatted, sizeof(desc_formatted), "> %s", _t(menu_list[i].desc));
+                snprintf(desc_formatted, sizeof(desc_formatted), "> %s", _t(main_menu[i].desc));
             }
             else
             #endif
-              snprintf(desc_formatted, sizeof(desc_formatted), "> %s", _t(menu_list[i].desc));
+              snprintf(desc_formatted, sizeof(desc_formatted), "> %s", _t(main_menu[i].desc));
 
             drawLegendMessageNoTVarg(0, 0, COLOR_TEXT, desc_formatted); // left side, third row
           }
@@ -5756,11 +5732,8 @@ void menu_draw(const CDRMenuItem *menu_list, usize menu_max) {
   }
 
   /// msg
-  if( flag_use_legend ) {
+  if( flag_use_legend )
     drawLegendBox(3, COLOR_BACKGROUND);
-    drawLegendMessageNoVarg(0, 2, COLOR_TEXT, "L+UP/DOWN: Toggle Menu");
-    drawLegendMessageNoVarg(1, 2, COLOR_TEXT, "UP/DOWN: Navigate Cheats");
-  }
 
   /// draw debug stuff (when enabled)
   #ifdef DEBUG //menu specific for debugging
@@ -5768,23 +5741,22 @@ void menu_draw(const CDRMenuItem *menu_list, usize menu_max) {
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 460.0f, 100.0f, RED, "toption: %i", toption);
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 460.0f, 120.0f, RED, "menu_sel: %i", menu_sel);
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 460.0f, 140.0f, RED, "hidden: %i", hidden);
-    drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 460.0f, 160.0f, RED, "menu_size: %i", menu_size);
+    drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 460.0f, 160.0f, RED, "main_menu_size: %i", main_menu_size);
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 460.0f, 252.0f, RED, "TextAddr: 0x%08lX", GameManager.modInfo.TextAddr);
   }
   #endif
 }
 
 
-void menu_ctrl(const CDRMenuItem *menu_list, usize menu_max) { // for blocked buttons check "CPad_UpdatePatched()" in cheats.c
-  static int keypress;
+void menu_ctrl() { // for blocked buttons check "CPad_UpdatePatched()" in cheats.c
   int last_sel = 0;
 
-  if( !(current_buttons & PSP_CTRL_LTRIGGER) ) { // fix unwanted scrolling with open menu combo
+  if( !(Control.BeingPressed(INPUT_L)) ) { // fix unwanted scrolling with open menu combo
 
     /// Navigation UP ////////////////////////////////////////
-    if( hold_buttons & PSP_CTRL_UP && !(current_buttons & PSP_CTRL_RTRIGGER) ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_UP) && !(Control.BeingPressed(INPUT_R)) ) {
       #ifdef DEBUG
-      drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 140.0f, 50.0f, RED, "hold_buttons PSP_CTRL_UP");
+      drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 140.0f, 50.0f, RED, "hold_buttons INPUT_UP");
       #endif
 
       last_sel = menu_sel;
@@ -5795,7 +5767,7 @@ void menu_ctrl(const CDRMenuItem *menu_list, usize menu_max) { // for blocked bu
       } else menu_sel--;
 
       /// skip dummy & disabled on the way up
-      while( checkMenuEntryAllowedToBeDisplayed(menu_list, menu_sel) == 0 || menu_list[menu_sel].type == MENU_DUMMY || (!flag_coll_cats ? menu_list[menu_sel].type == MENU_CATEGORY : 0) ) {
+      while( checkMenuEntryAllowedToBeDisplayed(menu_sel) == 0 || main_menu[menu_sel].type == MENU_DUMMY || (!flag_coll_cats ? main_menu[menu_sel].type == MENU_CATEGORY : 0) ) {
         if ( menu_sel > 0 ) menu_sel--;
         else menu_sel = last_sel; // go back to last working if only disabled on top of cheatslist
 
@@ -5809,43 +5781,43 @@ void menu_ctrl(const CDRMenuItem *menu_list, usize menu_max) { // for blocked bu
     }
 
     /// Navigation DOWN //////////////////////////////////////
-    if( (hold_buttons & PSP_CTRL_DOWN) && !(current_buttons & PSP_CTRL_RTRIGGER) ) {
+    if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) && !Control.BeingPressed(INPUT_R) ) {
       #ifdef DEBUG
-      drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 140.0f, 50.0f, RED, "hold_buttons PSP_CTRL_DOWN");
+      drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 140.0f, 50.0f, RED, "hold_buttons INPUT_DOWN");
       #endif
 
       last_sel = menu_sel;
 
-      if( menu_sel < menu_max-1 )
+      if( menu_sel < main_menu_size-1 )
         menu_sel++;
       }
 
     //////////////////////////////////////////////////////////////////
 
     /// category scrolling
-    if( current_buttons & PSP_CTRL_RTRIGGER ) {
+    if( Control.BeingPressed(INPUT_R) ) {
 
-      if( pressed_buttons & PSP_CTRL_UP ) {
+      if( Control.WasPressedThisFrame(INPUT_UP) ) {
         last_sel = menu_sel;
         do {
           do {
             if ( menu_sel > 0 ) menu_sel--;
             else menu_sel = last_sel; // go back to last working
-          } while( checkMenuEntryAllowedToBeDisplayed(menu_list, menu_sel) == 0 || menu_list[menu_sel].type == MENU_DUMMY );
-        } while( menu_list[menu_sel].type != MENU_CATEGORY );
+          } while( checkMenuEntryAllowedToBeDisplayed(menu_sel) == 0 || main_menu[menu_sel].type == MENU_DUMMY );
+        } while( main_menu[menu_sel].type != MENU_CATEGORY );
       }
 
-      if( pressed_buttons & PSP_CTRL_DOWN ) {
+      if( Control.WasPressedThisFrame(INPUT_DOWN) ) {
         last_sel = menu_sel;
         do {
-          if( menu_sel < menu_max-1 )
+          if( menu_sel < main_menu_size-1 )
             menu_sel++;
-          if( menu_sel >= menu_max-1 ) { // go back to last working
+          if( menu_sel >= main_menu_size-1 ) { // go back to last working
             menu_sel = last_sel;
             break;
           }
-        } while( menu_list[menu_sel].type != MENU_CATEGORY );
-    toption = menu_sel; // set always on top
+        } while( main_menu[menu_sel].type != MENU_CATEGORY );
+        toption = menu_sel; // set always on top
       }
 
     }
@@ -5855,107 +5827,57 @@ void menu_ctrl(const CDRMenuItem *menu_list, usize menu_max) { // for blocked bu
   //////////////////////////////////////////////////////////////////////
 
     /// skip dummy & disabled on the way down (out of navigation-if to handle hidden/disabled on top of menu struct)
-    while( checkMenuEntryAllowedToBeDisplayed(menu_list, menu_sel) == 0 || menu_list[menu_sel].type == MENU_DUMMY || (!flag_coll_cats ? menu_list[menu_sel].type == MENU_CATEGORY : 0) ) {
+    while( checkMenuEntryAllowedToBeDisplayed(menu_sel) == 0 || main_menu[menu_sel].type == MENU_DUMMY || (!flag_coll_cats ? main_menu[menu_sel].type == MENU_CATEGORY : 0) ) {
       menu_sel++;
 
-      if( menu_sel > menu_max-1 ) { // go back to last working if only disabled on bottom of cheatslist
+      if( menu_sel > main_menu_size-1 ) { // go back to last working if only disabled on bottom of cheatslist
         menu_sel = last_sel;
         break;
       }
 
-      if( (usize)(toption+showoptions+hidden) < menu_max )  { // scroll down for each dummy / disabled entry
+      if( (usize)(toption+showoptions+hidden) < main_menu_size )  { // scroll down for each dummy / disabled entry
         if( menu_sel >= toption+showoptions+hidden-1 )
           toption++;
       }
     }
-    if( (usize)(toption+showoptions+hidden) < menu_max )  { // scroll down one more time
+    if( (usize)(toption+showoptions+hidden) < main_menu_size )  { // scroll down one more time
       if( menu_sel >= toption+showoptions+hidden-1 )
         toption++;
     }
 
-
-    /// buttons
-    keypress = -2;
-    if( menu_list[menu_sel].type == MENU_VALUE || menu_list[menu_sel].type == MENU_VALSWITCH ) { // left & right
-      if( hold_buttons & PSP_CTRL_LEFT )  keypress = PSP_CTRL_LEFT;
-      if( hold_buttons & PSP_CTRL_RIGHT ) keypress = PSP_CTRL_RIGHT;
-    }
-
-    if( pressed_buttons & PSP_CTRL_CROSS ) // works everywhere
-      keypress = PSP_CTRL_CROSS;
-
-
-    if( menu_list[menu_sel].type != MENU_FUNCTION
-     && menu_list[menu_sel].type != MENU_CATEGORY
-     && menu_list[menu_sel].type != MENU_CONFIG
-     && menu_list[menu_sel].type != MENU_CDR_HEX
-     && menu_list[menu_sel].type != MENU_CDR_EDITOR
-     && menu_list[menu_sel].type != MENU_CDR_FILES ) { // other buttons only work for none of these types
-      if( pressed_buttons & PSP_CTRL_CIRCLE )
-        keypress = PSP_CTRL_CIRCLE;
-      if( pressed_buttons & PSP_CTRL_SQUARE )
-        keypress = PSP_CTRL_SQUARE;
-      if( pressed_buttons & PSP_CTRL_TRIANGLE )
-        keypress = PSP_CTRL_TRIANGLE;
-    }
-
-    if( keypress > -2 ) {
-      void (* func)(int, int);
-      switch( menu_list[menu_sel].type ) {
-
-        case MENU_FUNCTION: case MENU_CDR_HEX: case MENU_CDR_EDITOR: case MENU_CDR_FILES:
-          func = (void *)(menu_list[menu_sel].value);
-          func(0, 0);
-          break;
-
-        case MENU_VALUE: case MENU_SWITCH: case MENU_VALSWITCH: case MENU_CDR_FREECAM: case MENU_CDR_USER: case MENU_CDR_USCM:
-          func = (void *)(menu_list[menu_sel].value);
-          func( FUNC_CHANGE_VALUE, keypress );
-          break;
-
-        case MENU_CATEGORY:
-          func = (void *)(menu_list[menu_sel].value);
-          func( FUNC_CHANGE_VALUE, menu_list[menu_sel].cat );
-          break;
-
-        case MENU_CONFIG:
-          func = (void *)(menu_list[menu_sel].value);
-          func( (int)&menu_list, menu_max );
-          break;
-      }
-    }
+    main_menu[menu_sel].function(FUNC_CI(FUNC_READ_INPUT, .category = main_menu[menu_sel].cat), false, 0);
 }
 
 
-void menu_check(const CDRMenuItem *menu_list, usize menu_max) {
-  void *(* surrent_get)(int);
-
-  for( array_uidx i = 0; i < menu_max; i++ ) {
-    if( menu_list[i].cat != CAT_ALIAS && (((GameManager.game == GTA_LCS && menu_list[i].LC) || (GameManager.game == GTA_VCS && menu_list[i].VC)) && ((!multiplayer && menu_list[i].SP) || (multiplayer && menu_list[i].MP))) ) { // do not check anything for copies of already exisitng cheat functions & disabled
-      surrent_get = menu_list[i].value;
-      switch( menu_list[i].type )  {
+void menu_check() {
+  for( array_uidx i = 0; i < main_menu_size; i++ ) {
+    if( main_menu[i].cat != CAT_ALIAS && (((GameManager.game == GTA_LCS && main_menu[i].LC) || (GameManager.game == GTA_VCS && main_menu[i].VC)) && ((!multiplayer && main_menu[i].SP) || (multiplayer && main_menu[i].MP))) ) { // do not check anything for copies of already exisitng cheat functions & disabled
+      switch( main_menu[i].type )  {
         case MENU_VALUE:     // value list
         case MENU_SWITCH:    // ON/OFF
         case MENU_VALSWITCH: // ON/OFF + value
-          surrent_get(FUNC_CHECK);
+          main_menu[i].function(FUNC_CT(FUNC_CHECK), false, 0);
+          break;
+
+        default:
           break;
       }
     }
   }
 }
 
-void menu_apply(const CDRMenuItem *menu_list, usize menu_max) {
-  void *(* surrent_get)(int);
-
-  for( array_uidx i = 0; i < menu_max; i++ ) {
-    if( menu_list[i].cat != CAT_ALIAS && (((GameManager.game == GTA_LCS && menu_list[i].LC) || (GameManager.game == GTA_VCS && menu_list[i].VC)) && ((!multiplayer && menu_list[i].SP) || (multiplayer && menu_list[i].MP))) ) { // do not apply anything for copies of already exisitng cheat functions & disabled
-      surrent_get = menu_list[i].value;
-      switch( menu_list[i].type )  {
+void menu_apply() {
+  for( array_uidx i = 0; i < main_menu_size; i++ ) {
+    if( main_menu[i].cat != CAT_ALIAS && (((GameManager.game == GTA_LCS && main_menu[i].LC) || (GameManager.game == GTA_VCS && main_menu[i].VC)) && ((!multiplayer && main_menu[i].SP) || (multiplayer && main_menu[i].MP))) ) { // do not apply anything for copies of already exisitng cheat functions & disabled
+      switch( main_menu[i].type )  {
         case MENU_VALUE:  // value list
         case MENU_SWITCH:  // ON/OFF
         case MENU_VALSWITCH:  // ON/OFF + value
-          if( surrent_get(FUNC_GET_STATUS) )
-            surrent_get(FUNC_APPLY);
+          if( main_menu[i].function(FUNC_CT(FUNC_GET_STATUS), false, 0) )
+            main_menu[i].function(FUNC_CT(FUNC_APPLY), false, 0);
+          break;
+
+        default:
           break;
       }
     }
@@ -5980,7 +5902,7 @@ int name_resolver(SceSize args UNUSED, void *argp UNUSED) {
   while( true ) {
     if( hash_to_check != last_hash ) {
       snprintf(hashstr, sizeof(hexeditor_infobuffer), "0x%08lX", hash_to_check); //0x%08X
-      snprintf(buffer, sizeof(buffer), PLUGIN_NAMES_GAME_FILE, BOOLGTA_NAME()); //ini file
+      snprintf(buffer, sizeof(buffer), PLUGIN_NAMES_GAME_FILE, BOOLGTA_NAME); //ini file
 
       ini_gets(BOOLSTRCUSTOM(GameManager.game == GTA_LCS, "NAMES_LCS", "NAMES_VCS"), hashstr, "unknown", hashbuffer, 32, buffer); //
 
@@ -6004,19 +5926,15 @@ static PatchFunc const GamePatchFuncs[GTA_TOTAL_GAMES] =
 
 static func_stat patch() {
   INFO_LOG("Found 'GTA3' module! Text Addr = 0x%08X, Text Size = 0x%08X, Data Size = 0x%08X", GameManager.modInfo.TextAddr, GameManager.modInfo.TextSize, GameManager.modInfo.DataSize);
-
-  /// blacklist
-  if( GameManager.gameEboot == GTA_VCS_ULJM05297_1_01 || GameManager.gameEboot == GTA_LCS_ULJM05255_1_01 )
-  {
-    ERROR_LOG("Unsupported game version!");
-    return FUNC_ERROR; // exit out
-  }
-
   DEBUG_LOG("> searching & patching EBOOT..");
 
+  usize patched_counter = 0;
+
   for( uaddr offset = 0; offset < GameManager.modInfo.TextSize; offset += sizeof(uaddr) ) {
-    ((GamePatchFuncs[GameManager.game]))(TEXTADDR(offset));
+    patched_counter += ((GamePatchFuncs[GameManager.game]))(TEXTADDR(offset));
   }
+
+  DEBUG_LOG("Patched stuff: %u", patched_counter);
 
   /// set default cheat text color
   DEBUG_LOG("> setting default color..");
@@ -6050,7 +5968,7 @@ static func_stat patch() {
 
   /// (temporary) move everything from old location "ms0:/CDR/.." to "ms0:/PSP/PLGUINS/cheatdevice_remastered/.."
   /*if( doesDirExist("ms0:/CDR/") ) { //old folder found -> should be moved
-    if( !doesDirExist(scripts_folder) ) {  //but only if nothing found in new location (ms0:/PSP/PLUGINS/cheatdevice_remastered/SCRIPTS/)
+    if( !doesDirExist(scripts_folder) ) {  //but only if nothing found in new location (ms0:/PSP/PLUGINS/cheatdevice_remastered/assets/userscripts/)
       //sceIoMvdir("ms0:/CDR/", "ms0:/PSP/PLUGINS/cheatdevice_remastered/");
     }
   }*/
@@ -6058,7 +5976,7 @@ static func_stat patch() {
 
   /// create sub folders for the noobs
   #ifdef PREVIEW
-  snprintf(buffer, sizeof(buffer), PLUGIN_USERCHEATS_GAME_PATH, BOOLGTA_NAME()); // "../cheats/xCS"
+  snprintf(buffer, sizeof(buffer), PLUGIN_USERCHEATS_GAME_PATH, BOOLGTA_NAME); // "../cheats/xCS"
   sceIoMkdir(buffer, 0777);
 
   // snprintf(buffer, sizeof(buffer), "%s%s", basefolder, folder_textures); // "../TEXTURES/"
@@ -6066,7 +5984,7 @@ static func_stat patch() {
   #endif
 
   #ifdef USERSCRIPTS
-  snprintf(buffer, sizeof(buffer), PLUGIN_USERSCRIPTS_GAME_PATH, BOOLGTA_NAME()); // "../scripts/xCS"
+  snprintf(buffer, sizeof(buffer), PLUGIN_USERSCRIPTS_GAME_PATH, BOOLGTA_NAME); // "../userscripts/xCS"
   makedirs(buffer);
   #endif
 
@@ -6078,7 +5996,7 @@ static func_stat patch() {
 
   /// create name resolver thread (if .ini found)
   #ifdef NAMERESOLV
-  snprintf(buffer, sizeof(buffer), PLUGIN_NAMES_GAME_FILE, BOOLGTA_NAME());
+  snprintf(buffer, sizeof(buffer), PLUGIN_NAMES_GAME_FILE, BOOLGTA_NAME);
   if( doesFileExist(buffer) ) {
 
     DEBUG_LOG("%s found! Starting name_resolver thread", buffer);
@@ -6108,8 +6026,8 @@ static func_stat patch() {
 
   /// PREVIEW ONLY STUFF
   #ifdef PREVIEW
-  skip_intros(FUNC_SET, -1, ON); //skip intro movies
-  cdr_autostartmenu(FUNC_SET, -1, ON); //autostart on
+  skip_intros(FUNC_CT(FUNC_SET), -1, ON); //skip intro movies
+  cdr_autostartmenu(FUNC_CT(FUNC_SET), -1, ON); //autostart on
   #endif
 
   DEBUG_LOG("> Setup all done! Starting game..\n");
@@ -6201,8 +6119,6 @@ int OnModuleStart(SceModule *mod) {
 #define EMULATOR_DEVCTL__IS_EMULATOR  0x00000003
 
 int module_start(SceSize args UNUSED, void *argp UNUSED) {
-  sceCtrlPeekBufferPositive(&pad, 1);
-
   /// create basefolder
   makedirs(PLUGIN_ASSETS_PATH); // recursively create the path until "assets/"
 
@@ -6220,8 +6136,10 @@ int module_start(SceSize args UNUSED, void *argp UNUSED) {
   #endif
 
   PlatformManager.Initialise();
-
   INFO_LOG("Running on %s", PlatformManager.fullName);
+
+  Control.Initialise();
+  INFO_LOG("Right analog stick available: %s", BOOLSTR(Control.RightStick.enabled));
 
   /// check PPSSPP
   if ( PlatformManager.Platform.type == PLTF_PPSSPP )
@@ -6235,9 +6153,11 @@ int module_start(SceSize args UNUSED, void *argp UNUSED) {
   DEBUG_LOG("Memory Setting: %s", SIZESTR(pluginMemory.MemoryConfig));
   DEBUG_LOG("Extra Memory: %s", BOOLSTR(pluginMemory.ExtraMemory));
 
+  Control.Update();
+
   /// startup key combos
   #ifdef CONFIG
-  if( pad.Buttons & PSP_CTRL_RTRIGGER ) { //delete config .ini file
+  if( Control.BeingPressed(INPUT_SQUARE) ) { //delete config .ini file
     sceIoRemove(PLUGIN_CONFIG_FILE);
     INFO_LOG("> R-TRIGGER: '%s' deleted!", PLUGIN_CONFIG_FILE);
   }

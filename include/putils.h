@@ -27,6 +27,7 @@
 #include "mctypes.h"
 
 #define BitsByte (8)
+#define BITSIN(x) (usize)(BitsByte * sizeof(x))
 
 #define KiBytes (1024)
 #define KiB(x)  (usize)((x) * KiBytes)
@@ -82,6 +83,7 @@
 
 #define PERCENT(x, p)   ((x) * ((p) / 100.0f))
 #define BIT(base, num)  ((base) << (num))
+#define BIT1(num)  BIT(1, num)
 
 #define STRINGIFY(x) #x
 #define STR(x)       STRINGIFY(x)
@@ -142,7 +144,7 @@ typedef struct
   PspMemConfigType configType;
 } PspMemConfig;
 
-typedef struct CFWMemory
+typedef struct
 {
   const uaddr       LowestMemoryAddr;
   uaddr             HighestMemoryAddr;
@@ -162,6 +164,46 @@ extern u8str SizeToStrUnits(usize size, u8str outString, usize outStringSize);
 
 extern bool stringEndsWith(const u8str path, const u8str extension);
 extern usize getExtensionLength(const u8str path);
+
+extern u8str StrAppend(u8str dst, usize capacity, u8str src);
+
+typedef union
+{
+  bool    bool_;
+  bool    bools[sizeof(uint32) / sizeof(bool)];
+
+  int8    int8_;
+  int8    int8s_[sizeof(uint32) / sizeof(int8)];
+
+  uint8   uint8_;
+  uint8   uint8s[sizeof(uint32) / sizeof(uint8)];
+
+  int16   int16_;
+  int16   int16s[sizeof(uint32) / sizeof(int16)];
+
+  uint16  uint16_;
+  uint16  uint16s[sizeof(uint32) / sizeof(uint16)];
+
+  int32   int32_;
+  uint32  uint32_;
+  float32 float32_;
+
+  void   *ptr;
+} Bit32Var;
+
+#define BIT32VAR(type, val) (Bit32Var){ .CONCAT(type, _) = val }
+
+extern uchar const character_jp_map[95];
+extern uchar const reverse_character_jp_map[89];
+#define CHARJP(c) (character_jp_map[(c) - 0x20])
+#define REVCHARJP(c) (reverse_character_jp_map[(c) - 0x20])
+
+extern u8str convertStrToVCSJP(u8str in, u8str out, usize outSize);
+extern u8str convertVCSJPStrToStr(u8str in, u8str out, usize outSize);
+#define STRTOVCSJP(str) convertStrToVCSJP(str, (u8char[32]){ 0 }, 32)
+#define VCSJPTOSTR(str) convertVCSJPStrToStr(str, (u8char[32]){ 0 }, 32)
+
+extern u8str removeNewLineFromString(u8str in);
 
 extern uint32 hash(const u8str key, usize len, uint32 seed);
 

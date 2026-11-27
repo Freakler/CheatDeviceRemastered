@@ -61,6 +61,7 @@ target_compile_options(${PROJECT_NAME} PRIVATE
   -Wno-unused-function
   -Wno-unused-const-variable
   -Wno-unused-parameter
+  -Wno-unused-variable
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

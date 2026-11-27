@@ -26,8 +26,7 @@
 
 #include "mctypes.h"
 #include "versioning.h"
-
-#include "editor.h"
+#include "controls.h"
 
 /** FEATURE-FLAGS *****************************************************************************************************/
 
@@ -58,9 +57,9 @@
 
 #if LOGGING
  #define PATCH_LOGGING       ON  // debug logging for detected patch locations only
- #define MEMORY_LOGGING      ON  // logging bad memory access to console
- #define USERSCRIPT_LOGGING  ON  // debug logging for userscripts only
- #define GAME_LOGGING        ON  // display developer logs on screen + to console (LCS US v3.00 only)
+ #define MEMORY_LOGGING      ON // logging bad memory access to console
+ #define USERSCRIPT_LOGGING  ON // debug logging for userscripts only
+ #define GAME_LOGGING        ON // display developer logs on screen + to console (LCS US v3.00 only)
  #define CONFIG_LOGGING      ON
 #endif
 
@@ -97,67 +96,34 @@
 
 /**********************************************************************************************************************/
 
-typedef struct {
-  u8str path;
-  uint8 cat;
-  uint8 type;
-  bool8 LC : 2; // for Liberty City Stories
-  bool8 VC : 2; // for Vice City Stories
-  bool8 SP : 2; // for Singleplayer
-  bool8 MP : 2; // for Multiplayer
-  uint16 conf_id; // previously: char *configname;    0x1xxx = Cheat, 0x2xxx = Category, 0x3xxx = Setting, 0x4xxx = Editor
-  int8 def_stat;
-  void *value;
-  u8str msg1;
-  u8str msg2;
-  u8str desc;
-} CDRMenuItem;
+typedef union
+{
+  Input32 *inputPtr;
+  Input32  input;
+} CDRMenuItemCommandInput;
 
+typedef struct
+{
+  CDRMenuItemCommandInput input;
+  u8str                   name;
+  bool                    inputIsConfig; // Determines if we're gonna use inputPtr or input
+} CDRMenuItemCommand;
 
-enum {
+#define ICMDS(...)                   (CDRMenuItemCommand *[]){ __VA_ARGS__, NULL }
+#define ICMD(inputcmd, namecmd)     &(CDRMenuItemCommand){ .input.input = inputcmd, .name = namecmd, .inputIsConfig = false }
+#define ICMDCFG(inputcmd, namecmd)  &(CDRMenuItemCommand){ .input.inputPtr = &Control.config.controlsMenu.inputcmd, .name = namecmd, .inputIsConfig = true }
+
+typedef enum : uint8 {
   FUNC_GET_STATUS,
   FUNC_GET_STRING,
   FUNC_APPLY,
   FUNC_CHECK,
   FUNC_GET_VALUE,
-  FUNC_CHANGE_VALUE,
-  FUNC_TOGGLE_CHEAT,
+  FUNC_READ_INPUT,
   FUNC_SET
-};
+} MenuItemFuncCallType;
 
-enum {
-  TYPE_DUMMY,
-  TYPE_BIT,
-  TYPE_NIBBLE_LOW,
-  TYPE_NIBBLE_HIGH,
-  TYPE_BYTE,
-  TYPE_SHORT,
-  TYPE_INTEGER,
-  TYPE_FLOAT,
-  TYPE_BOOL,
-  TYPE_STRING,
-  TYPE_BYTE_AS_FLT
-};
-
-enum {
-  MENU_DUMMY,
-  MENU_CATEGORY,
-  MENU_FUNCTION,  // simple function call - no check calls no returns
-  MENU_VALUE,     // list with options (left/right)
-  MENU_SWITCH,    // simple ON/OFF switch
-  MENU_VALSWITCH, // list with options (left/right) with ON/OFF switch
-
-  MENU_CDR_FREECAM,
-  MENU_CDR_USER,
-  MENU_CDR_USCM,
-  MENU_CDR_HEX,
-  MENU_CDR_EDITOR,
-  MENU_CDR_FILES,
-
-  MENU_CONFIG     // special args
-};
-
-enum {
+typedef enum : uint8 {
   /// special
   CAT_DEBUG,
   CAT_WIP,
@@ -187,6 +153,68 @@ enum {
   CAT_PEDS,
 
   CAT_COUNTER // my little counter (must be last)
+} MenuItemCategory;
+
+typedef struct
+{
+  Input32 callTypeInput;
+  MenuItemFuncCallType callType;
+  bool getConfigValue;
+  MenuItemCategory category;
+} MenuItemFuncCallInfo;
+
+#define FUNC_CT(calltype) (MenuItemFuncCallInfo){ .callType = calltype }
+#define FUNC_CI(calltype, extra) (MenuItemFuncCallInfo){ .callType = calltype, extra }
+#define FUNC_NONE (MenuItemFuncCallInfo){ 0 }
+
+typedef void *(*MenuItemFunc)(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+
+typedef enum : uint8 {
+  MENU_DUMMY,
+  MENU_CATEGORY,
+  MENU_FUNCTION,  // simple function call - no check calls no returns
+  MENU_VALUE,     // list with options (left/right)
+  MENU_SWITCH,    // simple ON/OFF switch
+  MENU_VALSWITCH, // list with options (left/right) with ON/OFF switch
+
+  MENU_CDR_FREECAM,
+  MENU_CDR_USER,
+  MENU_CDR_USCM,
+  MENU_CDR_HEX,
+  MENU_CDR_EDITOR,
+  MENU_CDR_FILES,
+
+  MENU_CONFIG     // special args
+} MenuItemType;
+
+typedef struct {
+  u8str                 path;
+  MenuItemCategory      cat;
+  MenuItemType          type;
+  bool8                 LC : 2;   // for Liberty City Stories
+  bool8                 VC : 2;   // for Vice City Stories
+  bool8                 SP : 2;   // for Singleplayer
+  bool8                 MP : 2;   // for Multiplayer
+  uint16                conf_id;  // previously: char *configname;    0x1xxx = Cheat, 0x2xxx = Category, 0x3xxx = Setting, 0x4xxx = Editor
+  int8                  def_stat;
+  MenuItemFunc          function;
+  CDRMenuItemCommand  **commands;
+  u8str                 desc;
+} CDRMenuItem;
+
+
+enum {
+  TYPE_DUMMY,
+  TYPE_BIT,
+  TYPE_NIBBLE_LOW,
+  TYPE_NIBBLE_HIGH,
+  TYPE_BYTE,
+  TYPE_SHORT,
+  TYPE_INTEGER,
+  TYPE_FLOAT,
+  TYPE_BOOL,
+  TYPE_STRING,
+  TYPE_BYTE_AS_FLT
 };
 
 typedef bool (*PatchFunc)(uaddr addr);
@@ -200,18 +228,19 @@ extern void applyCheats();
 extern void applyOnce();
 extern void checkCheats();
 
-extern void menu_draw(const CDRMenuItem *menu_list, usize menu_max);
-extern void menu_ctrl(const CDRMenuItem *menu_list, usize menu_max);
-extern void menu_apply(const CDRMenuItem *menu_list, usize menu_max);
-extern void menu_check(const CDRMenuItem *menu_list, usize menu_max);
+extern void menu_draw();
+extern void menu_ctrl();
+extern void menu_apply();
+extern void menu_check();
 
-extern void *category_toggle(int type, int cat, int set);
+extern void *category_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
 extern const CDRMenuItem main_menu[];
-extern const array_size menu_size;
+extern const array_size main_menu_size;
 
 /////////////////////////////////////////////
 
+#include "editor.h"
 extern void editor_create(uint8 mode, array_size toptions, const u8str editortitle, const EditorItem *editor_menu, uaddr first_obj, usize block_size, usize blocks);
 
 #ifdef PREVIEW
@@ -222,11 +251,11 @@ extern void usercheats_ctrl();
 
 #ifdef USERSCRIPTS
 
-typedef struct userscript_entry
+typedef struct
 {
-  u8str path; // Allocated when needed
-  uint32 attr;
-  usize files_folders_count;
+  u8str   path; // Allocated when needed
+  uint32  attr;
+  usize   files_folders_count;
 } userscript_entry;
 
 extern void free_userscripts_array();

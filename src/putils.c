@@ -71,6 +71,8 @@ usize countFilesInFolder(const u8str path) {
   SceIoDirent d_dir; memset(&d_dir, 0, sizeof(SceIoDirent)); // prevents a crash
   usize file_count = 0;
 
+  if ( !doesDirExist(path) ) return 0;
+
   SceUID fd = sceIoDopen(path);
   if( fd >= 0 )  {
     while( sceIoDread(fd, &d_dir) > 0 )  {
@@ -80,14 +82,17 @@ usize countFilesInFolder(const u8str path) {
     }
     sceIoDclose(fd);
   } else return fd;
+  
   return file_count;
 }
 
 usize countFoldersInFolder(const u8str path) {
-  usize folder_count = 0;
-  SceUID fd;
   SceIoDirent d_dir; memset(&d_dir,0,sizeof(SceIoDirent)); // prevents a crash
-  fd = sceIoDopen(path);
+  usize folder_count = 0;
+
+  if ( !doesDirExist(path) ) return 0;
+
+  SceUID fd = sceIoDopen(path);
   if( fd >= 0 )  {
     while( sceIoDread(fd, &d_dir) > 0 )  {
       if( FIO_SO_ISDIR(d_dir.d_stat.st_attr) && !STR_STARTSWITH_CHAR(d_dir.d_name, '.') ) { // if entry is a regular file
@@ -96,6 +101,7 @@ usize countFoldersInFolder(const u8str path) {
     }
     sceIoDclose(fd);
   } else return fd;
+
   return folder_count;
 }
 
@@ -453,6 +459,110 @@ uint32 hash(const u8str key, usize len, uint32 seed)
   h ^= (h >> 16);
 
   return h;
+}
+
+u8str StrAppend(u8str dst, usize capacity, u8str src)
+{
+  if ( STR_NULL(dst) || capacity == 0 )
+    return dst;
+
+  if ( capacity == 1 ) {
+    CLEAR_STR(dst);
+    return dst;
+  }
+
+  if ( STR_NULL(src) || STR_EMPTY(src) )
+    return dst;
+
+  usize used = strnlen(dst, capacity);
+  if ( used >= capacity ) {
+    dst[capacity - 1] = '\0';
+    return dst;
+  }
+
+  usize available = capacity - used - 1;
+  usize src_len = strnlen(src, available);
+  if ( src_len < strnlen(src, available + 1) )
+    return dst;
+
+  memcpy(dst + used, src, src_len);
+  dst[used + src_len] = '\0';
+  return dst;
+}
+
+uchar const character_jp_map[95] = {
+  0x20, 0x21, 0x22, 0x3E, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E,
+  0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E,
+  0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D,
+  0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x3E, 0x5A, 0x3E, 0x5B,
+  0x3E, 0x5C, 0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6A,
+  0x6B, 0x6C, 0x6D, 0x6E, 0x6F, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x3E, 0x77, 0x78
+};
+
+uchar const reverse_character_jp_map[89] = {
+  0x20, 0x21, 0x22, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30,
+  0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x41,
+  0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51,
+  0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B, 0x5D, 0x5F, 0x61, 0x62, 0x63, 0x64,
+  0x65, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x6E, 0x6F, 0x70, 0x71, 0x72, 0x73, 0x74,
+  0x75, 0x76, 0x77, 0x78, 0x79, 0x7A, 0x7B, 0x7D, 0x7E
+};
+u8str convertStrToVCSJP(u8str in, u8str out, usize outSize)
+{
+  if ( STR_NULL(in) || STR_NULL(out) || outSize == 0 )
+    return out;
+
+  if ( outSize == 1 )
+  {
+    CLEAR_STR(out);
+    return out;
+  }
+
+  usize inLen = strlen(in);
+  if ( inLen > outSize - 1 ) inLen = outSize - 1;
+
+  array_uidx i = 0;
+  for ( ; i < inLen; i++ )
+  {
+    out[i] = CHARJP(in[i]);
+  } out[i] = '\0';
+
+  return out;
+}
+
+u8str convertVCSJPStrToStr(u8str in, u8str out, usize outSize)
+{
+  if ( STR_NULL(in) || STR_NULL(out) || outSize == 0 )
+    return out;
+
+  if ( outSize == 1 )
+  {
+    CLEAR_STR(out);
+    return out;
+  }
+
+  usize inLen = strlen(in);
+  if ( inLen > outSize - 1 ) inLen = outSize - 1;   // leave room for '\0'
+
+  array_uidx i = 0;
+  for ( ; i < inLen; i++ )
+  {
+    out[i] = REVCHARJP(in[i]);
+  }
+  out[i] = '\0';
+
+  return out;
+}
+
+u8str removeNewLineFromString(u8str in)
+{
+  if ( STR_NULL(in) ) return NULL;
+
+  usize inlen = strlen(in);
+  while (inlen > 0 && (in[inlen - 1] == '\n' || in[inlen - 1] == '\r'))
+    in[--inlen] = ' '; // using \0 can get buggy sometimes (idk why)
+
+  return in;
 }
 
 // TODO: Remove this (it's here cause of newlib math -_-)

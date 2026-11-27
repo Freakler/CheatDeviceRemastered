@@ -24,6 +24,7 @@
 #ifndef __EDITOR_H__
 #define __EDITOR_H__
 
+#include "main.h"
 #include "mctypes.h"
 
 enum {
@@ -62,16 +63,28 @@ enum {
 };
 
 typedef struct {
-  const u8str name;
-  const u8str postfix;
-  const uaddr addr_offset;
-  const bool edit_bool; // can be edited in editor (if false it will be greyed out, only for info)
-  const uint8 type;
-  const uint8 precision; // float accuracy after dot / bitflag position
-  void *value;
-  const float step;
-} EditorItem;
+  union {
+    Bit32Var customArg;
+    Bit32Var customArg2;
+  };
+  usize slot;
+  usize steps;
+} EditorItemFuncArgs;
 
+#define EDITMARGS(...) (EditorItemFuncArgs){ __VA_ARGS__ }
+
+typedef void *(*EditorItemFunc)(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+
+typedef struct {
+  const u8str     name;
+  const u8str     postfix;
+  const uaddr     addr_offset;
+  const bool      edit_bool; // can be edited in editor (if false it will be greyed out, only for info)
+  const uint8     type;
+  const uint8     precision; // float accuracy after dot / bitflag position
+  EditorItemFunc  function;
+  const float     step;
+} EditorItem;
 
 extern const EditorItem lcs_ide_menu[];
 extern const EditorItem lcs_ide_obj_menu[];
@@ -88,51 +101,48 @@ extern const EditorItem vcs_ide_hier_menu[];
 extern const EditorItem vcs_ide_cars_menu[];
 extern const EditorItem vcs_ide_ped_menu[];
 
-
-extern void *editor_garage(int calltype, int value);
-extern void *editor_stats(int calltype, int value);
-extern void *editor_vehicolors(int calltype, int value);
-extern void *editor_pedobj(int calltype, int value);
-extern void *editor_vehicleobj(int calltype, int value);
-extern void *editor_worldobj(int calltype, int value);
-extern void *editor_businessobj(int calltype, int value);
-extern void *editor_pickups(int calltype, int value);
-extern void *editor_mapicons(int calltype, int value);
-extern void *editor_vehspawns(int calltype, int value);
-extern void *editor_empire(int calltype, int value);
-
-extern void *editor_ide(int calltype, int value);
-
-extern void *editor_buildingsipl(int calltype, int value);
-extern void *editor_treadablesipl(int calltype, int value);
-extern void *editor_dummysipl(int calltype, int value);
-extern void *editor_carcolsdat(int calltype, int value);
-extern void *editor_pedcolsdat(int calltype, int value);
-extern void *editor_handlingcfg(int calltype, int value);
-extern void *editor_particlecfg(int calltype, int value);
-extern void *editor_pedstatsdat(int calltype, int value);
-extern void *editor_weapondat(int calltype, int value);
-extern void *editor_timecycdat(int calltype, int value);
+extern void *editor_garage(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_stats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_vehicolors(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_pedobj(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_vehicleobj(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_worldobj(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_businessobj(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_pickups(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_mapicons(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_vehspawns(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_empire(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_ide(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_buildingsipl(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_treadablesipl(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_dummysipl(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_carcolsdat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_pedcolsdat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_handlingcfg(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_particlecfg(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_pedstatsdat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_weapondat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
+extern void *editor_timecycdat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
 
 /// editor helper functions
-extern void *garage_vehicle(int calltype, int keypress, uaddr base_address, uaddr address);
-extern void *radiostation(int calltype, int keypress, uaddr base_address, uaddr address);
-extern void *mapicon_name(int calltype, int keypress, uaddr base_address, uaddr address);
-extern void *mapicon_color(int calltype, int keypress, uaddr base_address, uaddr address);
-extern void *mapicon_type(int calltype, int keypress, uaddr base_address, uaddr address);
-extern void *mapicon_slot(int calltype, int keypress, uaddr base_address, uaddr address);
-extern void *vehicle_enginetype(int calltype, int keypress, uaddr base_address, uaddr address);
-extern void *vehicle_lights_front(int calltype, int keypress, uaddr base_address, uaddr address);
-extern void *vehicle_lights_rear(int calltype, int keypress, uaddr base_address, uaddr address);
-extern void *vehicle_transtype(int calltype, int keypress, uaddr base_address, uaddr address);
-extern void *handling_flag(int calltype, int keypress, uaddr base_address, uaddr address, int arg);
-extern void *model_flag(int calltype, int keypress, uaddr base_address, uaddr address, int arg);
+extern void *garage_vehicle(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *radiostation(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *mapicon_name(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *mapicon_color(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *mapicon_type(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *mapicon_slot(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *vehicle_enginetype(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *vehicle_lights_front(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *vehicle_lights_rear(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *vehicle_transtype(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *handling_flag(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *model_flag(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
 
-extern void *empire_owner(int calltype, int keypress, uaddr base_address, uaddr address, int steps, int block);
-extern void *empire_type(int calltype, int keypress, uaddr base_address, uaddr address, int steps, int block);
-extern void *empire_state(int calltype, int keypress, uaddr base_address, uaddr address, int steps, int block);
-extern void *empire_scale(int calltype, int keypress, uaddr base_address, uaddr address, int steps, int block);
-extern void *empire_condition(int calltype, int keypress, uaddr base_address, uaddr address, int steps, int block);
-extern void *empire_damage(int calltype, int keypress, uaddr base_address, uaddr address, int steps, int block);
+extern void *empire_owner(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *empire_type(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *empire_state(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *empire_scale(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *empire_condition(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
+extern void *empire_damage(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr address, EditorItemFuncArgs args);
 #endif

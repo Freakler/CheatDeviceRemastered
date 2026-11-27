@@ -40,7 +40,7 @@ extern int gametimer;
 
 extern const CDRMenuItem main_menu[];
 
-extern const array_size menu_size;
+extern const array_size main_menu_size;
 extern bool flag_coll_cats;
 extern bool category_index[];
 
@@ -110,13 +110,9 @@ bool saveing = false; // my mutex flag thing
 static int save_thread(SceSize args UNUSED, void *argp UNUSED) {
   DEBUG_LOG("%lu: save_thread()", getGametime());
 
-  /// this is not as its supposed to have worked
-  const CDRMenuItem *menu_list = main_menu;
-  usize menu_max = menu_size;
-
   /// the easy way
   if( !doesFileExist(PLUGIN_CONFIG_FILE) ) { // no config file yet
-    int ret = create_config(menu_list, menu_max); // fully generate it (SETT + Lxxx OR Vxxx parts only this way!)
+    int ret = create_config(); // fully generate it (SETT + Lxxx OR Vxxx parts only this way!)
     DEBUG_LOG("save_thread done easy way");
     saveing = false;
     sceKernelExitDeleteThread(0);
@@ -131,7 +127,7 @@ static int save_thread(SceSize args UNUSED, void *argp UNUSED) {
   sceIoRemove(PLUGIN_CONFIG_FILE); // to be sure?!
 
   /// generate a new one
-  create_config(menu_list, menu_max); // for current game (LCS or VCS)
+  create_config(); // for current game (LCS or VCS)
 
   /// copy the other category parts from the backup and append to the new file (IF there are any!) (if Liberty City: append VCAT, VCHT etc..)
   SceUID f1 = sceIoOpen(PLUGIN_CONFIG_FILE, PSP_O_WRONLY | PSP_O_APPEND, 0777);
@@ -267,29 +263,27 @@ func_stat writeCategoryHeader(SceUID file, u8str magic) {
   return sceIoWrite(file, buffer, sizeof(buffer));
 }
 
-int workBlock(SceUID file, const CDRMenuItem *menu_list, usize menu_max, int identifier, int mode) {
+int workBlock(SceUID file, int identifier, int mode) {
   int ret, counter = 0;
-  void *(* func)(int calltype, int keypress, bool defaultstatus, int defaultval);
 
-  for( array_uidx i = 0; i < menu_max; i++ ) {
-    func = menu_list[i].value;
-    if( (menu_list[i].def_stat != -1) || (menu_list[i].type == MENU_CDR_EDITOR || menu_list[i].type == MENU_CDR_FILES ) ) { // only for cheats and editors
-      if( (menu_list[i].conf_id >> 12) == identifier ) { // eg.: 0x3XXX = Settings
-        //DEBUG_LOG("id 0x%04X", menu_list[i].conf_id);
+  for( array_uidx i = 0; i < main_menu_size; i++ ) {
+    if( (main_menu[i].def_stat != -1) || (main_menu[i].type == MENU_CDR_EDITOR || main_menu[i].type == MENU_CDR_FILES ) ) { // only for cheats and editors
+      if( (main_menu[i].conf_id >> 12) == identifier ) { // eg.: 0x3XXX = Settings
+        //DEBUG_LOG("id 0x%04X", main_menu[i].conf_id);
 
         if( mode == 1 ) { /// "FUNC_GET_VALUE"
-          ret = (int)func(FUNC_GET_VALUE, 0, 0, 0);
+          ret = (int)((MenuItemFunc)main_menu[i].function)(FUNC_CT(FUNC_GET_VALUE), false, 0);
           //DEBUG_LOG("ret = 0x%08X", ret);
           if( ret > 0 )
-            writeValue(file, menu_list[i].conf_id, ret);  // only positive values will be saved (if 0 its default and doesn't need to be saved in ini) ...
+            writeValue(file, main_menu[i].conf_id, ret);  // only positive values will be saved (if 0 its default and doesn't need to be saved in ini) ...
           else continue;
 
         } else { /// "FUNC_GET_STATUS"
           if( identifier == 2 ) { // Categories
-            writeBool(file, menu_list[i].conf_id, category_index[menu_list[i].cat]); // get category bools directly from array
+            writeBool(file, main_menu[i].conf_id, category_index[main_menu[i].cat]); // get category bools directly from array
 
           } else // everything else
-            writeBool(file, menu_list[i].conf_id, (int)func(FUNC_GET_STATUS, 42, 0, 0)); // some cheats like "world_gravity" return a different value than the normal status to store (thus 42 as identifier for that)
+            writeBool(file, main_menu[i].conf_id, (int)((MenuItemFunc)main_menu[i].function)(FUNC_CI(FUNC_GET_STATUS, .getConfigValue = true), false, 0)); // some cheats like "world_gravity" return a different value than the normal status to store (thus 42 as identifier for that)
         }
 
         counter++;
@@ -329,7 +323,7 @@ static int writeMemory(SceUID file, int start, int slots, int size) {
 }
   */
 
-func_stat create_config(const CDRMenuItem *menu_list, usize menu_max) {
+func_stat create_config() {
   DEBUG_LOG("%lu: create_config(%s)", getGametime(), PLUGIN_CONFIG_FILE);
 
   int ret, counter;
@@ -342,7 +336,7 @@ func_stat create_config(const CDRMenuItem *menu_list, usize menu_max) {
 
   /// Menu Settings
   writeCategoryHeader(file, "SETT"); // GameManager.game == GTA_LCS ? "LSET" : "VSET"
-  counter = workBlock(file, menu_list, menu_max, 0x3, 0); // 0x3xxx is for CDR Settings
+  counter = workBlock(file, 0x3, 0); // 0x3xxx is for CDR Settings
   ret = fillBlock(file, counter * 3, 0x00); // 3 because "id" (short) 2 +  "bool" (char) 1
   setHeader(file, counter, ret, 1); // 1 = char (saves booleans)
 
@@ -354,25 +348,25 @@ func_stat create_config(const CDRMenuItem *menu_list, usize menu_max) {
 
   /// Categories
   writeCategoryHeader(file, GameManager.game == GTA_LCS ? "LCAT" : "VCAT");
-  counter = workBlock(file, menu_list, menu_max, 0x2, 0); // 0x2xxx is for Categories
+  counter = workBlock(file, 0x2, 0); // 0x2xxx is for Categories
   ret = fillBlock(file, counter * 3, 0x00); // 3 because "id" (short) 2 +  "bool" (char) 1
   setHeader(file, counter, ret, 1); // 1 = char
 
   /// Cheats
   writeCategoryHeader(file, GameManager.game == GTA_LCS ? "LCHT" : "VCHT");
-  counter = workBlock(file, menu_list, menu_max, 0x1, 0); // 0x1xxx is for Cheats & 0 triggers "FUNC_GET_STATUS"
+  counter = workBlock(file, 0x1, 0); // 0x1xxx is for Cheats & 0 triggers "FUNC_GET_STATUS"
   ret = fillBlock(file, counter * 3, 0x00); // 3 because "id" (short) 2 +  "bool" (char) 1
   setHeader(file, counter, ret, 1); // 1 = char
 
   /// Cheats (Values)
   writeCategoryHeader(file, GameManager.game == GTA_LCS ? "LVAL" : "VVAL");
-  counter = workBlock(file, menu_list, menu_max, 0x1, 1); // 0x1xxx is for Cheats & 1 triggers "FUNC_GET_VALUE"
+  counter = workBlock(file, 0x1, 1); // 0x1xxx is for Cheats & 1 triggers "FUNC_GET_VALUE"
   ret = fillBlock(file, counter * 6, 0x00); // 6 because "id" (short) 2 +  "value" (int) 4
   setHeader(file, counter, ret, 4); // 4 = int (saves values)
 
   /// Editor Positions
   writeCategoryHeader(file, GameManager.game == GTA_LCS ? "LEDT" : "VEDT");
-  counter = workBlock(file, menu_list, menu_max, 0x4, 1); // 0x4xxx is for Cheats & 1 triggers "FUNC_GET_VALUE"
+  counter = workBlock(file, 0x4, 1); // 0x4xxx is for Cheats & 1 triggers "FUNC_GET_VALUE"
   ret = fillBlock(file, counter * 6, 0x00); // 6 because "id" (short) 2 +  "value" (int) 4
   setHeader(file, counter, ret, 4); // 4 = int (position value)
 
@@ -494,7 +488,7 @@ static int getValueFromConfigFor(SceUID file, const char *magic, short id) {
 }
 
 
-func_stat load_config(const CDRMenuItem *menu_list, usize menu_max) { // loads menu defaults if config value not found (do we want that?)
+func_stat load_config() { // loads menu defaults if config value not found (do we want that?)
   CONFIG_LOG("load_config()");
 
   char tempfig[256];
@@ -507,8 +501,6 @@ func_stat load_config(const CDRMenuItem *menu_list, usize menu_max) { // loads m
   }
 
   int ret;
-  static int keypress = -2;
-  void (* func)(int calltype, int keypress, bool defaultstatus, int defaultval);
 
   SceUID file = sceIoOpen(PLUGIN_CONFIG_FILE, PSP_O_RDONLY, 0777);
   if( file < 0 ) {
@@ -516,47 +508,44 @@ func_stat load_config(const CDRMenuItem *menu_list, usize menu_max) { // loads m
     return FUNC_ERROR; // error
   }
 
-  for( array_uidx i = 0; i < menu_max; i++ ) {
-    if( (GameManager.game == GTA_LCS && menu_list[i].LC) || (GameManager.game == GTA_VCS && menu_list[i].VC) ) { // only if this is meant for the game version
-      func = (void *)(menu_list[i].value);
+  for( array_uidx i = 0; i < main_menu_size; i++ ) {
+    if( (GameManager.game == GTA_LCS && main_menu[i].LC) || (GameManager.game == GTA_VCS && main_menu[i].VC) ) { // only if this is meant for the game version
 
-      CONFIG_LOG("for: 0x%04X", menu_list[i].conf_id);
+      CONFIG_LOG("for: 0x%04X", main_menu[i].conf_id);
 
-      if( menu_list[i].def_stat != -1 ) {
+      if( main_menu[i].def_stat != -1 ) {
 
         /// CHEATS //////////////////////////////
-        if( (menu_list[i].conf_id >> 12) == 1 ) {
-          int status = getValueFromConfigFor(file, GameManager.game == GTA_LCS ? "LCHT" : "VCHT", menu_list[i].conf_id);
-          int valuee = getValueFromConfigFor(file, GameManager.game == GTA_LCS ? "LVAL" : "VVAL", menu_list[i].conf_id);
-          //CONFIG_LOG("id 0x%04X -> status %d, valuee %d", menu_list[i].conf_id, status, valuee);
-          func(FUNC_SET, keypress, status < 0 ? menu_list[i].def_stat : status, valuee < 0 ? 0x0EADBEEF : valuee);
+        if( (main_menu[i].conf_id >> 12) == 1 ) {
+          int status = getValueFromConfigFor(file, GameManager.game == GTA_LCS ? "LCHT" : "VCHT", main_menu[i].conf_id);
+          int valuee = getValueFromConfigFor(file, GameManager.game == GTA_LCS ? "LVAL" : "VVAL", main_menu[i].conf_id);
+          //CONFIG_LOG("id 0x%04X -> status %d, valuee %d", main_menu[i].conf_id, status, valuee);
+          main_menu[i].function(FUNC_CT(FUNC_SET), status < 0 ? main_menu[i].def_stat : status, valuee < 0 ? 0x0EADBEEF : valuee);
         }
 
         /// CATEGORIES //////////////////////////
-        if( (menu_list[i].conf_id >> 12) == 2 ) {
+        if( (main_menu[i].conf_id >> 12) == 2 ) {
           if( flag_coll_cats ) { // only set categories if they are set to be able to collapse/expandable
-            ret = getValueFromConfigFor(file, GameManager.game == GTA_LCS ? "LCAT" : "VCAT", menu_list[i].conf_id);
-            func(FUNC_SET, menu_list[i].cat, ret < 0 ? menu_list[i].def_stat : ret, 0); // set def_stat from CDRMenuItem if not found in config
+            ret = getValueFromConfigFor(file, GameManager.game == GTA_LCS ? "LCAT" : "VCAT", main_menu[i].conf_id);
+            main_menu[i].function(FUNC_CI(FUNC_SET, .category = main_menu[i].cat), ret < 0 ? main_menu[i].def_stat : ret, 0); // set def_stat from CDRMenuItem if not found in config
           }
         }
 
         /// CHEAT DEVICE SETTINGS ///////////////
-        if( (menu_list[i].conf_id >> 12) == 3 ) {
-          ret = getValueFromConfigFor(file, "SETT", menu_list[i].conf_id);
-          func(FUNC_SET, keypress, ret < 0 ? menu_list[i].def_stat : ret, 0);
+        if( (main_menu[i].conf_id >> 12) == 3 ) {
+          ret = getValueFromConfigFor(file, "SETT", main_menu[i].conf_id);
+          main_menu[i].function(FUNC_CT(FUNC_SET), ret < 0 ? main_menu[i].def_stat : ret, 0);
         }
-
-
       }
 
-      if( menu_list[i].type == MENU_CDR_EDITOR || menu_list[i].type == MENU_CDR_FILES ) {
+      if( main_menu[i].type == MENU_CDR_EDITOR || main_menu[i].type == MENU_CDR_FILES ) {
 
         /// EDITOR POSITIONS ////////////////////
-        if( (menu_list[i].conf_id >> 12) == 4 ) {
-          ret = getValueFromConfigFor(file, GameManager.game == GTA_LCS ? "LEDT" : "VEDT", menu_list[i].conf_id);
+        if( (main_menu[i].conf_id >> 12) == 4 ) {
+          ret = getValueFromConfigFor(file, GameManager.game == GTA_LCS ? "LEDT" : "VEDT", main_menu[i].conf_id);
           if( ret == -1 ) // value not found..
             ret = 0; // ..pass zero to set as default for those
-          func(FUNC_SET, ret, 0, 0);
+          ((MenuItemFunc)main_menu[i].function)(FUNC_CT(FUNC_SET), ret, 0);
         }
       }
     }

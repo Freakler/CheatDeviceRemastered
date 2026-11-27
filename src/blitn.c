@@ -48,6 +48,7 @@ Draw Rectangles via:
 #include "mctypes.h"
 #include "lang.h"
 #include "game.h"
+#include "putils.h"
 
 /***********
 ~w~ = white
@@ -261,7 +262,8 @@ void Utf8ToGameEncoding(u8str in, wstring out)
 
     switch (len) {
     case 1: {
-      *out++ = (wchar)c1;
+      if (GameManager.gameEboot == GTA_VCS_ULJM05297_1_01) c1 = CHARJP(c1);
+      *out++ = (wchar)(c1);
       continue;
     }
 
@@ -374,9 +376,12 @@ void drawStringNoTVarg(int origin, int16 style, float scale, int16 shadow, float
     {
       Utf8ToGameEncoding(string, curr_text->text);
       curr_text->pos.x = x;
+      if (GameManager.gameEboot == GTA_VCS_ULJM05297_1_01) y-=1;
       curr_text->pos.y = y;
       curr_text->style = style;
       curr_text->shadow = shadow;
+      if (GameManager.gameEboot == GTA_LCS_ULJM05255_1_01) scale *= 0.85175f; // Trial and error
+      else if (GameManager.gameEboot == GTA_VCS_ULJM05297_1_01) scale *= 1.175f; // Trial and error
       curr_text->scale = scale;
       curr_text->color = color;
       curr_text->origin = origin;
@@ -549,7 +554,7 @@ static void mymenurender_LCS_patched() {
       if( curr_text->shadow == SHADOW_ON )// (fix) if shadow is enabled.. keep it from fading when for example vehicle/location text fades aways
         CFont_SetDropColor(&(CRGBA){ .a = 0xFF });
 
-      /// origin: 0 = free positioning , 2 = center, 3 = left, 4 = right (uses X coordinate unlike VCS!)
+      // origin: 0 = free positioning , 2 = center, 3 = left, 4 = right (uses X coordinate unlike VCS!)
       switch ( curr_text->origin )
       {
         case ALIGN_CENTER:
@@ -563,7 +568,7 @@ static void mymenurender_LCS_patched() {
         case ALIGN_LEFT:
           CFont_SetCentreOff();
           CFont_SetRightJustifyOff();
-          CFont_SetJustifyOn();
+          if ( GameManager.gameEboot != GTA_LCS_ULJM05255_1_01 ) CFont_SetJustifyOn();
           CFont_SetWrapx(SCREEN_WIDTH);
           break;
 
@@ -998,12 +1003,18 @@ static bool FindPatchVCS(uaddr addr) {
    **************************************/
   if( !CFont_SetFontStyle && _lw(addr) == 0x03E00008 && _lw(addr + 0x8) == 0x03E00008 && _lw(addr + 0x20) == 0x90840003 ) {
     PATCH_LOG("blitn: 0x%08X (0x%08X) -> CFont::SetFontStyle, CFont::SetColor, CFont::SetScale, ...", FROMTEXTADDR(addr), addr);
+
+    bool jp = GameManager.IsJapanese();
+
     CFont_SetFontStyle  = (void(*)(int16 style))(addr); // 0x308498
     CFont_SetColor      = (void(*)(CRGBA *col))(addr+0x10); // 0x3084A8
     SetTextBounds       = (void(*)(CRect *bounds))(addr+0x3C); // 0x3084d4
     CFont_SetScaleVCS   = (void(*)(float scale))(addr+0x88); // 0x308520
-    SetTextSpaceing     = (void(*)(int option))(addr+0x130); // 0x3085c8
-    SetTextOriginPoint  = (void(*)(int origin))(addr+0x16C); // 0x308604
+    if ( !jp )
+    {
+      SetTextSpaceing     = (void(*)(int option))(addr+0x130); // 0x3085c8
+      SetTextOriginPoint  = (void(*)(int origin))(addr+0x16C); // 0x308604
+    }
     return true;
   }
   if( !SetTextSpaceing && _lw(addr+0x20) == 0x00052880 && _lw(addr + 0x68) == 0x00052880 && _lw(addr + 0x6C) == 0x00852021 ) { // JP only: 0x000FCE10
@@ -1038,10 +1049,12 @@ static PatchFunc const GameBlitPatchFuncs[GTA_TOTAL_GAMES] =
 func_stat initTextBlit() {
   DEBUG_LOG("Starting blitn...");
 
+  usize patched_counter = 0;
+
   for( uaddr offset = 0; offset < GameManager.modInfo.TextSize; offset += sizeof(uaddr) ) {
-    ((GameBlitPatchFuncs[GameManager.game]))(TEXTADDR(offset));
+    patched_counter += ((GameBlitPatchFuncs[GameManager.game]))(TEXTADDR(offset));
   }
 
-  DEBUG_LOG("Success!");
+  DEBUG_LOG("Success! %u", patched_counter);
   return FUNC_OK;
 }
