@@ -33,6 +33,7 @@
 #include "config.h"
 #include "logs.h"
 #include "game.h"
+#include "memory.h"
 
 #ifdef CONFIG
 extern uaddr gp_; // a thread has its own gp register obviously
@@ -305,7 +306,7 @@ static int fillBlock(SceUID file, int size, char placeholder) { // fill up the b
 /*
 static int writeMemory(SceUID file, int start, int slots, int size) {
 
-  if( !isInMemBounds(start) ) {
+  if( !ValidMemAddress(start) ) {
     //DEBUG_LOG("writeMemory error address: 0x%08X", start);
     return 0;
   }
@@ -399,26 +400,26 @@ func_stat create_config() {
     /// Handling
     if( GameManager.game == GTA_LCS ) { // TODO: VCS
       writeCategoryHeader(file, GameManager.game == GTA_LCS ? "LHND" : "VHND");
-      counter = writeMemory(file, getInt(ptr_handlingCFG + (GameManager.game == GTA_LCS ? 0 : gp_)) + 0x20, var_handlingcfgslots, var_handlingcfgslotsize);
+      counter = writeMemory(file, Read(uaddr, ptr_handlingCFG + (GameManager.game == GTA_LCS ? 0 : gp_)) + 0x20, var_handlingcfgslots, var_handlingcfgslotsize);
       ret = fillBlock(file, counter, 0x00); // counter holds bytes
       setHeader(file, counter, ret, 0); // counter is bytes, ret is whole blocksize, 0 for memory
     }
 
     /// Particles
     writeCategoryHeader(file, GameManager.game == GTA_LCS ? "LPTC" : "VPTC");
-    counter = writeMemory(file, getInt(ptr_particleCFG + (GameManager.game == GTA_LCS ? 0 : gp_)), var_particleCFGslots, var_particleCFGslotsize);
+    counter = writeMemory(file, Read(uaddr, ptr_particleCFG + (GameManager.game == GTA_LCS ? 0 : gp_)), var_particleCFGslots, var_particleCFGslotsize);
     ret = fillBlock(file, counter, 0x00); // counter holds bytes
     setHeader(file, counter, ret, 0); // counter is bytes, ret is whole blocksize, 0 for memory
 
     /// pedstats.dat
     writeCategoryHeader(file, GameManager.game == GTA_LCS ? "LPST" : "VPST");
-    counter = writeMemory(file, getInt(getInt(ptr_pedstatTable+(LCS?0x0:gp_))), var_pedstatDATslots, var_pedstatDATslotsize);
+    counter = writeMemory(file, Read(uaddr, Read(uaddr, ptr_pedstatTable+(LCS?0x0:gp_))), var_pedstatDATslots, var_pedstatDATslotsize);
     ret = fillBlock(file, counter, 0x00); // counter holds bytes
     setHeader(file, counter, ret, 0); // counter is bytes, ret is whole blocksize, 0 for memory
 
     /// weapon.dat (singleplayer only)
     writeCategoryHeader(file, GameManager.game == GTA_LCS ? "LWPN" : "VWPN");
-    counter = writeMemory(file, getInt(getInt(ptr_weaponTable+(LCS?0x0:gp_)) + 4), var_weaponDATslots, var_weaponDATslotsize);
+    counter = writeMemory(file, Read(uaddr, Read(uaddr, ptr_weaponTable+(LCS?0x0:gp_)) + 4), var_weaponDATslots, var_weaponDATslotsize);
     ret = fillBlock(file, counter, 0x00); // counter holds bytes
     setHeader(file, counter, ret, 0); // counter is bytes, ret is whole blocksize, 0 for memory
 
@@ -585,20 +586,20 @@ func_stat load_config() { // loads menu defaults if config value not found (do w
       load_config_block("VPCO", pedcolsDAT_base);
 
     /// handling.dat
-    if( LCS && getInt(ptr_handlingCFG + (GameManager.game == GTA_LCS ? 0 : gp_)) > 0 )
-      load_config_block(GameManager.game == GTA_LCS ? "LHND" : "VHND", getInt(ptr_handlingCFG + (GameManager.game == GTA_LCS ? 0 : gp_)) + 0x20);
+    if( LCS && Read(uaddr,ptr_handlingCFG + (GameManager.game == GTA_LCS ? 0 : gp_)) > 0 )
+      load_config_block(GameManager.game == GTA_LCS ? "LHND" : "VHND", Read(uaddr, ptr_handlingCFG + (GameManager.game == GTA_LCS ? 0 : gp_)) + 0x20);
 
     /// particles.cfg
-    if( getInt(ptr_particleCFG + (GameManager.game == GTA_LCS ? 0 : gp_)) > 0 )
-      load_config_block(GameManager.game == GTA_LCS ? "LPTC" : "VPTC", getInt(ptr_particleCFG + (GameManager.game == GTA_LCS ? 0 : gp_)));
+    if( Read(uaddr,ptr_particleCFG + (GameManager.game == GTA_LCS ? 0 : gp_)) > 0 )
+      load_config_block(GameManager.game == GTA_LCS ? "LPTC" : "VPTC", Read(uaddr, ptr_particleCFG + (GameManager.game == GTA_LCS ? 0 : gp_)));
 
     /// pedstats.dat
-    if( getInt(getInt(ptr_pedstatTable+(LCS?0x0:gp_))) > 0 )
-      load_config_block(GameManager.game == GTA_LCS ? "LPST" : "VPST", getInt(getInt(ptr_pedstatTable+(LCS?0x0:gp_))));
+    if( Read(uaddr, Read(uaddr, ptr_pedstatTable+(LCS?0x0:gp_))) > 0 )
+      load_config_block(GameManager.game == GTA_LCS ? "LPST" : "VPST", Read(uaddr,Read(uaddr,ptr_pedstatTable+(LCS?0x0:gp_))));
 
     /// weapon.dat
-    if( getInt(getInt(ptr_weaponTable+(LCS?0x0:gp_)) + 4) > 0 )
-      load_config_block(GameManager.game == GTA_LCS ? "LWPN" : "VWPN", getInt(getInt(ptr_weaponTable+(LCS?0x0:gp_)) + 4));
+    if( Read(uaddr, Read(uaddr, ptr_weaponTable+(LCS?0x0:gp_)) + 4) > 0 )
+      load_config_block(GameManager.game == GTA_LCS ? "LWPN" : "VWPN", Read(uaddr, Read(uaddr, ptr_weaponTable+(LCS?0x0:gp_)) + 4));
 
 
   }*/
@@ -614,7 +615,7 @@ func_stat load_config_block(const u8str magic, uaddr address) {
   //if( !flag_use_advaconfig )
   //  return FUNC_ERROR;
 
-  if( !isInMemBounds(address) )
+  if( !ValidMemAddress(address) )
     return FUNC_ERROR;
 
   SceUID file = sceIoOpen(PLUGIN_CONFIG_FILE, PSP_O_RDONLY, 0777);

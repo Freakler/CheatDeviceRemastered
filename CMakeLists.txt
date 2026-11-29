@@ -62,6 +62,9 @@ target_compile_options(${PROJECT_NAME} PRIVATE
   -Wno-unused-const-variable
   -Wno-unused-parameter
   -Wno-unused-variable
+  -fno-unwind-tables
+  -fno-asynchronous-unwind-tables
+  -fno-stack-protector
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

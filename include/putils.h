@@ -26,26 +26,6 @@
 
 #include "mctypes.h"
 
-#define BitsByte (8)
-#define BITSIN(x) (usize)(BitsByte * sizeof(x))
-
-#define KiBytes (1024)
-#define KiB(x)  (usize)((x) * KiBytes)
-#define MiBytes (KiBytes * KiBytes)
-#define MiB(x)  (usize)((x) * MiBytes)
-#define GiBytes (MiBytes * MiBytes)
-#define GiB(x)  (usize)((x) * GiBytes)
-#define TiBytes (GiBytes * GiBytes)
-#define TiB(x)  (usize)((x) * TiBytes)
-#define PiBytes (TiBytes * TiBytes)
-#define PiB(x)  (usize)((x) * PiBytes)
-#define EiBytes (EiBytes * EiBytes)
-#define EiB(x)  (usize)((x) * EiBytes)
-#define ZiBytes (ZiBytes * ZiBytes)
-#define ZiB(x)  (usize)((x) * ZiBytes)
-#define YiBytes (YiBytes * YiBytes)
-#define YiB(x)  (usize)((x) * YiBytes)
-
 #define msecond (1000)
 #define msec(x) (usize)((x) * msecond)
 #define usecond (msecond * msecond)
@@ -82,8 +62,7 @@
 #define STR_ENDSWITH_CHAR(s, c) (((s))[strlen((s))-1] == (c))
 
 #define PERCENT(x, p)   ((x) * ((p) / 100.0f))
-#define BIT(base, num)  ((base) << (num))
-#define BIT1(num)  BIT(1, num)
+#define BIT(num)  (1 << (num))
 
 #define STRINGIFY(x) #x
 #define STR(x)       STRINGIFY(x)
@@ -119,40 +98,9 @@ extern usize countFoldersInFolder(const u8str path);
 extern func_stat setFolderModificationDateNow(const u8str folder);
 extern u8str getFolderModificationDate(const u8str folder, u8str out, usize size);
 
-extern void clearICacheFor(uaddr address);
-
-extern void writeShort(byte *address, short value);
-extern void writeInteger(byte *address, int value);
-extern void writeFloat(byte *address, float value);
-
 extern u8str _fgets(u8str s, usize size, SceUID stream);
 
 extern void makedirs(const u8str path);
-
-typedef enum
-{
-  PSP_MEM_UNK_SIZE = -1,
-  PSP_MEM_32MB = MiB(32),
-  PSP_MEM_48MB = MiB(48),
-  PSP_MEM_64MB = MiB(64),
-  PSP_MEM_93MB = MiB(93), // PPSSPP
-} PspMemConfigType;
-
-typedef struct
-{
-  uaddr highMemAddr;
-  PspMemConfigType configType;
-} PspMemConfig;
-
-typedef struct
-{
-  const uaddr       LowestMemoryAddr;
-  uaddr             HighestMemoryAddr;
-  PspMemConfigType  MemoryConfig;
-  bool              ExtraMemory;
-} CFWMemory;
-
-extern void GetMemConfig(CFWMemory *memory);
 
 extern bool checkCoordinateInsideArea(float a, float b, float c, float x, float y, float z, float radius);
 extern float distanceBetweenCoordinates3d(float x1, float y1, float z1, float x2, float y2, float z2);
@@ -160,38 +108,12 @@ extern float distanceBetweenCoordinates3d(float x1, float y1, float z1, float x2
 extern u8str SizeToStrUnits(usize size, u8str outString, usize outStringSize);
 
 #define SIZESTR(size) \
-  SizeToStrUnits((size), (cchar[16]){ 0 }, 16)
+  SizeToStrUnits((size), (u8char[16]){ 0 }, 16)
 
 extern bool stringEndsWith(const u8str path, const u8str extension);
 extern usize getExtensionLength(const u8str path);
 
 extern u8str StrAppend(u8str dst, usize capacity, u8str src);
-
-typedef union
-{
-  bool    bool_;
-  bool    bools[sizeof(uint32) / sizeof(bool)];
-
-  int8    int8_;
-  int8    int8s_[sizeof(uint32) / sizeof(int8)];
-
-  uint8   uint8_;
-  uint8   uint8s[sizeof(uint32) / sizeof(uint8)];
-
-  int16   int16_;
-  int16   int16s[sizeof(uint32) / sizeof(int16)];
-
-  uint16  uint16_;
-  uint16  uint16s[sizeof(uint32) / sizeof(uint16)];
-
-  int32   int32_;
-  uint32  uint32_;
-  float32 float32_;
-
-  void   *ptr;
-} Bit32Var;
-
-#define BIT32VAR(type, val) (Bit32Var){ .CONCAT(type, _) = val }
 
 extern uchar const character_jp_map[95];
 extern uchar const reverse_character_jp_map[89];

@@ -250,7 +250,7 @@ static u8str InputToString(Input32 input, u8str out, usize outSize)
 
   for (array_uidx i = 0; i < PSPInputsStringSize; i++)
   {
-    if ( input & (Input32)BIT1(i) )
+    if ( input & (Input32)BIT(i) )
     {
       if ( addedOneInputAlready )
         StrAppend(out, outSize, " + ");

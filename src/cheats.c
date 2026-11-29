@@ -41,6 +41,7 @@
 #include "platform.h"
 #include "game.h"
 #include "main.h"
+#include "memory.h"
 
 register uaddr gp __asm__("gp"); // for VCS
 uaddr gp_ = 0; // helper (also used in configs extern)
@@ -480,18 +481,18 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
 
     /// Example ///// loadscreen bar color (like alpha txd) ///////////
     ///red-ish loading bar
-    // setByte(TEXTADDR(0x1bde30) + 0x00, 0x47 ); //R
-    // setByte(TEXTADDR(0x1bde30) + 0x04, 0x0E ); //G
-    // setByte(TEXTADDR(0x1bde30) + 0x08, 0x00 ); //B
+    // Write(byte, TEXTADDR(0x1bde30) + 0x00, 0x47 ); //R
+    // Write(byte, TEXTADDR(0x1bde30) + 0x04, 0x0E ); //G
+    // Write(byte, TEXTADDR(0x1bde30) + 0x08, 0x00 ); //B
     ///yellow background
-    // setByte(TEXTADDR(0x1bddbc) + 0x00, 0xB3 ); //R
-    // setByte(TEXTADDR(0x1bddbc) + 0x04, 0x8D ); //G
-    // setByte(TEXTADDR(0x1bddbc) + 0x08, 0x00 ); //B
+    // Write(byte, TEXTADDR(0x1bddbc) + 0x00, 0xB3 ); //R
+    // Write(byte, TEXTADDR(0x1bddbc) + 0x04, 0x8D ); //G
+    // Write(byte, TEXTADDR(0x1bddbc) + 0x08, 0x00 ); //B
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
     /// GTA native additions (LCS 3.00 only)
-    if( PlatformManager.Platform.type == PLTF_PSVITA ) { //ULUS-10041_v3.00
+    if( PlatformManager.Platform.type == PLTF_PSVITA && GameManager.gameEboot == GTA_LCS_ULUS10041_3_00 ) { //ULUS-10041_v3.00
 
       /// Fix Stats
       //_sw(0x34050000 | 480, TEXTADDR(0x2DF9F0)); //stats values
@@ -609,10 +610,10 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
   //MAKE_DUMMY_FUNCTION(TEXTADDR(0x00ea37c), 0); //_camera_Using1stPersonWeaponMode
 
   //_sw(0x1200000C, TEXTADDR(0x0000FF30)); //0x0000FF30: 0x1600000C '....' - bnez       $s0, loc_0000FF64
-  //clearICacheFor(TEXTADDR(0x0000FF30));
+  //ClearICache(TEXTADDR(0x0000FF30));
 
-  //setInt(TEXTADDR(0x0a23a4), 0);
-  //clearICacheFor(TEXTADDR(0x0a23a4));
+  //Write(uint32, TEXTADDR(0x0a23a4), 0);
+  //ClearICache(TEXTADDR(0x0a23a4));
 
   //FUN_123 = (void*)(TEXTADDR(0x11bbb8));
 
@@ -2334,19 +2335,19 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
   #ifdef PREVIEW
   if( patchonce ) { // FOR TESTING ONLY
     /// fullscreen loading bar size (Like LCS) ///////
-    // setByte(TEXTADDR(0x13168c) + 0x00, 0xD2 );
-    // setByte(TEXTADDR(0x13168c) + 0x01, 0x43 );
-    // setByte(TEXTADDR(0x131620) + 0x00, 0xE1 );
-    // setByte(TEXTADDR(0x13158c) + 0x00, 0xE1 );
-    // setByte(TEXTADDR(0x1314f0) + 0x00, 0xE3 );
+    // Write(byte, TEXTADDR(0x13168c) + 0x00, 0xD2 );
+    // Write(byte, TEXTADDR(0x13168c) + 0x01, 0x43 );
+    // Write(byte, TEXTADDR(0x131620) + 0x00, 0xE1 );
+    // Write(byte, TEXTADDR(0x13158c) + 0x00, 0xE1 );
+    // Write(byte, TEXTADDR(0x1314f0) + 0x00, 0xE3 );
 
     /// deactivate vehicle speed motion blur
     //MAKE_DUMMY_FUNCTION(TEXTADDR(0x021a6c0), 0);
 
     /// change Police-heli (0x113 = Hunter, 0 = disabled)
-    //setShort(TEXTADDR(0x02D4100), 0x113); // request model - addr_policechaseheli_1
-    //setShort(TEXTADDR(0x01ed254), 0x113); // check model
-    //setShort(TEXTADDR(0x01ed68c), 0x113); // call constructor
+    //Write(uint16, TEXTADDR(0x02D4100), 0x113); // request model - addr_policechaseheli_1
+    //Write(uint16, TEXTADDR(0x01ed254), 0x113); // check model
+    //Write(uint16, TEXTADDR(0x01ed68c), 0x113); // call constructor
 
     /// drive on water
     //FUN_00009138_CAutomobile_DoHoverSuspensionRatios = (void*)(TEXTADDR(0x2f358));  //drive on water (without hover wheels!) -- call with pcar obj
@@ -2365,7 +2366,7 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     //_sw(0x00000000, addr_neverFallOffBike_rollback);
 
     //_sw(0x460d603e, TEXTADDR(0x1674c0)); // c.le.s f12,f13
-    //clearICacheFor(TEXTADDR(0x1674c0));
+    //ClearICache(TEXTADDR(0x1674c0));
 
 
   // // Test Area // // // // // // // // // // // // // // // // // // // // // // // // //
@@ -3686,19 +3687,19 @@ void drawMemoryUsage() {
 
   uaddr _main = TEXTADDR(0x37d640); // DAT_0037d640 "ptr_memory_main"
   drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 30.0f, 40.0f, WHITE, "main");
-  drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 50.0f, RED, "total: %s", SIZESTR(getInt(_main)));
+  drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 50.0f, RED, "total: %s", SIZESTR(Read(usize, _main)));
   drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 60.0f, RED, "free: %s", SIZESTR(FUN_0029febc(_main)));
   drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 70.0f, RED, "largest: %s", SIZESTR(FUN_0029fed4(_main)));
 
   uaddr _streaming = TEXTADDR(0x385870); // DAT_00385870
   drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 30.0f, 90.0f, WHITE, "streaming");
-  drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 100.0f, RED, "total: %s", SIZESTR(getInt(_streaming)));
+  drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 100.0f, RED, "total: %s", SIZESTR(Read(usize, _streaming)));
   drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 110.0f, RED, "free: %s", SIZESTR(FUN_0029febc(_streaming)));
   drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 120.0f, RED, "largest: %s", SIZESTR(FUN_0029fed4(_streaming)));
 
   uaddr _volatile = TEXTADDR(0x3859a0); // DAT_003859a0
   drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 30.0f, 140.0f, WHITE, "volatile");
-  drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 150.0f, RED, "total: %s", SIZESTR(getInt(_volatile)));
+  drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 150.0f, RED, "total: %s", SIZESTR(Read(usize, _volatile)));
   drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 160.0f, RED, "free: %s", SIZESTR(FUN_0029febc(_volatile)));
   drawStringNoT(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 40.0f, 170.0f, RED, "largest: %s", SIZESTR(FUN_0029fed4(_volatile)));
 }
@@ -3726,7 +3727,7 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
     frames = 0;
   } frames++;
 
-  memory_main_free = (usize)getInt(ptr_memory_main + 0x10) - (usize)getInt(ptr_memory_main + 0xC) - (usize)getInt(ptr_memory_main + 0x14); // basically what FUN_0029febc does
+  memory_main_free = Read(usize, ptr_memory_main + 0x10) - Read(usize, ptr_memory_main + 0xC) - Read(usize, ptr_memory_main + 0x14); // basically what FUN_0029febc does
 
   static bool debug_skgstwp   = true;
   static bool debug_skgstwp2  = true;
@@ -3805,80 +3806,80 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
   uaddr temp;
 
   /// Pedestrians
-  temp = getInt(ptr_pedestriansobj + gp_);
-  if( isInMemBounds(temp) ) {
-    peds_base = getInt(temp); // memory address of first PED Object
-    peds_max = getInt(temp + 0x8); // maximum ped objs possible -> SP: 60 LCS | 70 VCS
+  temp = Read(uaddr, ptr_pedestriansobj + gp_);
+  if( ValidMemAddress(temp) ) {
+    peds_base = Read(uaddr, temp); // memory address of first PED Object
+    peds_max = Read(usize, temp + 0x8); // maximum ped objs possible -> SP: 60 LCS | 70 VCS
     peds_cur = getPedActiveObjects(peds_base, peds_max, var_pedobjsize);
   }
 
   /// Vehicles
-  temp = getInt(ptr_vehiclesobj + gp_);
-  if( isInMemBounds(temp) ) {
-    vehicles_base = getInt(temp); // memory address of first Vehicle Object
-    vehicles_max = getInt(temp + 0x8); // maximum vehcile objs possible -> SP:
+  temp = Read(uaddr, ptr_vehiclesobj + gp_);
+  if( ValidMemAddress(temp) ) {
+    vehicles_base = Read(uaddr, temp); // memory address of first Vehicle Object
+    vehicles_max = Read(usize, temp + 0x8); // maximum vehcile objs possible -> SP:
     vehicles_cur = getVehicleActiveObjects(vehicles_base, vehicles_max, var_vehobjsize);
   }
 
 
   /// World Objects
-  temp = getInt(ptr_worldobj + gp_);
-  if( isInMemBounds(temp) ) {
-    worldobjs_base = getInt(temp);
-    worldobjs_max = getInt(temp + 0x8);
+  temp = Read(uaddr, ptr_worldobj + gp_);
+  if( ValidMemAddress(temp) ) {
+    worldobjs_base = Read(uaddr, temp);
+    worldobjs_max = Read(usize, temp + 0x8);
     worldobjs_cur = getWorldActiveObjects(worldobjs_base, worldobjs_max, var_wldobjsize);
   }
 
 
   /// Business Objects
 /*if( GameManager.game == GTA_VCS ) {
-    temp = getInt(ptr_businessobj + gp);
-    if( isInMemBounds(temp) ) {
-      businessobjs_base = getInt(temp);
-      businessobjs_max = getInt(temp + 0x8);
+    temp = Read(uaddr, ptr_businessobj + gp);
+    if( ValidMemAddress(temp) ) {
+      businessobjs_base = Read(uaddr, temp);
+      businessobjs_max = Read(usize, temp + 0x8);
       businessobjs_cur = getWorldActiveObjects(businessobjs_base, businessobjs_max, var_bsnobjsize); // THIS IS THE OBJ FUNCTION!
     }
   }*/
 
   /// Buildings.ipl
-  temp = getInt(ptr_buildingsIPL + gp_);
-  if( isInMemBounds(temp) ) {
-    buildingsIPL_base = getInt(temp);
-    buildingsIPL_max = getInt(temp + 0x8); // LCS: 6315 slots
+  temp = Read(uaddr, ptr_buildingsIPL + gp_);
+  if( ValidMemAddress(temp) ) {
+    buildingsIPL_base = Read(uaddr, temp);
+    buildingsIPL_max = Read(usize, temp + 0x8); // LCS: 6315 slots
   }
 
   /// Treadables.ipl
   if( GameManager.game == GTA_LCS ) { // missing ptr for VCS ? :/
-    temp = getInt(ptr_treadablesIPL + gp_);
-    if( isInMemBounds(temp) ) {
-      treadablesIPL_base = getInt(temp);
-      treadablesIPL_max = getInt(temp + 0x8); // LCS: 1219 slots
+    temp = Read(uaddr, ptr_treadablesIPL + gp_);
+    if( ValidMemAddress(temp) ) {
+      treadablesIPL_base = Read(uaddr, temp);
+      treadablesIPL_max = Read(usize, temp + 0x8); // LCS: 1219 slots
     }
     }
 
   /// Dummys.ipl
-  temp = getInt(ptr_dummysIPL + gp_);
-  if( isInMemBounds(temp) ) {
-    dummysIPL_base = getInt(temp);
-    dummysIPL_max = getInt(temp + 0x8); // LCS: 2575 slots
+  temp = Read(uaddr, ptr_dummysIPL + gp_);
+  if( ValidMemAddress(temp) ) {
+    dummysIPL_base = Read(uaddr, temp);
+    dummysIPL_max = Read(usize, temp + 0x8); // LCS: 2575 slots
   }
 
 
   /// pedcols.dat (VCS only) & carcols.dat
   if( GameManager.game == GTA_VCS )  {
-    temp = getInt(ptr_carcolsDAT + gp);
-    if( isInMemBounds(temp) ) {
-      pedcolsDAT_base = getInt(temp + 0x8);
+    temp = Read(uaddr, ptr_carcolsDAT + gp);
+    if( ValidMemAddress(temp) ) {
+      pedcolsDAT_base = Read(uaddr, temp + 0x8);
       carcolsDAT_base = pedcolsDAT_base + (var_carcolsdatslotsize * var_carcolsdatslots); // vcs carcols are right behind pedcols
     }
   } else { // LCS carcols.dat
-    carcolsDAT_base = getInt(ptr_carcolsDAT) + 0x4; // 0x4 padding
+    carcolsDAT_base = Read(uaddr, ptr_carcolsDAT) + 0x4; // 0x4 padding
   }
 
 
   /// Currently used Objects
   pickups_cur   = getPickupsActiveObjects(global_pickups, var_pickupslots, var_pickupslotsize);
-  mapicons_cur  = getMapiconsActiveObjects(GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding), var_radarblipslots, var_radarblipslotsize);
+  mapicons_cur  = getMapiconsActiveObjects(GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding), var_radarblipslots, var_radarblipslotsize);
   vehspawns_cur = getVehicleWorldSpawnSlotActiveObjects(addr_vehiclesworldspawn);
   garage_cur    = getGarageVehicleActiveObjects(global_garagedata);
 
@@ -3886,22 +3887,22 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
   /// trigger Stock Button Cheats
   if( key_to_pad ) { // by ugly gamecode patching to make this work (easier than calling func)
     DEBUG_LOG("%lu: key_to_pad = 0x%lu", getGametime(), key_to_pad );
-    setByte(addr_buttoncheat + 0x3, 0x14); //bne
+    Write(byte, addr_buttoncheat + 0x3, 0x14); //bne
 
     if( key_to_pad != 0x32 ) { // no need to set if R Trigger
-      setByte(addr_buttoncheat + 0x10, key_to_pad); // custom key
+      Write(byte, addr_buttoncheat + 0x10, key_to_pad); // custom key
     }
     key_to_pad = 0x00;
 
   } else { // code restore taken care of next in loop..
-    if( getByte(addr_buttoncheat + 0x3) == 0x14 ) { // reset
-      setByte(addr_buttoncheat + 0x3, 0x10); // beq (reset)
+    if( Read(byte, addr_buttoncheat + 0x3) == 0x14 ) { // reset
+      Write(byte, addr_buttoncheat + 0x3, 0x10); // beq (reset)
 
-      if( getByte(addr_buttoncheat + 0x10) != 0x32 ) {
-        setByte(addr_buttoncheat + 0x10, 0x32); // reset "R-Trigger"
+      if( Read(byte, addr_buttoncheat + 0x10) != 0x32 ) {
+        Write(byte, addr_buttoncheat + 0x10, 0x32); // reset "R-Trigger"
       }
     }
-  } clearICacheFor(addr_buttoncheat); // has to be here?! (otherwise R Trigger crashes VCS)
+  } ClearICache(addr_buttoncheat); // has to be here?! (otherwise R Trigger crashes VCS)
 
 
   /// after teleport with vehicle handler
@@ -3920,10 +3921,10 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
       /* if( flag_use_advaconfig ) { // scrapped because config gets too big on PSP to handle :(
       load_config_block(GameManager.game == GTA_LCS ? "LVEH" : "VVEH", addr_vehiclesworldspawn); // custom spawns from config
       load_config_block(GameManager.game == GTA_LCS ? "LVCO" : "VVCO", carcolsDAT_base); // custom vehicle colors from config
-      if(LCS) load_config_block(GameManager.game == GTA_LCS ? "LHND" : "VHND", getInt(ptr_handlingCFG + gp_) + 0x20); // TODO: VCS
-      load_config_block(GameManager.game == GTA_LCS ? "LPTC" : "VPTC", getInt(ptr_particleCFG + gp_)); // particles
-      load_config_block(GameManager.game == GTA_LCS ? "LPST" : "VPST", getInt(getInt(ptr_pedstatTable+gp_))); // Pedstats
-      load_config_block(GameManager.game == GTA_LCS ? "LWPN" : "VWPN", getInt(getInt(ptr_weaponTable+gp_) + 4)); // Weapon.dat
+      if(LCS) load_config_block(GameManager.game == GTA_LCS ? "LHND" : "VHND", Read(uaddr, ptr_handlingCFG + gp_) + 0x20); // TODO: VCS
+      load_config_block(GameManager.game == GTA_LCS ? "LPTC" : "VPTC", Read(uaddr, ptr_particleCFG + gp_)); // particles
+      load_config_block(GameManager.game == GTA_LCS ? "LPST" : "VPST", Read(uaddr, Read(uaddr, ptr_pedstatTable+gp_))); // Pedstats
+      load_config_block(GameManager.game == GTA_LCS ? "LWPN" : "VWPN", Read(uaddr, Read(uaddr, ptr_weaponTable+gp_) + 4)); // Weapon.dat
       } */ once = false; // has been applied
     }
   } else once = true; // re-set to 1 for next time (out of window at this point)
@@ -4194,7 +4195,7 @@ void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1) {
 
   if( fake_swimming(FUNC_CT(FUNC_GET_STATUS), -1, -1) && checkPedIsInWater(pplayer) ) {
     float test[4];
-    FUN_00109dac_CWaterLevel_GetWaterLevel(getFloat(pplayer+0x30),getFloat(pplayer+0x34), test);
+    FUN_00109dac_CWaterLevel_GetWaterLevel(Read(float, pplayer+0x30),Read(float, pplayer+0x34), test);
 
     float boost = 0.05f;
     int cross = (!flag_menu_running && (Control.BeingPressed(Control.config.controlsMenu.InteractItem))) ? 1 : 0; // is cross pressed bool
@@ -4211,15 +4212,15 @@ void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1) {
    ***/
 
     /// TODO: turn with camera
-    //setFloat(pplayer+0x10, getFloat(global_camera + 0xC4));
-    //setFloat(pplayer+0x14, getFloat(global_camera + 0xC8));
+    //Write(float, pplayer+0x10, Read(float, global_camera + 0xC4));
+    //Write(float, pplayer+0x14, Read(float, global_camera + 0xC8));
 
 
     /// turn with stick
     if( Control.LeftStick.x < -0.20 || Control.LeftStick.x > 0.20 ) {
-      setFloat(pplayer + 0xA8, -0.005 * Control.LeftStick.x); //turn player
+      Write(float, pplayer + 0xA8, -0.005 * Control.LeftStick.x); //turn player
     } else { // stop turning (since game thinks we are falling)
-      setFloat(pplayer + 0x88, 0.0f);
+      Write(float, pplayer + 0x88, 0.0f);
     }
 
     /// add more speed when cross pressed
@@ -4229,7 +4230,7 @@ void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1) {
 
     /// small jump
     if( (Control.WasPressedThisFrame(INPUT_SQUARE)) && !cross ) {
-     setFloat(pplayer+0x98, 0.1f );
+     Write(float, pplayer+0x98, 0.1f );
     }
 
     /// forward-thrust
@@ -4241,33 +4242,33 @@ void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1) {
         walkingspeed_mult = walkspd_mult;
       }
 
-      setFloat(GTA_ADDR(pplayer, 0x70, 0x140), -getFloat(pplayer+4)*fabsf(Control.LeftStick.y*boost*walkingspeed_mult)); // thrust
-      setFloat(GTA_ADDR(pplayer, 0x74, 0x144), getFloat(pplayer)*fabsf(Control.LeftStick.y*boost*walkingspeed_mult));  // thrust
+      Write(float, GTA_ADDR(pplayer, 0x70, 0x140), -Read(float, pplayer+4)*fabsf(Control.LeftStick.y*boost*walkingspeed_mult)); // thrust
+      Write(float, GTA_ADDR(pplayer, 0x74, 0x144), Read(float, pplayer)*fabsf(Control.LeftStick.y*boost*walkingspeed_mult));  // thrust
     }
 
     /// adjust player height in water
-    if( getFloat(pplayer+0x38) < test[0]-0.4f+crawl) { // -0.4f so that player is right height (lower under water)
-      setFloat(pplayer+0x38, test[0]-0.4f+crawl);   // +crawl adjust (add height depending on leaning forward)
+    if( Read(float, pplayer+0x38) < test[0]-0.4f+crawl) { // -0.4f so that player is right height (lower under water)
+      Write(float, pplayer+0x38, test[0]-0.4f+crawl);   // +crawl adjust (add height depending on leaning forward)
     }
 
     /// lean forward
     if( Control.LeftStick.y < 0.05f ) { // only forward
-     setFloat(pplayer + 0x18,  Control.LeftStick.y*0.4f); // just a little
+     Write(float, pplayer + 0x18,  Control.LeftStick.y*0.4f); // just a little
      if( cross ) // even more when cross pressed
-       setFloat(pplayer + 0x18,  Control.LeftStick.y); // -0.9f
+       Write(float, pplayer + 0x18,  Control.LeftStick.y); // -0.9f
     }
 
     /// disable roll after falling (when getting on land again)
-    setFloat(pplayer+0x4E0, getFloat(pplayer+0x4E4)); // continuously setting current dir
+    Write(float, pplayer+0x4E0, Read(float, pplayer+0x4E4)); // continuously setting current dir
 
     /// set current weapon to be fist slot
-    //setByte(pplayer + 0xB84,  0x00);
+    //Write(byte, pplayer + 0xB84, 0x00);
 
     /// set camera to not go below sea level
     // TODO: although only nice to have
 
     /// blocks falling animation
-    //setFloat(pplayer + 0x1A8, 0.0f);
+    //Write(float, pplayer + 0x1A8, 0.0f);
 
   }
 
@@ -4302,15 +4303,15 @@ void *user_scripts(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       }
       #ifdef HEXEDITOR
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
-        //hexeditor_create(getInt(global_ScriptSpace + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ScriptSpace");
-        int scriptspace = getInt(global_ScriptSpace + gp_);
-        hexeditor_create(scriptspace, 1, scriptspace, scriptspace + getInt(global_MainScriptSize + gp_) + getInt(global_LargestMissionScriptSize + gp_), "> ScriptSpace");
+        //hexeditor_create(Read(uaddr, global_ScriptSpace + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ScriptSpace");
+        uaddr scriptspace = Read(uaddr, global_ScriptSpace + gp_);
+        hexeditor_create(scriptspace, 1, scriptspace, scriptspace + Read(usize, global_MainScriptSize + gp_) + Read(usize, global_LargestMissionScriptSize + gp_), "> ScriptSpace");
 
       //} else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-      //  hexeditor_create(getInt(global_ScriptSpace + gp_) + getInt(global_MainScriptSize + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ScriptSpace + MainScriptSize");
+      //  hexeditor_createRead(uaddr, global_ScriptSpace + gp_) + Read(usize, global_MainScriptSize + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ScriptSpace + MainScriptSize");
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        hexeditor_create(getInt(global_ScriptSpace + gp_) + getInt(global_MainScriptSize + gp_) + getInt(global_LargestMissionScriptSize + gp_) - 4096, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ScriptSpace + MainScriptSize + LargestMission - 4096");
+        hexeditor_create(Read(uaddr, global_ScriptSpace + gp_) + Read(usize, global_MainScriptSize + gp_) + Read(usize, global_LargestMissionScriptSize + gp_) - 4096, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ScriptSpace + MainScriptSize + LargestMission - 4096");
       }
       #endif
       break;
@@ -4610,8 +4611,8 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
           /// weather globals
           drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 40.0f, YELLOW, "weather: %i, %i, %i",
             GameManager.game == GTA_LCS
-                ? (getShort(global_weather), getShort(global_weather + 0x2), getShort(global_weather + 0x84))
-                : (getShort(global_weather + gp), getShort(global_weather + 0x8 + gp), getShort(global_weather + 0x794 + gp))
+                ? (Read(int16, global_weather), Read(int16, global_weather + 0x2), Read(int16, global_weather + 0x84))
+                : (Read(int16, global_weather + gp), Read(int16, global_weather + 0x8 + gp), Read(int16, global_weather + 0x794 + gp))
           );
 
            /// global_currentisland
@@ -4624,18 +4625,18 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
           drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 100.0f, YELLOW, "multiplayer = %i", multiplayer);
 
 
-          //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 40.0f, 70.0f, CYAN, "DAT_0035a288: 0x%X", getInt(TEXTADDR(0x035a288)));
-          //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 40.0f, 90.0f, CYAN, "DAT_0035a28c: 0x%X", getInt(TEXTADDR(0x035a28C)));
-          //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 40.0f, 110.0f, CYAN, "DAT_00354b9c: 0x%X (max)", getInt(TEXTADDR(0x0354b9c)));
-          //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 40.0f, 130.0f, CYAN, "DAT_00354ba0: 0x%X (media max)", getInt(TEXTADDR(0x0354ba0));
+          //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 40.0f, 70.0f, CYAN, "DAT_0035a288: 0x%X", Read(uint32, TEXTADDR(0x035a288)));
+          //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 40.0f, 90.0f, CYAN, "DAT_0035a28c: 0x%X", Read(uint32, TEXTADDR(0x035a28C)));
+          //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 40.0f, 110.0f, CYAN, "DAT_00354b9c: 0x%X (max)", Read(usize, (TEXTADDR(0x0354b9c)));
+          //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 40.0f, 130.0f, CYAN, "DAT_00354ba0: 0x%X (media max)", Read(usize, TEXTADDR(0x0354ba0));
 
         } else if( i == 2 ) { // pplayer
           drawStringNoTVarg(ALIGN_CENTER, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 240.0f, 5.0f, AZURE, "pplayer");
 
           if( pplayer ) {
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 20.0f, WHITE, "pplayer = 0x%08lX", pplayer);
-            drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 40.0f, CYAN, "Mass = %.2f, %.2f", getFloat(pplayer+0xD0), getFloat(pplayer+0xD4));
-            drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 60.0f, CYAN, "animation: 0x%0X", getByte(GTA_ADDR(pplayer, 0x250, 0x894)));
+            drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 40.0f, CYAN, "Mass = %.2f, %.2f", Read(float, pplayer+0xD0), Read(float, pplayer+0xD4));
+            drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 60.0f, CYAN, "animation: 0x%0X", Read(byte, GTA_ADDR(pplayer, 0x250, 0x894)));
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 80.0f, CYAN, "health = %.2f", getPedHealth(pplayer));
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 100.0f, CYAN, "armor = %.2f", getPedArmor(pplayer));
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 120.0f, CYAN, "facing = %.2f", getPedFacingDirectionInDegree(pplayer));
@@ -5697,14 +5698,14 @@ void *fps_cap(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
           fpscap_disable:
           if( addr_fpsCap > 0 ) {
             _sh(2, addr_fpsCap);
-            clearICacheFor(addr_fpsCap);
+            ClearICache(addr_fpsCap);
             status = false;
           }
         } else { // enable
           fpscap_enable:
           if( addr_fpsCap > 0 ) {
             _sh(i, addr_fpsCap);
-            clearICacheFor(addr_fpsCap);
+            ClearICache(addr_fpsCap);
             status = true;
           }
         }
@@ -5776,8 +5777,8 @@ void *neverfalloffbike(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
           _sw(backup, addr_neverFallOffBike_hitobj); // fall off bike when hitting object
         }
       }
-      clearICacheFor(addr_neverFallOffBike_rollback);
-      clearICacheFor(addr_neverFallOffBike_hitobj);
+      ClearICache(addr_neverFallOffBike_rollback);
+      ClearICache(addr_neverFallOffBike_hitobj);
       break;
 
     case FUNC_READ_INPUT:
@@ -5796,8 +5797,8 @@ void *neverfalloffbike(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
           _sw(0x00000000, addr_neverFallOffBike_hitobj); // don't fall off bike when hitting object
           status = true;
         }
-        clearICacheFor(addr_neverFallOffBike_rollback);
-        clearICacheFor(addr_neverFallOffBike_hitobj);
+        ClearICache(addr_neverFallOffBike_rollback);
+        ClearICache(addr_neverFallOffBike_hitobj);
       } break;
 
     case FUNC_SET:
@@ -5988,7 +5989,7 @@ u8str readMissionNameFromSCM(int mission_number) {
   snprintf(ret, sizeof(ret), "NONAME");
   for( int i = 0; i < 256; i++ ) { // search the first instructions for name_thread
     if( buf[i] == (GameManager.game == GTA_LCS ? 0xA9 : 0x38) && buf[i+1] == (GameManager.game == GTA_LCS ? 0x03 : 0x02) ) { // name_thread opcode
-      snprintf(ret, sizeof(ret), "%s", getString((int)&buf[i+2], 0)); // ugly but I was lazy
+      snprintf(ret, sizeof(ret), "%s", ReadString((uaddr)&buf[i+2], false)); // ugly but I was lazy
       //snprintf(ret, sizeof(ret), "%s", "DONE");
       break;
     }
@@ -6050,8 +6051,8 @@ void *mission_select(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
         }; *(byte*)&script_startmission[3] = (byte)i;
 
         if( GameManager.game == GTA_VCS ) {
-          writeShort(&script_startmission[0], 0x0289);
-          writeShort(&script_startmission[4], 0x0023);
+          Write(uint16, (uaddr)&script_startmission[0], 0x0289);
+          Write(uint16, (uaddr)&script_startmission[4], 0x0023);
         }
 
 
@@ -6095,17 +6096,19 @@ static void mission_selector() {
   closeMenu();
 
   static byte script[10];
-  int pos = 0, temp = 0, address = 0;
-  int main_size = getInt(global_MainScriptSize + gp_);
-  int script_space = getInt(global_ScriptSpace + gp_);
+  int pos = 0;
+  uaddr temp = 0;
+  uaddr address = 0;
+  usize main_size = Read(usize, global_MainScriptSize + gp_);
+  uaddr script_space = Read(uaddr, global_ScriptSpace + gp_);
   for(address = script_space; address < script_space + main_size; address++) {
     if( *(u8char*)address == 'L' && *(u8char*)(address+1) == 'E' ) { // first because faster
-      if( strcmp("LEVSKIP", getString(address, 0)) == 0 ) {
+      if( strcmp("LEVSKIP", ReadString(address, false) )) {
         DEBUG_LOG("LEVSKIP found @ 0x%08X in mainscript", address - script_space);
 
         temp = address - script_space - 2; // 2 is opcode length
         if( GameManager.game == GTA_VCS ) temp--; // vcs has additional 0xA as string identifier
-        address = (int)&temp; // fugglyyy
+        address = (uaddr)&temp; // fugglyyy
 
         /// Opcode
         script[pos++] = 0x02;
@@ -6340,11 +6343,11 @@ void *menu_mission_selector(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
         CustomScriptAdd(script_swap, ARRAY_SIZE(script_swap);
 
         if( lcs_buildings[i].ide_x != 0.0f && lcs_buildings[i].ide_on != -1 ) {
-          writeFloat(&script_swapnearest[3], lcs_buildings[i].ide_x);
-          writeFloat(&script_swapnearest[8], lcs_buildings[i].ide_y);
-          writeFloat(&script_swapnearest[13], lcs_buildings[i].ide_z);
-          writeShort(&script_swapnearest[21], lcs_buildings[i].ide_off);
-          writeShort(&script_swapnearest[24], lcs_buildings[i].ide_on);
+          Write(float, &script_swapnearest[3], lcs_buildings[i].ide_x);
+          Write(float, &script_swapnearest[8], lcs_buildings[i].ide_y);
+          Write(float, &script_swapnearest[13], lcs_buildings[i].ide_z);
+          Write(uint16, &script_swapnearest[21], lcs_buildings[i].ide_off);
+          Write(uint16, &script_swapnearest[24], lcs_buildings[i].ide_on);
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
         }
 
@@ -6360,111 +6363,111 @@ void *menu_mission_selector(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
 
         if( lcs_buildings[i].no == 30 ) { //SUBWAY
 
-          writeFloat(&script_swapnearest[3], 210.0f);
-          writeFloat(&script_swapnearest[8], -65.0f);
-          writeFloat(&script_swapnearest[13], -4.35f);
-          writeShort(&script_swapnearest[21], 4045); //#SUBWAYSECTION3_NUL
-          writeShort(&script_swapnearest[24], 2102); //#SUBWAYSECTION3
+          Write(float, &script_swapnearest[3], 210.0f);
+          Write(float, &script_swapnearest[8], -65.0f);
+          Write(float, &script_swapnearest[13], -4.35f);
+          Write(uint16, &script_swapnearest[21], 4045); //#SUBWAYSECTION3_NUL
+          Write(uint16, &script_swapnearest[24], 2102); //#SUBWAYSECTION3
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 271.744f);
-          writeFloat(&script_swapnearest[8], -81.072f);
-          writeFloat(&script_swapnearest[13], -4.35f);
-          writeShort(&script_swapnearest[21], 4050); //#SUBWAYSECTION4_NUL
-          writeShort(&script_swapnearest[24], 2157); //#SUBWAYSECTION4
+          Write(float, &script_swapnearest[3], 271.744f);
+          Write(float, &script_swapnearest[8], -81.072f);
+          Write(float, &script_swapnearest[13], -4.35f);
+          Write(uint16, &script_swapnearest[21], 4050); //#SUBWAYSECTION4_NUL
+          Write(uint16, &script_swapnearest[24], 2157); //#SUBWAYSECTION4
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 267.143f);
-          writeFloat(&script_swapnearest[8], -69.786f);
-          writeFloat(&script_swapnearest[13], -4.333f);
-          writeShort(&script_swapnearest[21], 4044); //#INTERSECTARCH_NUL
-          writeShort(&script_swapnearest[24], 2095); //#INTERSECTARCHSS4
+          Write(float, &script_swapnearest[3], 267.143f);
+          Write(float, &script_swapnearest[8], -69.786f);
+          Write(float, &script_swapnearest[13], -4.333f);
+          Write(uint16, &script_swapnearest[21], 4044); //#INTERSECTARCH_NUL
+          Write(uint16, &script_swapnearest[24], 2095); //#INTERSECTARCHSS4
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 330.0f);
-          writeFloat(&script_swapnearest[8], -74.737f);
-          writeFloat(&script_swapnearest[13], -6.365f);
-          writeShort(&script_swapnearest[21], 4046); //#JM_SUBSECTION5_NUL
-          writeShort(&script_swapnearest[24], 2163); //#JM_SUBWAYSECTION5
+          Write(float, &script_swapnearest[3], 330.0f);
+          Write(float, &script_swapnearest[8], -74.737f);
+          Write(float, &script_swapnearest[13], -6.365f);
+          Write(uint16, &script_swapnearest[21], 4046); //#JM_SUBSECTION5_NUL
+          Write(uint16, &script_swapnearest[24], 2163); //#JM_SUBWAYSECTION5
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 370.0f);
-          writeFloat(&script_swapnearest[8], -65.0f);
-          writeFloat(&script_swapnearest[13], -4.35f);
-          writeShort(&script_swapnearest[21], 4047); //#SUBWAYSECTION6_NUL
-          writeShort(&script_swapnearest[24], 2162); //#SUBWAYSECTION6
+          Write(float, &script_swapnearest[3], 370.0f);
+          Write(float, &script_swapnearest[8], -65.0f);
+          Write(float, &script_swapnearest[13], -4.35f);
+          Write(uint16, &script_swapnearest[21], 4047); //#SUBWAYSECTION6_NUL
+          Write(uint16, &script_swapnearest[24], 2162); //#SUBWAYSECTION6
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 410.0f);
-          writeFloat(&script_swapnearest[8], -65.0f);
-          writeFloat(&script_swapnearest[13], -4.35f);
-          writeShort(&script_swapnearest[21], 4048); //#SUBWAYSECTION7_NUL
-          writeShort(&script_swapnearest[24], 2096); //#SUBWAYSECTION7
+          Write(float, &script_swapnearest[3], 410.0f);
+          Write(float, &script_swapnearest[8], -65.0f);
+          Write(float, &script_swapnearest[13], -4.35f);
+          Write(uint16, &script_swapnearest[21], 4048); //#SUBWAYSECTION7_NUL
+          Write(uint16, &script_swapnearest[24], 2096); //#SUBWAYSECTION7
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 321.491f);
-          writeFloat(&script_swapnearest[8], -144.571f);
-          writeFloat(&script_swapnearest[13], -0.757f);
-          writeShort(&script_swapnearest[21], 4043); //#SUBWAYSTATION3_NUL
-          writeShort(&script_swapnearest[24], 2099); //#SUBWAYSTATION3
+          Write(float, &script_swapnearest[3], 321.491f);
+          Write(float, &script_swapnearest[8], -144.571f);
+          Write(float, &script_swapnearest[13], -0.757f);
+          Write(uint16, &script_swapnearest[21], 4043); //#SUBWAYSTATION3_NUL
+          Write(uint16, &script_swapnearest[24], 2099); //#SUBWAYSTATION3
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 339.57f);
-          writeFloat(&script_swapnearest[8], -163.573f);
-          writeFloat(&script_swapnearest[13], -1.418f);
-          writeShort(&script_swapnearest[21], 4042); //#RUBBLE1_NUL
-          writeShort(&script_swapnearest[24], 2100); //#RUBBLE1
+          Write(float, &script_swapnearest[3], 339.57f);
+          Write(float, &script_swapnearest[8], -163.573f);
+          Write(float, &script_swapnearest[13], -1.418f);
+          Write(uint16, &script_swapnearest[21], 4042); //#RUBBLE1_NUL
+          Write(uint16, &script_swapnearest[24], 2100); //#RUBBLE1
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 365.205f);
-          writeFloat(&script_swapnearest[8], -199.129f);
-          writeFloat(&script_swapnearest[13], -4.45f);
-          writeShort(&script_swapnearest[21], 4041); //#SUBWAYSECTION2_NUL
-          writeShort(&script_swapnearest[24], 2093); //#SUBWAYSECTION2
+          Write(float, &script_swapnearest[3], 365.205f);
+          Write(float, &script_swapnearest[8], -199.129f);
+          Write(float, &script_swapnearest[13], -4.45f);
+          Write(uint16, &script_swapnearest[21], 4041); //#SUBWAYSECTION2_NUL
+          Write(uint16, &script_swapnearest[24], 2093); //#SUBWAYSECTION2
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 348.779f);
-          writeFloat(&script_swapnearest[8], -250.0f);
-          writeFloat(&script_swapnearest[13], -1.596f);
-          writeShort(&script_swapnearest[21], 4040); //#SUB_MIDDLE_NUL
-          writeShort(&script_swapnearest[24], 2165); //#SUB_MIDDLE
+          Write(float, &script_swapnearest[3], 348.779f);
+          Write(float, &script_swapnearest[8], -250.0f);
+          Write(float, &script_swapnearest[13], -1.596f);
+          Write(uint16, &script_swapnearest[21], 4040); //#SUB_MIDDLE_NUL
+          Write(uint16, &script_swapnearest[24], 2165); //#SUB_MIDDLE
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 351.078f);
-          writeFloat(&script_swapnearest[8], -306.744f);
-          writeFloat(&script_swapnearest[13], -4.45f);
-          writeShort(&script_swapnearest[21], 4049); //#SUBWAYSECTION1_NUL
-          writeShort(&script_swapnearest[24], 2094); //#SUBWAYSECTION1
+          Write(float, &script_swapnearest[3], 351.078f);
+          Write(float, &script_swapnearest[8], -306.744f);
+          Write(float, &script_swapnearest[13], -4.45f);
+          Write(uint16, &script_swapnearest[21], 4049); //#SUBWAYSECTION1_NUL
+          Write(uint16, &script_swapnearest[24], 2094); //#SUBWAYSECTION1
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 278.364f);
-          writeFloat(&script_swapnearest[8], -346.425f);
-          writeFloat(&script_swapnearest[13], -0.757f);
-          writeShort(&script_swapnearest[21], 4039); //#SUBWAYSTATION1_NUL
-          writeShort(&script_swapnearest[24], 2098); //#SUBWAYSTATION1
+          Write(float, &script_swapnearest[3], 278.364f);
+          Write(float, &script_swapnearest[8], -346.425f);
+          Write(float, &script_swapnearest[13], -0.757f);
+          Write(uint16, &script_swapnearest[21], 4039); //#SUBWAYSTATION1_NUL
+          Write(uint16, &script_swapnearest[24], 2098); //#SUBWAYSTATION1
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          writeFloat(&script_swapnearest[3], 260.46f);
-          writeFloat(&script_swapnearest[8], -355.346f);
-          writeFloat(&script_swapnearest[13], -0.861f);
-          writeShort(&script_swapnearest[21], 4038); //#RUBBLE2_NUL
-          writeShort(&script_swapnearest[24], 2097); //#RUBBLE2
+          Write(float, &script_swapnearest[3], 260.46f);
+          Write(float, &script_swapnearest[8], -355.346f);
+          Write(float, &script_swapnearest[13], -0.861f);
+          Write(uint16, &script_swapnearest[21], 4038); //#RUBBLE2_NUL
+          Write(uint16, &script_swapnearest[24], 2097); //#RUBBLE2
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
         }
 
         if( lcs_buildings[i].ide_lod != -1 ) {
-          writeFloat(&script_visibility[3], lcs_buildings[i].ide_x);
-          writeFloat(&script_visibility[8], lcs_buildings[i].ide_y);
-          writeFloat(&script_visibility[13], lcs_buildings[i].ide_z);
-          writeShort(&script_visibility[21], lcs_buildings[i].ide_lod);
+          Write(float, &script_visibility[3], lcs_buildings[i].ide_x);
+          Write(float, &script_visibility[8], lcs_buildings[i].ide_y);
+          Write(float, &script_visibility[13], lcs_buildings[i].ide_z);
+          Write(uint16, &script_visibility[21], lcs_buildings[i].ide_lod);
           *(char*)&script_visibility[24] = 0x00; //visibility = 0
           CustomScriptAdd(script_visibility, ARRAY_SIZE(script_visibility);
         }
 
-        writeFloat(&script_loadscene[3], lcs_buildings[i].ide_x);
-        writeFloat(&script_loadscene[8], lcs_buildings[i].ide_y);
-        writeFloat(&script_loadscene[13], lcs_buildings[i].ide_z);
+        Write(float, &script_loadscene[3], lcs_buildings[i].ide_x);
+        Write(float, &script_loadscene[8], lcs_buildings[i].ide_y);
+        Write(float, &script_loadscene[13], lcs_buildings[i].ide_z);
         CustomScriptAdd(script_loadscene, ARRAY_SIZE(script_loadscene);
 
         CustomScriptAdd(script_terminate, ARRAY_SIZE(script_terminate);
@@ -6485,25 +6488,25 @@ void *menu_mission_selector(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
         CustomScriptAdd(script_swap, ARRAY_SIZE(script_swap);
 
 
-        writeFloat(&script_swapnearest[3], lcs_buildings[i].ide_x);
-        writeFloat(&script_swapnearest[8], lcs_buildings[i].ide_y);
-        writeFloat(&script_swapnearest[13], lcs_buildings[i].ide_z);
-        writeShort(&script_swapnearest[21], lcs_buildings[i].ide_on);
-        writeShort(&script_swapnearest[24], lcs_buildings[i].ide_off);
+        Write(float, &script_swapnearest[3], lcs_buildings[i].ide_x);
+        Write(float, &script_swapnearest[8], lcs_buildings[i].ide_y);
+        Write(float, &script_swapnearest[13], lcs_buildings[i].ide_z);
+        Write(uint16, &script_swapnearest[21], lcs_buildings[i].ide_on);
+        Write(uint16, &script_swapnearest[24], lcs_buildings[i].ide_off);
         CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
         if( lcs_buildings[i].ide_lod != -1 ) {
-          writeFloat(&script_visibility[3], lcs_buildings[i].ide_x);
-          writeFloat(&script_visibility[8], lcs_buildings[i].ide_y);
-          writeFloat(&script_visibility[13], lcs_buildings[i].ide_z);
-          writeShort(&script_visibility[21], lcs_buildings[i].ide_lod);
+          Write(float, &script_visibility[3], lcs_buildings[i].ide_x);
+          Write(float, &script_visibility[8], lcs_buildings[i].ide_y);
+          Write(float, &script_visibility[13], lcs_buildings[i].ide_z);
+          Write(uint16, &script_visibility[21], lcs_buildings[i].ide_lod);
           *(char*)&script_visibility[24] = 0x01; //visibility = 1
           CustomScriptAdd(script_visibility, ARRAY_SIZE(script_visibility);
         }
 
-        writeFloat(&script_loadscene[3], lcs_buildings[i].ide_x);
-        writeFloat(&script_loadscene[8], lcs_buildings[i].ide_y);
-        writeFloat(&script_loadscene[13], lcs_buildings[i].ide_z);
+        Write(float, &script_loadscene[3], lcs_buildings[i].ide_x);
+        Write(float, &script_loadscene[8], lcs_buildings[i].ide_y);
+        Write(float, &script_loadscene[13], lcs_buildings[i].ide_z);
         CustomScriptAdd(script_loadscene, ARRAY_SIZE(script_loadscene);
 
         CustomScriptAdd(script_terminate, ARRAY_SIZE(script_terminate);
@@ -6570,8 +6573,8 @@ void *skip_intros(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
       status = defaultStatus;
       if( status ) {
         MAKE_DUMMY_FUNCTION(addr_skipIntroMovie, 0);
-        clearICacheFor(addr_skipIntroMovie);
-        clearICacheFor(addr_skipIntroMovie+0x4);
+        ClearICache(addr_skipIntroMovie);
+        ClearICache(addr_skipIntroMovie+0x4);
 	  }
       break;
     
@@ -6694,36 +6697,36 @@ void *disable_textures(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
     case FUNC_APPLY:
 
       /// WRLD textures (from eg: commer.lvz/.img)
-      if( GameManager.game == GTA_LCS ) offs = getInt(getInt(getInt(render) + 0x10)) + 0x4;
-      else offs = getInt(getInt(getInt(render+gp) + 0x18)) + 0x4;
+      if( GameManager.game == GTA_LCS ) offs = Read(uaddr, Read(uaddr, Read(uaddr, render) + 0x10)) + 0x4;
+      else offs = Read(uaddr, Read(uaddr, Read(uaddr, render+gp) + 0x18)) + 0x4;
 
       while( true ) { // missing first ptr but whatever
         offs += (GameManager.game == GTA_LCS ? 0x8 : 0xC); // VCS has additional counter Integer
 
-        if( getInt(offs) == 0 ) // not visible so not loaded.. nothing here
+        if( Read(uaddr, offs) == 0 ) // not visible so not loaded.. nothing here
           continue;
 
-        if( isInMemBounds(getInt(offs)) ) { // if anything else found then list must have ended (fugly)
-          if( getByte(getInt(offs)) == 0x1)
-            setByte(getInt(offs), 0x0);
+        if( ValidMemAddress(Read(uaddr, offs)) ) { // if anything else found then list must have ended (fugly)
+          if( Read(bool, Read(uaddr, offs)) )
+            Write(bool, Read(uaddr, offs), false);
         } else break;
       }
 
 
       /// Textures from GTA3PPSHR.IMG (ui, effects, peds, vehicles etc..)
       /*offs = 0x873B310; //LCS ONLY
-      while( getInt(offs) != 0 ) { //backwards following pointers
-        if( getByte(offs + 0xC) == 0x1)
-          setByte(offs + 0xC, 0x0);
-        offs = getInt(offs);
+      while( Read(uaddr, offs) != 0 ) { //backwards following pointers
+        if( Read(bool, offs + 0xC) )
+          Write(bool, offs + 0xC, false);
+        offs = Read(uaddr, offs);
       }
       do { //forwards following pointers
-        if( getByte(offs + 0xC) == 0x1)
-          setByte(offs + 0xC, 0x0);
+        if( Read(bool, offs + 0xC) )
+          Write(byte, offs + 0xC, false);
 
-        offs = getInt(offs + 0x4);
+        offs = Read(uaddr, offs + 0x4);
 
-      } while( getInt(offs + 0x4) != 0 ); */
+      } while( Read(uaddr, offs + 0x4) != 0 ); */
 
       break;
 
@@ -6814,21 +6817,21 @@ void *powerjump(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
         if( isPedInAir(pplayer) ) { // TODO: player not touching ground (better check)
 
           /// calc current speed
-          float speed = sqrtf((getFloat(GTA_ADDR(pplayer, 0x70, 0x140)) * getFloat(GTA_ADDR(pplayer, 0x70, 0x140))) + (getFloat(GTA_ADDR(pplayer, 0x74, 0x144)) * getFloat(GTA_ADDR(pplayer, 0x74, 0x144)))); // sqrtf( x^2 + y^2 )
+          float speed = sqrtf((Read(float, GTA_ADDR(pplayer, 0x70, 0x140)) * Read(float, GTA_ADDR(pplayer, 0x70, 0x140))) + (Read(float, GTA_ADDR(pplayer, 0x74, 0x144)) * Read(float, GTA_ADDR(pplayer, 0x74, 0x144)))); // sqrtf( x^2 + y^2 )
 
           /// forward-thrust
-          setFloat(GTA_ADDR(pplayer, 0x70, 0x140), -getFloat(pplayer+4) * speed);
-          setFloat(GTA_ADDR(pplayer, 0x74, 0x144), getFloat(pplayer) * speed);
+          Write(float, GTA_ADDR(pplayer, 0x70, 0x140), -Read(float, pplayer+4) * speed);
+          Write(float, GTA_ADDR(pplayer, 0x74, 0x144), Read(float, pplayer) * speed);
 
           /// up-thrust
           if( Control.BeingPressed(INPUT_SQUARE) ) // SQUARE pressed
-            setFloat(GTA_ADDR(pplayer, 0x98, 0x148), getFloat(GTA_ADDR(pplayer, 0x98, 0x148)) + 0.02f );
+            Write(float, GTA_ADDR(pplayer, 0x98, 0x148), Read(float, GTA_ADDR(pplayer, 0x98, 0x148)) + 0.02f );
 
           /// turn
-          setFloat(GTA_ADDR(pplayer, 0x88, 0x78), -0.02f * Control.LeftStick.x);
+          Write(float, GTA_ADDR(pplayer, 0x88, 0x78), -0.02f * Control.LeftStick.x);
 
           /// set rolling after landing animation in the current direction
-          setFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0), getFloat(GTA_ADDR(pplayer, 0x4E4, 0x8D4))); // continuously setting current dir
+          Write(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0), Read(float, GTA_ADDR(pplayer, 0x4E4, 0x8D4))); // continuously setting current dir
         }
       }
       break;
@@ -6951,7 +6954,7 @@ void *warp_out_water(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
 
     case FUNC_APPLY:
       if( !pcar && checkPedIsInWater(pplayer) && (gametimer > timer) ) {
-        setFloat(pplayer+0x38, -500.0f); //let game take care of spawn point
+        Write(float, pplayer+0x38, -500.0f); //let game take care of spawn point
         timer = gametimer + 2000; // 2 sec
       }
       break;
@@ -6995,7 +6998,7 @@ void *warp_out_water_veh(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
 
     case FUNC_APPLY:
       if( pcar && (pcar_type != VEHICLE_BOAT) && isVehicleInWater( pcar ) && (gametimer > timer)) {
-        setFloat(pcar+0x38, -500.0f); // let game take care of spawn point
+        Write(float, pcar+0x38, -500.0f); // let game take care of spawn point
         timer = gametimer + 2000; // 2 sec
       }
       break;
@@ -7098,8 +7101,8 @@ void *heavy_player(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
     case FUNC_APPLY:
       if( pplayer && backup1 == 0 ) { // set once
         pplyrbckp = pplayer;
-        backup1 = getFloat(pplayer+0xD0);
-        backup2 = getFloat(pplayer+0xD4);
+        backup1 = Read(float, pplayer+0xD0);
+        backup2 = Read(float, pplayer+0xD4);
         if( backup1 < 10000 ) setPedMass(pplayer, backup1*10000, backup2*10000);
       }
       /// fix for weird vehicle momentum gaining behaviour with high player mass
@@ -7172,15 +7175,15 @@ void *heavy_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
     case FUNC_APPLY:
       if( !pcar && lastcar ) { // not in car anymore -> reset old car's stats
-        setFloat(lastcar + 0xD0, getFloat(lastcar+0xD0)/1000);
-        setFloat(lastcar + 0xD4, getFloat(lastcar+0xD4)/1000);
+        Write(float, lastcar + 0xD0, Read(float, lastcar+0xD0)/1000);
+        Write(float, lastcar + 0xD4, Read(float, lastcar+0xD4)/1000);
         lastcar = 0;
       }
       if (pcar && !lastcar) { // in car -> this will be applied only once!!
         lastcar = pcar;
         if( pcar_type != VEHICLE_BOAT ) { // don't apply for boats because they otherwise do weird stuff
-          setFloat(pcar+0xD0, getFloat(pcar+0xD0)*1000);
-          setFloat(pcar+0xD4, getFloat(pcar+0xD4)*1000);
+          Write(float, pcar+0xD0, Read(float, pcar+0xD0)*1000);
+          Write(float, pcar+0xD4, Read(float, pcar+0xD4)*1000);
         }
       }
       break;
@@ -7189,8 +7192,8 @@ void *heavy_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           if( pcar && pcar_type != VEHICLE_BOAT ) { // in vehicle (not boat) -> reset to normal stats
-            setFloat(pcar + 0xD0, getFloat(pcar+0xD0)/1000); //
-            setFloat(pcar + 0xD4, getFloat(pcar+0xD4)/1000); // read actual values from handling.dat ??
+            Write(float, pcar + 0xD0, Read(float, pcar+0xD0)/1000); //
+            Write(float, pcar + 0xD4, Read(float, pcar+0xD4)/1000); // read actual values from handling.dat ??
             lastcar = 0;
           }
         }
@@ -7228,8 +7231,8 @@ void *powerbrake(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
 
     case FUNC_APPLY:
       if( pcar && (Control.BeingPressed(INPUT_SQUARE)) && (getVehicleCurrentGear( pcar ) >= 0x2) ) { // activate power brake only if gear is 2 or higher
-        setFloat(GTA_ADDR(pcar, 0x70, 0x140), 0.0f);
-        setFloat(GTA_ADDR(pcar, 0x74, 0x144), 0.0f);
+        Write(float, GTA_ADDR(pcar, 0x70, 0x140), 0.0f);
+        Write(float, GTA_ADDR(pcar, 0x74, 0x144), 0.0f);
 
       }
       break;
@@ -7260,7 +7263,7 @@ void *powerbrake(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
 void *nitro(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static uint32 nos_time = 0;
-  static int exhaust_backup = 0;
+  static uaddr exhaust_backup = 0;
   static float thrust = 0.015f;
 
   switch( callInfo.callType ) {
@@ -7279,9 +7282,9 @@ void *nitro(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValu
         int exhaust_offs = getParticleOffsetFor("EXHAUST_FUMES");
         if( exhaust_offs != -1 ) {
           if( exhaust_backup == 0 ) {
-            exhaust_backup = getInt(GTA_ADDR(exhaust_offs, 0x70, 0x60));
+            exhaust_backup = Read(uaddr, GTA_ADDR(exhaust_offs, 0x70, 0x60));
           }
-          setInt(GTA_ADDR(exhaust_offs, 0x70, 0x60), 0x00CC1111 ); // blue-ish
+          Write(CRGBA, GTA_ADDR(exhaust_offs, 0x70, 0x60), (CRGBA){ .a = 0x00, .r = 0x11, .g = 0x11, .b = 0xCC} ); // blue-ish
         }
 
         if( pcar && Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle) && !flag_menu_running && isVehicleInAir( pcar ) == 0 && isVehicleUpsideDown( pcar ) == 0 ) {
@@ -7290,16 +7293,16 @@ void *nitro(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValu
           setFieldOfView( getFieldOfView() + 4.0f);
 
           /// SPEED
-          setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) + getFloat(pcar+0x10) * thrust );
-          setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) + getFloat(pcar+0x14) * thrust );
-          setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) + getFloat(pcar+0x18) * thrust );
+          Write(float, GTA_ADDR(pcar, 0x70, 0x140), Read(float, GTA_ADDR(pcar, 0x70, 0x140)) + Read(float, pcar+0x10) * thrust );
+          Write(float, GTA_ADDR(pcar, 0x74, 0x144), Read(float, GTA_ADDR(pcar, 0x74, 0x144)) + Read(float, pcar+0x14) * thrust );
+          Write(float, GTA_ADDR(pcar, 0x78, 0x148), Read(float, GTA_ADDR(pcar, 0x78, 0x148)) + Read(float, pcar+0x18) * thrust );
         }
 
 
       }
       if( nos_time != 0 && gametimer > nos_time ) {
         /// Reset Exhaust Color
-        setInt(GTA_ADDR(getParticleOffsetFor("EXHAUST_FUMES"), 0x70, 0x60), exhaust_backup ); // blue-ish
+        Write(uaddr, GTA_ADDR(getParticleOffsetFor("EXHAUST_FUMES"), 0x70, 0x60), exhaust_backup ); // blue-ish
         exhaust_backup = 0;
 
         /// Reset Nos Timer
@@ -7312,7 +7315,7 @@ void *nitro(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValu
         if( status ) { // reset
           /// Reset Exhaust Color
           if( exhaust_backup ) {
-            setInt(GTA_ADDR(getParticleOffsetFor("EXHAUST_FUMES"), 0x70, 0x60), exhaust_backup ); // blue-ish
+            Write(uaddr, GTA_ADDR(getParticleOffsetFor("EXHAUST_FUMES"), 0x70, 0x60), exhaust_backup ); // blue-ish
             exhaust_backup = 0;
           }
           /// Reset Nos Timer
@@ -7366,9 +7369,9 @@ void *rocketboost(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
         if( (disableInAirCheck || isVehicleInAir( pcar ) == 0) /*|| driveonwater(FUNC_GET_STATUS, -1, -1)*/ /*|| ((pcar_type == VEHICLE_BOAT) && isVehicleInWater( pcar )*/ ) { // boats behave uncontrollable with boost and for VCS the "isVehicleInWater" is no bool? Sometimes 2 or 3 even?!
 
           /// SPEED
-          setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) + getFloat(pcar+0x10) * ((boost+1) * thrust) );
-          setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) + getFloat(pcar+0x14) * ((boost+1) * thrust) );
-          setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) + getFloat(pcar+0x18) * ((boost+1) * thrust) );
+          Write(float, GTA_ADDR(pcar, 0x70, 0x140), Read(float, GTA_ADDR(pcar, 0x70, 0x140)) + Read(float, pcar+0x10) * ((boost+1) * thrust) );
+          Write(float, GTA_ADDR(pcar, 0x74, 0x144), Read(float, GTA_ADDR(pcar, 0x74, 0x144)) + Read(float, pcar+0x14) * ((boost+1) * thrust) );
+          Write(float, GTA_ADDR(pcar, 0x78, 0x148), Read(float, GTA_ADDR(pcar, 0x78, 0x148)) + Read(float, pcar+0x18) * ((boost+1) * thrust) );
         }
       }
       break;
@@ -7432,9 +7435,9 @@ void *rocketboost(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
         if( (isVehicleInAir( pcar ) == 0) /*|| driveonwater(FUNC_GET_STATUS, -1, -1)*/ /*|| ((pcar_type == VEHICLE_BOAT) && isVehicleInWater( pcar )*/ ) { // boats behave uncontrollable with boost and for VCS the "isVehicleInWater" is no bool? Sometimes 2 or 3 even?!
 
           /// SPEED
-          setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) + getFloat(pcar+0x10) * ((boost+1) * thrust) );
-          setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) + getFloat(pcar+0x14) * ((boost+1) * thrust) );
-          setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) + getFloat(pcar+0x18) * ((boost+1) * thrust) );
+          Write(float, GTA_ADDR(pcar, 0x70, 0x140), Read(float, GTA_ADDR(pcar, 0x70, 0x140)) + Read(float, pcar+0x10) * ((boost+1) * thrust) );
+          Write(float, GTA_ADDR(pcar, 0x74, 0x144), Read(float, GTA_ADDR(pcar, 0x74, 0x144)) + Read(float, pcar+0x14) * ((boost+1) * thrust) );
+          Write(float, GTA_ADDR(pcar, 0x78, 0x148), Read(float, GTA_ADDR(pcar, 0x78, 0x148)) + Read(float, pcar+0x18) * ((boost+1) * thrust) );
         }
       }
       break;
@@ -7499,12 +7502,12 @@ void *untouchable(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
         for( uint32 j = 0; j < vehicles_max; j++, base += var_vehobjsize ) {
           if( getVehicleObjectIsActive(base) && base != pcar ) { // ignore player's current vehicle
             float radius = 15.0f; // in which force should be applied
-            float x1 = getFloat(pobj+0x30);
-            float y1 = getFloat(pobj+0x34);
-            float z1 = getFloat(pobj+0x38);
-            float x2 = getFloat(base+0x30);
-            float y2 = getFloat(base+0x34);
-            float z2 = getFloat(base+0x38);
+            float x1 = Read(float, pobj+0x30);
+            float y1 = Read(float, pobj+0x34);
+            float z1 = Read(float, pobj+0x38);
+            float x2 = Read(float, base+0x30);
+            float y2 = Read(float, base+0x34);
+            float z2 = Read(float, base+0x38);
 
             /// "wake vehicle up" aka turn AI controlled "floating" to "physical" vehicle
             setVehicleMakePhysical(base);
@@ -7517,9 +7520,9 @@ void *untouchable(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
               float x_obj = (x2 - x1) / forcemult;
               float y_obj = (y2 - y1) / forcemult;
               //float z_obj = (z2 - z1) / forcemult;
-              setFloat(GTA_ADDR(base, 0x70, 0x140), getFloat(GTA_ADDR(base, 0x70, 0x140)) + x_obj);
-              setFloat(GTA_ADDR(base, 0x74, 0x144), getFloat(GTA_ADDR(base, 0x74, 0x144)) + y_obj);
-              //setFloat(GTA_ADDR(base, 0x78, 0x148), z_obj);
+              Write(float, GTA_ADDR(base, 0x70, 0x140), Read(float, GTA_ADDR(base, 0x70, 0x140)) + x_obj);
+              Write(float, GTA_ADDR(base, 0x74, 0x144), Read(float, GTA_ADDR(base, 0x74, 0x144)) + y_obj);
+              //Write(float, GTA_ADDR(base, 0x78, 0x148), z_obj);
             }
           }
         }
@@ -7529,12 +7532,12 @@ void *untouchable(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
         for( uint32 j = 0; j < peds_max; j++, base += var_pedobjsize ) {
           if ( getPedObjectIsActive(base) && base != pplayer ) { // ignore player
             float radius = 15.0f; // in which force should be applied
-            float x1 = getFloat(pobj+0x30);
-            float y1 = getFloat(pobj+0x34);
-            float z1 = getFloat(pobj+0x38);
-            float x2 = getFloat(base+0x30);
-            float y2 = getFloat(base+0x34);
-            float z2 = getFloat(base+0x38);
+            float x1 = Read(float, pobj+0x30);
+            float y1 = Read(float, pobj+0x34);
+            float z1 = Read(float, pobj+0x38);
+            float x2 = Read(float, base+0x30);
+            float y2 = Read(float, base+0x34);
+            float z2 = Read(float, base+0x38);
             if( checkCoordinateInsideArea(x1, y1, z1, x2, y2, z2, radius) ) { // is in radius
               /// set vectors
               float distance = distanceBetweenCoordinates3d(x1, y1, z1, x2, y2, z2);
@@ -7542,12 +7545,12 @@ void *untouchable(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
               float x_obj = ((x2 - x1) / forcemult) * 1.5f;
               float y_obj = ((y2 - y1) / forcemult) * 1.5f;
 
-              if (GameManager.game == GTA_LCS) setBit(base+0x194, 0, false); // bIsStanding set to false
-              else setShort(base+0x1c8, 0x1020); // Get player off ground
+              if (GameManager.game == GTA_LCS) WriteBit(base+0x194, false, 0); // bIsStanding set to false
+              else Write(uint16, base+0x1c8, 0x1020); // Get player off ground
 
-              setFloat(GTA_ADDR(base, 0x70, 0x140), getFloat(GTA_ADDR(base, 0x70, 0x140)) + x_obj);
-              setFloat(GTA_ADDR(base, 0x74, 0x144), getFloat(GTA_ADDR(base, 0x74, 0x144)) + y_obj);
-              setFloat(GTA_ADDR(base, 0x78, 0x148), getFloat(GTA_ADDR(base, 0x78, 0x148)) + 0.05f);
+              Write(float, GTA_ADDR(base, 0x70, 0x140), Read(float, GTA_ADDR(base, 0x70, 0x140)) + x_obj);
+              Write(float, GTA_ADDR(base, 0x74, 0x144), Read(float, GTA_ADDR(base, 0x74, 0x144)) + y_obj);
+              Write(float, GTA_ADDR(base, 0x78, 0x148), Read(float, GTA_ADDR(base, 0x78, 0x148)) + 0.05f);
             }
           }
         }
@@ -7670,16 +7673,16 @@ void *automaticflipover(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
     case FUNC_APPLY:
       if( pcar ) {
         //if( ) { //same for both Stories Games
-          if( getFloat(pcar+0x28) < -0.85 ) { //-0.00 would be on side of car | -1 completely on roof
+          if( Read(float, pcar+0x28) < -0.85 ) { //-0.00 would be on side of car | -1 completely on roof
 
             /// invert the following vectors
-            setFloat(pcar + 0x00, 0 - getFloat(pcar));
-            setFloat(pcar + 0x04, 0 - getFloat(pcar+0x04));
-            setFloat(pcar + 0x08, 0 - getFloat(pcar+0x08));
+            Write(float, pcar + 0x00, 0 - Read(float, pcar));
+            Write(float, pcar + 0x04, 0 - Read(float, pcar+0x04));
+            Write(float, pcar + 0x08, 0 - Read(float, pcar+0x08));
 
-            setFloat(pcar + 0x20, 0 - getFloat(pcar+0x20));
-            setFloat(pcar + 0x24, 0 - getFloat(pcar+0x24));
-            setFloat(pcar + 0x28, 0 - getFloat(pcar+0x28));
+            Write(float, pcar + 0x20, 0 - Read(float, pcar+0x20));
+            Write(float, pcar + 0x24, 0 - Read(float, pcar+0x24));
+            Write(float, pcar + 0x28, 0 - Read(float, pcar+0x28));
           }
         //}
       }
@@ -7867,14 +7870,14 @@ void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       /// The Delorean
       if( GameManager.game == GTA_LCS && pcar && pcar_id == 187 ) { // its a V8 Ghost
         if( lcs_getVehicleColorBase( pcar ) == 13 && lcs_getVehicleColorStripe( pcar ) == 0 ) { // color
-          setInt(global_m_pVehicleNameToPrint, (int)&delo[0]); // redirect m_pVehicleNameToPrint
+          Write(uaddr, global_m_pVehicleNameToPrint, (uaddr)&delo[0]); // redirect m_pVehicleNameToPrint
 
           if( !status ) // only when real cheat is disabled (otherwise double apply)
             hover_vehicle(FUNC_CT(FUNC_APPLY), -1, -1); // apply hover cheat in loop
 
         } else {
-          if( getInt(global_m_pVehicleNameToPrint) == (int)&delo[0] ) { // fix - was delorean before -> do restore stuff
-            setInt(global_m_pVehicleNameToPrint, getInt(global_m_pVehicleName)); // restore name to display
+          if( Read(uaddr, global_m_pVehicleNameToPrint) == (uaddr)&delo[0] ) { // fix - was delorean before -> do restore stuff
+            Write(uaddr, global_m_pVehicleNameToPrint, Read(uaddr, global_m_pVehicleName)); // restore name to display
             setVehicleGravityApplies(pcar, true); // restore gravity for vehicle
             setVehicleWheelCamber(pcar, wheels); // restore wheels camber to default value
             wheels = 0;
@@ -7907,7 +7910,7 @@ void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       if( pcar && (pcar_type == VEHICLE_CAR || pcar_type == VEHICLE_BIKE || pcar_type == VEHICLE_BOAT) ) { // in vehicle!
         /// get speed
         speed = getVehicleSpeed();
-        xyspeed = sqrtf((getFloat(GTA_ADDR(pcar, 0x70, 0x140)) * getFloat(GTA_ADDR(pcar, 0x70, 0x140))) + (getFloat(GTA_ADDR(pcar, 0x74, 0x144)) * getFloat(GTA_ADDR(pcar, 0x74, 0x144)))); // sqrtf( x^2 + y^2 )
+        xyspeed = sqrtf((Read(float, GTA_ADDR(pcar, 0x70, 0x140)) * Read(float, GTA_ADDR(pcar, 0x70, 0x140))) + (Read(float, GTA_ADDR(pcar, 0x74, 0x144)) * Read(float, GTA_ADDR(pcar, 0x74, 0x144)))); // sqrtf( x^2 + y^2 )
 
         /// disable world gravity for vehicle
         setVehicleGravityApplies(pcar, false);
@@ -7921,23 +7924,23 @@ void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
         /// always keep car level #OK
         // flip vehicle forward/backward + up/down with analog
-        setFloat(GTA_ADDR(pcar, 0x80, 0x70), getFloat(pcar) * (-(getFloat(pcar+0x18)-(Control.LeftStick.y/2)) * 0.1) );
-        setFloat(GTA_ADDR(pcar, 0x84, 0x74), getFloat(pcar+0x4) * (-(getFloat(pcar+0x18)-(Control.LeftStick.y/2)) * 0.1) );
-        setFloat(GTA_ADDR(pcar, 0x88, 0x78), getFloat(pcar+0x8) * (-(getFloat(pcar+0x18)-(Control.LeftStick.y/2)) * 0.1) );
+        Write(float, GTA_ADDR(pcar, 0x80, 0x70), Read(float, pcar) * (-(Read(float, pcar+0x18)-(Control.LeftStick.y/2)) * 0.1) );
+        Write(float, GTA_ADDR(pcar, 0x84, 0x74), Read(float, pcar+0x4) * (-(Read(float, pcar+0x18)-(Control.LeftStick.y/2)) * 0.1) );
+        Write(float, GTA_ADDR(pcar, 0x88, 0x78), Read(float, pcar+0x8) * (-(Read(float, pcar+0x18)-(Control.LeftStick.y/2)) * 0.1) );
 
         // flip adjustments + ///roll vehicle left/right  + left/right leaning with analog
-        setFloat(GTA_ADDR(pcar, 0x80, 0x70), getFloat(GTA_ADDR(pcar, 0x80, 0x70)) + getFloat(pcar+0x10) * ( (getFloat(pcar+0x8)+(Control.LeftStick.x/2)) * 0.1) );
-        setFloat(GTA_ADDR(pcar, 0x84, 0x74), getFloat(GTA_ADDR(pcar, 0x84, 0x74)) + getFloat(pcar+0x14) * ( (getFloat(pcar+0x8)+(Control.LeftStick.x/2)) * 0.1) );
-        setFloat(GTA_ADDR(pcar, 0x88, 0x78), getFloat(GTA_ADDR(pcar, 0x88, 0x78)) + getFloat(pcar+0x18) * ( (getFloat(pcar+0x8)+(Control.LeftStick.x/2)) * 0.1) );
+        Write(float, GTA_ADDR(pcar, 0x80, 0x70), Read(float, GTA_ADDR(pcar, 0x80, 0x70)) + Read(float, pcar+0x10) * ( (Read(float, pcar+0x8)+(Control.LeftStick.x/2)) * 0.1) );
+        Write(float, GTA_ADDR(pcar, 0x84, 0x74), Read(float, GTA_ADDR(pcar, 0x84, 0x74)) + Read(float, pcar+0x14) * ( (Read(float, pcar+0x8)+(Control.LeftStick.x/2)) * 0.1) );
+        Write(float, GTA_ADDR(pcar, 0x88, 0x78), Read(float, GTA_ADDR(pcar, 0x88, 0x78)) + Read(float, pcar+0x18) * ( (Read(float, pcar+0x8)+(Control.LeftStick.x/2)) * 0.1) );
 
         /// turning left/right #OK
-        setFloat(GTA_ADDR(pcar, 0x88, 0x78), -0.04f * Control.LeftStick.x); // spin vehicle around Z world axis (slow turning -0.02 | -0.05 faster turning)
+        Write(float, GTA_ADDR(pcar, 0x88, 0x78), -0.04f * Control.LeftStick.x); // spin vehicle around Z world axis (slow turning -0.02 | -0.05 faster turning)
 
         ///manual hovering up/down
         if( (Control.BeingPressed(INPUT_UP)) && ((xyspeed < 0.1f) || Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle)) && !flag_menu_running )
-          setFloat(GTA_ADDR(pcar, 0x98, 0x148), getFloat(GTA_ADDR(pcar, 0x98, 0x148)) + 0.02); // 0.015 for LCS?
+          Write(float, GTA_ADDR(pcar, 0x98, 0x148), Read(float, GTA_ADDR(pcar, 0x98, 0x148)) + 0.02); // 0.015 for LCS?
         if( (Control.BeingPressed(INPUT_DOWN)) && ((xyspeed < 0.1f) || Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle)) && !flag_menu_running ) {
-          setFloat(GTA_ADDR(pcar, 0x98, 0x148), getFloat(GTA_ADDR(pcar, 0x98, 0x148)) - 0.02);
+          Write(float, GTA_ADDR(pcar, 0x98, 0x148), Read(float, GTA_ADDR(pcar, 0x98, 0x148)) - 0.02);
         }
 
         /// hovering animation #could be smoother
@@ -7946,12 +7949,12 @@ void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
             if( gametimer >= hovermation_time + msec(1) ) { // 1 sec
                hovermation_time = gametimer;
                hovermation = 2;
-            } else setFloat(GTA_ADDR(pcar, 0x98, 0x148), getFloat(GTA_ADDR(pcar, 0x98, 0x148))+0.001);
+            } else Write(float, GTA_ADDR(pcar, 0x98, 0x148), Read(float, GTA_ADDR(pcar, 0x98, 0x148))+0.001);
           } else if( hovermation == 2 ) { // animation down
             if( gametimer >= hovermation_time + msec(1) ) { // 1 sec
                hovermation_time = gametimer;
                hovermation = 1;
-            } else setFloat(GTA_ADDR(pcar, 0x98, 0x148), getFloat(GTA_ADDR(pcar, 0x98, 0x148))-0.001);
+            } else Write(float, GTA_ADDR(pcar, 0x98, 0x148), Read(float, GTA_ADDR(pcar, 0x98, 0x148))-0.001);
           }
         }
 
@@ -7961,35 +7964,35 @@ void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
           if( xyspeed > 0.1f ) { // to allow hover animation without force forward
             if( getVehicleCurrentGear(pcar) > 0 ) { // not in reverse
               /// keep the momentum in the direction the vehicle
-              setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(pcar+0x10) * speed);
-              setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(pcar+0x14) * speed);
-              setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(pcar+0x18) * speed);
+              Write(float, GTA_ADDR(pcar, 0x70, 0x140), Read(float, pcar+0x10) * speed);
+              Write(float, GTA_ADDR(pcar, 0x74, 0x144), Read(float, pcar+0x14) * speed);
+              Write(float, GTA_ADDR(pcar, 0x78, 0x148), Read(float, pcar+0x18) * speed);
             } else {
               /// keep the momentum in the reverse direction the vehicle
-              setFloat(GTA_ADDR(pcar, 0x70, 0x140), -getFloat(pcar+0x10) * speed);
-              setFloat(GTA_ADDR(pcar, 0x74, 0x144), -getFloat(pcar+0x14) * speed);
-              setFloat(GTA_ADDR(pcar, 0x78, 0x148), -getFloat(pcar+0x18) * speed);
+              Write(float, GTA_ADDR(pcar, 0x70, 0x140), -Read(float, pcar+0x10) * speed);
+              Write(float, GTA_ADDR(pcar, 0x74, 0x144), -Read(float, pcar+0x14) * speed);
+              Write(float, GTA_ADDR(pcar, 0x78, 0x148), -Read(float, pcar+0x18) * speed);
             }
           }
         }
 
         /// thrust, reverse & automatically slowing down (could also be done by setting lower/higher speed but I'd like to keep the "handbrake feature")
         if( Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle) && !flag_menu_running ) {  /// forward
-          setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) + getFloat(pcar+0x10) * 0.010);
-          setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) + getFloat(pcar+0x14) * 0.010);
-          setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) + getFloat(pcar+0x18) * 0.022);
+          Write(float, GTA_ADDR(pcar, 0x70, 0x140), Read(float, GTA_ADDR(pcar, 0x70, 0x140)) + Read(float, pcar+0x10) * 0.010);
+          Write(float, GTA_ADDR(pcar, 0x74, 0x144), Read(float, GTA_ADDR(pcar, 0x74, 0x144)) + Read(float, pcar+0x14) * 0.010);
+          Write(float, GTA_ADDR(pcar, 0x78, 0x148), Read(float, GTA_ADDR(pcar, 0x78, 0x148)) + Read(float, pcar+0x18) * 0.022);
 
         } else if( Control.BeingPressed(Control.config.controlsOthers.BrakeVehicle) && !flag_menu_running ) { /// break & reverse
           if( getVehicleCurrentGear(pcar) > 0 || speed < 0.5f ) { /// limit reverse speed
-            setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) - getFloat(pcar+0x10) * 0.02);
-            setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) - getFloat(pcar+0x14) * 0.02);
-            setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) - getFloat(pcar+0x18) * 0.05);
+            Write(float, GTA_ADDR(pcar, 0x70, 0x140), Read(float, GTA_ADDR(pcar, 0x70, 0x140)) - Read(float, pcar+0x10) * 0.02);
+            Write(float, GTA_ADDR(pcar, 0x74, 0x144), Read(float, GTA_ADDR(pcar, 0x74, 0x144)) - Read(float, pcar+0x14) * 0.02);
+            Write(float, GTA_ADDR(pcar, 0x78, 0x148), Read(float, GTA_ADDR(pcar, 0x78, 0x148)) - Read(float, pcar+0x18) * 0.05);
           }
         } else { /// stopping in air (because there is no ground that would do that normally)
           if( speed > 0.01f ) { /// stopping depending on speed (the slower the faster)
-            setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) - (getFloat(GTA_ADDR(pcar, 0x70, 0x140)) * (0.01/speed))); // 0.0003 the higher the faster
-            setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) - (getFloat(GTA_ADDR(pcar, 0x74, 0x144)) * (0.01/speed)));
-            setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) - (getFloat(GTA_ADDR(pcar, 0x78, 0x148)) * (0.01/speed)));
+            Write(float, GTA_ADDR(pcar, 0x70, 0x140), Read(float, GTA_ADDR(pcar, 0x70, 0x140)) - (Read(float, GTA_ADDR(pcar, 0x70, 0x140)) * (0.01/speed))); // 0.0003 the higher the faster
+            Write(float, GTA_ADDR(pcar, 0x74, 0x144), Read(float, GTA_ADDR(pcar, 0x74, 0x144)) - (Read(float, GTA_ADDR(pcar, 0x74, 0x144)) * (0.01/speed)));
+            Write(float, GTA_ADDR(pcar, 0x78, 0x148), Read(float, GTA_ADDR(pcar, 0x78, 0x148)) - (Read(float, GTA_ADDR(pcar, 0x78, 0x148)) * (0.01/speed)));
           }
         }
 
@@ -8001,14 +8004,14 @@ void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
         // LCS 0xA0 turning / leaning to be applied
 
         drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 40.0f, 20.0f, RED, "magicval: %.3f", magicval);
-        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 40.0f, WHITE, "00:  %.2f, %.2f, %.2f", getFloat(pcar+0x0), getFloat(pcar+0x4), getFloat(pcar+0x8));
-        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 60.0f, WHITE, "10:  %.2f, %.2f, %.2f", getFloat(pcar+0x10), getFloat(pcar+0x14), getFloat(pcar+0x18));
-        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 80.0f, WHITE, "20:  %.2f, %.2f, %.2f", getFloat(pcar+0x20), getFloat(pcar+0x24), getFloat(pcar+0x28));
+        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 40.0f, WHITE, "00:  %.2f, %.2f, %.2f", Read(float, pcar+0x0), Read(float, pcar+0x4), Read(float, pcar+0x8));
+        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 60.0f, WHITE, "10:  %.2f, %.2f, %.2f", Read(float, pcar+0x10), Read(float, pcar+0x14), Read(float, pcar+0x18));
+        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 80.0f, WHITE, "20:  %.2f, %.2f, %.2f", Read(float, pcar+0x20), Read(float, pcar+0x24), Read(float, pcar+0x28));
 
-        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 110.0f, WHITE, "70:  %.2f, %.2f, %.2f", getFloat(pcar+0x70), getFloat(pcar+0x74), getFloat(pcar+0x78));
-        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 130.0f, WHITE, "80:  %.2f, %.2f, %.2f", getFloat(pcar+0x80), getFloat(pcar+0x84), getFloat(pcar+0x88));
-        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 150.0f, WHITE, "90:  %.2f, %.2f, %.2f", getFloat(pcar+0x90), getFloat(pcar+0x94), getFloat(pcar+0x98));
-        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 170.0f, WHITE, "A0:  %.2f, %.2f, %.2f", getFloat(pcar+0xA0), getFloat(pcar+0xA4), getFloat(pcar+0xA8));
+        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 110.0f, WHITE, "70:  %.2f, %.2f, %.2f", Read(float, pcar+0x70), Read(float, pcar+0x74), Read(float, pcar+0x78));
+        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 130.0f, WHITE, "80:  %.2f, %.2f, %.2f", Read(float, pcar+0x80), Read(float, pcar+0x84), Read(float, pcar+0x88));
+        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 150.0f, WHITE, "90:  %.2f, %.2f, %.2f", Read(float, pcar+0x90), Read(float, pcar+0x94), Read(float, pcar+0x98));
+        drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 170.0f, WHITE, "A0:  %.2f, %.2f, %.2f", Read(float, pcar+0xA0), Read(float, pcar+0xA4), Read(float, pcar+0xA8));
 
         drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 80.0f, 190.0f, RED, "speed (0x124): %.3f", speed);
         drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 80.0f, 210.0f, RED, "xyspeed (calced): %.3f", xyspeed);
@@ -8069,7 +8072,7 @@ void *aim_of_death(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       return (int*)status;
 
     case FUNC_APPLY:
-      uaddr ped = getInt(GTA_ADDR(pplayer, 0x6BC, 0x81C));
+      uaddr ped = Read(uaddr, GTA_ADDR(pplayer, 0x6BC, 0x81C));
 
       if( ped > 0 ) { // addr of ped aimed at
         setPedHealthAndArmor(ped, 0, 0);
@@ -8106,8 +8109,8 @@ void *stepthroughwall(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
   {
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) && pplayer ) {
-        setFloat(pobj+0x30, getFloat(pplayer+0x30) + ( cosf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 1.2f ) );
-        setFloat(pobj+0x34, getFloat(pplayer+0x34) + ( sinf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 1.2f ) );
+        Write(float, pobj+0x30, Read(float, pplayer+0x30) + ( cosf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 1.2f ) );
+        Write(float, pobj+0x34, Read(float, pplayer+0x34) + ( sinf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 1.2f ) );
       }
 
     default:
@@ -8162,14 +8165,14 @@ void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
     case FUNC_APPLY:
       /// whats tis fuckery (basically: 0.008f = 0x3C03126F >> 16 = 0x3C03)
       val = (gravity * 0.008f);
-      val2 = getInt((int)&val) >> 16;
+      val2 = Read(int, (uaddr)&val) >> 16;
 
       if( (gravity_reverse && ( Control.BeingPressed(INPUT_UP) ) && !flag_menu_running) || alt_gravity_button_pressed) { // flag_menu_stop will prevent going up in menu trigger it
         val2 -= 0x8000; // make negative
       }
-      setShort(addr_worldgravity, val2);
+      Write(uint16, addr_worldgravity, val2);
 
-      clearICacheFor(addr_worldgravity);
+      ClearICache(addr_worldgravity);
       alt_gravity_button_pressed = false;
       break;
 
@@ -8209,7 +8212,7 @@ void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       }
 
       if( gravity == 1.0f && !alt_gravity_button_pressed ) {
-        setShort(addr_worldgravity, 0x3C03); // reset to default
+        Write(uint16, addr_worldgravity, 0x3C03); // reset to default
         if( !gravity_reverse )
           status = false; // disable on default value
       }
@@ -8239,7 +8242,7 @@ void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
       } else { // complete reset
         gravity = 1.0f;
-        setShort(addr_worldgravity, 0x3C03); // reset to default
+        Write(uint16, addr_worldgravity, 0x3C03); // reset to default
         gravity_reverse = false;
         status = false;
       }
@@ -8269,17 +8272,17 @@ void *driveonwalls(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       if( pcar ) {
         setVehicleGravityApplies(pcar, true); // set gravity true
 
-        if( getFloat(pcar+0x28) < 0.50 ) { // -0.00 would be on side of car | -1 completely on roof | 1 normal
+        if( Read(float, pcar+0x28) < 0.50 ) { // -0.00 would be on side of car | -1 completely on roof | 1 normal
           setVehicleGravityApplies(pcar, false); // set gravity false
 
           if( gravity_reverse && (Control.BeingPressed(INPUT_UP)) && !flag_menu_running ) { // reverse button from worldgravity cheat is pressed
-            setFloat(GTA_ADDR(pcar, 0x70, 0x140),  getFloat(GTA_ADDR(pcar, 0x70, 0x140)) + getFloat(pcar + 0x20) * 0.01 );
-            setFloat(GTA_ADDR(pcar, 0x74, 0x144),  getFloat(GTA_ADDR(pcar, 0x74, 0x144)) + getFloat(pcar + 0x24) * 0.01 );
-            setFloat(GTA_ADDR(pcar, 0x78, 0x148),  getFloat(GTA_ADDR(pcar, 0x78, 0x148)) + getFloat(pcar + 0x28) * 0.01 );
+            Write(float, GTA_ADDR(pcar, 0x70, 0x140),  Read(float, GTA_ADDR(pcar, 0x70, 0x140)) + Read(float, pcar + 0x20) * 0.01 );
+            Write(float, GTA_ADDR(pcar, 0x74, 0x144),  Read(float, GTA_ADDR(pcar, 0x74, 0x144)) + Read(float, pcar + 0x24) * 0.01 );
+            Write(float, GTA_ADDR(pcar, 0x78, 0x148),  Read(float, GTA_ADDR(pcar, 0x78, 0x148)) + Read(float, pcar + 0x28) * 0.01 );
           } else {
-            setFloat(GTA_ADDR(pcar, 0x70, 0x140),  getFloat(GTA_ADDR(pcar, 0x70, 0x140)) - getFloat(pcar + 0x20) * 0.01 );
-            setFloat(GTA_ADDR(pcar, 0x74, 0x144),  getFloat(GTA_ADDR(pcar, 0x74, 0x144)) - getFloat(pcar + 0x24) * 0.01 );
-            setFloat(GTA_ADDR(pcar, 0x78, 0x148),  getFloat(GTA_ADDR(pcar, 0x78, 0x148)) - getFloat(pcar + 0x28) * 0.01 );
+            Write(float, GTA_ADDR(pcar, 0x70, 0x140),  Read(float, GTA_ADDR(pcar, 0x70, 0x140)) - Read(float, pcar + 0x20) * 0.01 );
+            Write(float, GTA_ADDR(pcar, 0x74, 0x144),  Read(float, GTA_ADDR(pcar, 0x74, 0x144)) - Read(float, pcar + 0x24) * 0.01 );
+            Write(float, GTA_ADDR(pcar, 0x78, 0x148),  Read(float, GTA_ADDR(pcar, 0x78, 0x148)) - Read(float, pcar + 0x28) * 0.01 );
           }
         }
       }
@@ -8473,7 +8476,7 @@ void *world_weather(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
     case FUNC_CHECK:
       if( !status ) { // cheat is not enabled so we can check for the current weather
-        i = getWeather(); //getShort(global_weather + gp_);
+        i = getWeather(); //Read(int16, global_weather + gp_);
       }
       break;
 
@@ -8527,14 +8530,14 @@ void *traffic_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
       return (int*)status;
 
     case FUNC_APPLY:
-      setInt(global_trafficdensity + gp_, 0);
+      Write(float, global_trafficdensity + gp_, 0.0f);
       break;
 
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         trafficdensity_disable:
-        setInt(global_trafficdensity + gp_, 0x3f800000); // float = 1.0
+        Write(float, global_trafficdensity + gp_, 1.0f); // float = 1.0
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
@@ -8580,9 +8583,9 @@ void *traffic_freeze(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
 
           // @ 0x44 -> make 44 82 19 to 44 8A 19 will disable / freeze in place until touched
 
-          //setFloat(GTA_ADDR(base, 0x70, 0x140), 0.00f); // zero moving vectors -> results in slow-mo
-          //setFloat(GTA_ADDR(base, 0x74, 0x144), 0.00f);
-          //setFloat(GTA_ADDR(base, 0x78, 0x148), 0.00f);
+          //Write(float, GTA_ADDR(base, 0x70, 0x140), 0.00f); // zero moving vectors -> results in slow-mo
+          //Write(float, GTA_ADDR(base, 0x74, 0x144), 0.00f);
+          //Write(float, GTA_ADDR(base, 0x78, 0x148), 0.00f);
 
         } else { // reset when player entered already frozen vehicle
           setPedOrVehicleFreezePosition(base, false); // reset
@@ -8630,14 +8633,14 @@ void *peds_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       return (int*)status;
 
     case FUNC_APPLY:
-      setInt(global_peddensity+gp_, 0x0);
+      Write(float, global_peddensity+gp_, 0.0f);
       break;
 
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         peddensity_disable:
-        setInt(global_peddensity + gp_, 0x3f800000); // float = 1.0
+        Write(uaddr, global_peddensity + gp_, 1.0f);
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
@@ -8676,8 +8679,8 @@ void *peds_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
 void *onmission(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static bool option;
-  static uaddr offsetinspace = 0; // getInt(global_OnAMissionFlag + gp_);
-  static uaddr scriptspace = 0; // getInt(global_ScriptSpace + gp_);
+  static uaddr offsetinspace = 0; // Read(uaddr, global_OnAMissionFlag + gp_);
+  static uaddr scriptspace = 0; // Read(uaddr, global_ScriptSpace + gp_);
 
   switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
@@ -8688,15 +8691,15 @@ void *onmission(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
       return ( BOOLSTR(option) );
 
     case FUNC_CHECK:
-      offsetinspace = getInt(global_OnAMissionFlag + gp_);
-      scriptspace = getInt(global_ScriptSpace + gp_);
-      if( !status && offsetinspace > 0 && isInMemBounds(scriptspace) )
-        option = getByte(scriptspace + offsetinspace);
+      offsetinspace = Read(uaddr, global_OnAMissionFlag + gp_);
+      scriptspace = Read(uaddr, global_ScriptSpace + gp_);
+      if( !status && offsetinspace > 0 && ValidMemAddress(scriptspace) )
+        option = Read(bool, scriptspace + offsetinspace);
       break;
 
     case FUNC_APPLY:
       if( offsetinspace > 0 && scriptspace > 0 ) {
-        setByte(scriptspace + offsetinspace, option);
+        Write(bool, scriptspace + offsetinspace, option);
       }
       break;
 
@@ -8725,7 +8728,7 @@ void *onmission(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
       }
 
       //if( status == 0 && offsetinspace > 0 ) {
-      //  setByte(getInt(global_ScriptSpace + gp_) + offsetinspace, 0); //we could be on a mission though
+      //  Write(bool, Read(uaddr, global_ScriptSpace + gp_) + offsetinspace, false); //we could be on a mission though
       //}
       break;
 
@@ -8757,14 +8760,14 @@ void *freeze_timers(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       return (int*)status;
 
     case FUNC_APPLY:
-      setByte(global_freezetimers, 1); // stop timers
+      Write(bool, global_freezetimers, true); // stop timers
       break;
 
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
         freezetimers_disable:
-        setByte(global_freezetimers, 0); // normal
+        Write(byte, global_freezetimers, false); // normal
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
@@ -8826,7 +8829,7 @@ void *peds_killaiming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
       //snprintf(buffer, sizeof(buffer), "Debug: %i, 0x%08X = 0x%08X", peds_max, base, pobj);
       //setTimedTextbox(buffer, 7.00f);
       for( uint32 j = 0; j < peds_max; j++, base += var_pedobjsize ) {
-        if( (uaddr)getInt(GTA_ADDR(base, 0x6BC, 0x81C)) == pobj ) { // can be pplayer or pcar -> use pobj
+        if( Read(uaddr, GTA_ADDR(base, 0x6BC, 0x81C)) == pobj ) { // can be pplayer or pcar -> use pobj
           setPedHealthAndArmor(base, 0, 0);
         }
       }
@@ -8930,7 +8933,7 @@ void *peds_freeze(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
 
     case FUNC_APPLY:
       base = peds_base;
-      curped = getInt(GTA_ADDR(pplayer, 0x6BC, 0x81C));
+      curped = Read(uaddr, GTA_ADDR(pplayer, 0x6BC, 0x81C));
 
       if( curped > 0 ) {
         for( j = 0; j < peds_max; j++, base += var_pedobjsize ) {
@@ -9254,7 +9257,7 @@ void *fireproof_cheat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
  **************************************************************************************************************************************/
 void *wanted_level(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = false;
-  static int stars = 0;
+  static uint8 stars = 0;
 
   switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
@@ -9264,7 +9267,7 @@ void *wanted_level(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       return (int*)(int)stars;
 
     case FUNC_GET_STRING:
-      snprintf(retbuf, sizeof(retbuf), _t("%u Stars (%u max)"), stars, getByte(global_maxwantedlevel+gp_));
+      snprintf(retbuf, sizeof(retbuf), _t("%u Stars (%u max)"), stars, Read(uint8, global_maxwantedlevel+gp_));
       return (void*)retbuf;
 
     case FUNC_APPLY:
@@ -9288,7 +9291,7 @@ void *wanted_level(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
         status = true;
       } else if( Control.MenuDirectionalBeingHeld(INPUT_RIGHT) && stars < 6 ) { // RIGHT
         stars++;
-        if( stars > getByte(global_maxwantedlevel+gp_) )
+        if( stars > Read(uint8, global_maxwantedlevel+gp_) )
           SetMaxWantedLevel(stars);
         status = true;
 
@@ -9351,16 +9354,16 @@ void UpdatePosition_patched(u32 handle) {
   if( walking_speed(FUNC_CT(FUNC_GET_STATUS), false, -1) != 0 ) { // only if CHEAT status is ON
     //DEBUG_LOG("walking_speed is enabled");
     if( handle == pplayer && walkspd_mult != 1.00f ) { // only for Player
-      setFloat(GTA_ADDR(handle, 0x4d8, 0x794), getFloat(GTA_ADDR(handle, 0x4d8, 0x794)) * walkspd_mult);
-      setFloat(GTA_ADDR(handle, 0x4dc, 0x798), getFloat(GTA_ADDR(handle, 0x4dc, 0x798)) * walkspd_mult);
+      Write(float, GTA_ADDR(handle, 0x4d8, 0x794), Read(float, GTA_ADDR(handle, 0x4d8, 0x794)) * walkspd_mult);
+      Write(float, GTA_ADDR(handle, 0x4dc, 0x798), Read(float, GTA_ADDR(handle, 0x4dc, 0x798)) * walkspd_mult);
     }
   }
 
   if( pedwalking_speed(FUNC_CT(FUNC_GET_STATUS), false, -1) ) { // only if CHEAT status is ON
     //DEBUG_LOG("pedwalking_speed is enabled");
     if( handle != pplayer && pedwalkspd_mult != 1.00f ) { // only for non Player
-      setFloat(GTA_ADDR(handle, 0x4d8, 0x794), getFloat(GTA_ADDR(handle, 0x4d8, 0x794)) * pedwalkspd_mult);
-      setFloat(GTA_ADDR(handle, 0x4dc, 0x798), getFloat(GTA_ADDR(handle, 0x4dc, 0x798)) * pedwalkspd_mult);
+      Write(float, GTA_ADDR(handle, 0x4d8, 0x794), Read(float, GTA_ADDR(handle, 0x4d8, 0x794)) * pedwalkspd_mult);
+      Write(float, GTA_ADDR(handle, 0x4dc, 0x798), Read(float, GTA_ADDR(handle, 0x4dc, 0x798)) * pedwalkspd_mult);
     }
   }
 
@@ -9607,13 +9610,13 @@ void *world_liftcontrol(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
       return retbuf;
 
     case FUNC_APPLY:
-      //setInt(global_bridgeState, state);
+      //Write(int, global_bridgeState, state);
       SetBridgeState(state ? 6 : 0);
       break;
 
     case FUNC_CHECK:
       if( !status ) {
-        int temp = getInt(global_bridgeState);
+        uint8 temp = Read(uint8, global_bridgeState);
         if( temp == 6 || temp == 4 || temp == 3 ) {
           state = 1; // down
         } else state = 0; // up
@@ -9623,7 +9626,7 @@ void *world_liftcontrol(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
-          setInt(global_bridgeState, 3); // to get back into cycle
+          Write(int, global_bridgeState, 3); // to get back into cycle
           SetBridgeState(2);
         }
         status = !status;
@@ -9735,18 +9738,18 @@ void *no_cheating_warning(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
 
     case FUNC_GET_STRING:
       if( status ) {
-        snprintf(retbuf, sizeof(retbuf), " (%i used)", getInt(global_cheatusedcounter + gp_) / 1000);
+        snprintf(retbuf, sizeof(retbuf), " (%u used)", Read(usize, global_cheatusedcounter + gp_) / 1000);
         return retbuf;
       } else return "";
 
     case FUNC_CHECK:
-      status = ( getByte(global_cheatusedboolean + gp_) == 1 || getInt(global_cheatusedcounter + gp_) > 0 );
+      status = ( Read(bool, global_cheatusedboolean + gp_) || Read(usize, global_cheatusedcounter + gp_) > 0 );
       break;
 
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
-        setByte(global_cheatusedboolean + gp_, 0);
-        setInt(global_cheatusedcounter + gp_, 0);
+        Write(bool, global_cheatusedboolean + gp_, false);
+        Write(usize, global_cheatusedcounter + gp_, 0);
         status = false;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
@@ -10033,9 +10036,9 @@ void *pickup_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) || Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
 
         /// calculate coordinate in front of player
-        x = getFloat(pplayer+0x30) + ( cosf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 2 );
-        y = getFloat(pplayer+0x34) + ( sinf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 2 );
-        z = getFloat(pplayer+0x38);
+        x = Read(float, pplayer+0x30) + ( cosf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 2 );
+        y = Read(float, pplayer+0x34) + ( sinf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 2 );
+        z = Read(float, pplayer+0x38);
 
         char type = 0x3; // (GameManager.game == GTA_LCS ? lcs_pickups[i].type : vcs_pickups[i].type);
         if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
@@ -10243,10 +10246,10 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
 
   #ifdef SPECIAL_VEHICLES
   /// reset to original type after spawn - If not you can no longer enter trains in LCS for example
-  static bool typebackup = false;
-  if( typebackup ) {
-	  setInt(GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54), typebackup); // set original type
-	  typebackup = false;
+  static uint8 typebackup = 0;
+  if( typebackup != 0 ) {
+	  Write(int, GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54), typebackup); // set original type
+	  typebackup = 0;
   }
   #endif
 
@@ -10383,46 +10386,46 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
           };
 
           if( GameManager.game == GTA_VCS ) { // overwrite opcodes
-            writeShort(&script_becomevehicle[0], 0x0160);
-            writeShort(&script_becomevehicle[5], 0x0228);
-            writeShort(&script_becomevehicle[7], 0x0043);
-            writeShort(&script_becomevehicle[14], 0x00CE);
-            writeShort(&script_becomevehicle[19], 0x01BB);
-            writeShort(&script_becomevehicle[25], 0x0048);
-            writeShort(&script_becomevehicle[34], 0x00D1);
-            writeShort(&script_becomevehicle[38], 0x021C);
-            writeShort(&script_becomevehicle[43], 0x0113);
-            writeShort(&script_becomevehicle[46], 0x0023);
+            Write(uint16, (uaddr)&script_becomevehicle[0], 0x0160);
+            Write(uint16, (uaddr)&script_becomevehicle[5], 0x0228);
+            Write(uint16, (uaddr)&script_becomevehicle[7], 0x0043);
+            Write(uint16, (uaddr)&script_becomevehicle[14], 0x00CE);
+            Write(uint16, (uaddr)&script_becomevehicle[19], 0x01BB);
+            Write(uint16, (uaddr)&script_becomevehicle[25], 0x0048);
+            Write(uint16, (uaddr)&script_becomevehicle[34], 0x00D1);
+            Write(uint16, (uaddr)&script_becomevehicle[38], 0x021C);
+            Write(uint16, (uaddr)&script_becomevehicle[43], 0x0113);
+            Write(uint16, (uaddr)&script_becomevehicle[46], 0x0023);
 
             /// update $PLAYER_CHAR
-            writeShort(&script_becomevehicle[9], 0x0ED0);
-            writeShort(&script_becomevehicle[16], 0x0ED0);
-            writeShort(&script_becomevehicle[40], 0x0ED0);
+            Write(uint16, (uaddr)&script_becomevehicle[9], 0x0ED0);
+            Write(uint16, (uaddr)&script_becomevehicle[16], 0x0ED0);
+            Write(uint16, (uaddr)&script_becomevehicle[40], 0x0ED0);
           }
 
           if( GameManager.gameEboot == GTA_VCS_ULUS10160_1_01 ) { // fix for ULUS 1.01
             /// update $PLAYER_CHAR (is $759)
-            writeShort(&script_becomevehicle[9], 0xF7CF);
-            writeShort(&script_becomevehicle[16], 0xF7CF);
-            writeShort(&script_becomevehicle[40], 0xF7CF);
+            Write(uint16, (uaddr)&script_becomevehicle[9], 0xF7CF);
+            Write(uint16, (uaddr)&script_becomevehicle[16], 0xF7CF);
+            Write(uint16, (uaddr)&script_becomevehicle[40], 0xF7CF);
           }
 
           if( GameManager.gameEboot == GTA_LCS_ULUS10041_1_02 ) { // fix for ULUS 1.02
             /// update $PLAYER_CHAR (is $534)
-            writeShort(&script_becomevehicle[9], 0x16CE);
-            writeShort(&script_becomevehicle[16], 0x16CE);
-            writeShort(&script_becomevehicle[40], 0x16CE);
+            Write(uint16, (uaddr)&script_becomevehicle[9], 0x16CE);
+            Write(uint16, (uaddr)&script_becomevehicle[16], 0x16CE);
+            Write(uint16, (uaddr)&script_becomevehicle[40], 0x16CE);
           }
 
-          writeShort(&script_becomevehicle[3], id); // insert vehicle_id
-          writeShort(&script_becomevehicle[28], id); // insert vehicle_id
+          Write(uint16, (uaddr)&script_becomevehicle[3], id); // insert vehicle_id
+          Write(uint16, (uaddr)&script_becomevehicle[28], id); // insert vehicle_id
 
           /// if special vehicles set the IDE type to "BOAT" to make them spawn without crashing
           #ifdef SPECIAL_VEHICLES
           for( i = 0; i < (GameManager.game == GTA_LCS ? blacklist_lcs_size : blacklist_vcs_size); i++ ) {
             if( id == (GameManager.game == GTA_LCS ? blacklist_lcs[i] : blacklist_vcs[i]) ) {
-              typebackup = getInt(GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54)); // backup type
-              setInt(GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54), 1); // set type boat
+              typebackup = Read(uint8, GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54)); // backup type
+              Write(int, GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54), 1); // set type boat
             }
           } // HAS to be reset after spawn
           #endif
@@ -10438,19 +10441,19 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         #ifdef SPECIAL_VEHICLES
         for( i = 0; i < (GameManager.game == GTA_LCS ? blacklist_lcs_size : blacklist_vcs_size); i++ ) {
           if( id == (GameManager.game == GTA_LCS ? blacklist_lcs[i] : blacklist_vcs[i]) ) {
-            typebackup = getInt(GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54)); // backup type
-            setInt(GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54), 1); // set type boat
+            typebackup = Read(uint8, GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54)); // backup type
+            Write(int, GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54), 1); // set type boat
           }
         } // HAS to be reset after spawn
         #endif
 
         /// calculate coordinate in front of player
-        x = getFloat(pplayer+0x30) + ( cosf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * (pcar ? 6 : 4) ); // 4 adjusts distance
-        y = getFloat(pplayer+0x34) + ( sinf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * (pcar ? 6 : 4) ); // more disctance when in vehicle
-        z = getFloat(pplayer+0x38); // z will be calculated by game though (via find ground)
+        x = Read(float, pplayer+0x30) + ( cosf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * (pcar ? 6 : 4) ); // 4 adjusts distance
+        y = Read(float, pplayer+0x34) + ( sinf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * (pcar ? 6 : 4) ); // more disctance when in vehicle
+        z = Read(float, pplayer+0x38); // z will be calculated by game though (via find ground)
 
         /// calc degree (with driver door facing player!)
-        deg = (180.0f / M_PI) * getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + ((getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) < 0.00f) ?  360.0f : 0.0f);
+        deg = (180.0f / M_PI) * Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + ((Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) < 0.00f) ?  360.0f : 0.0f);
         deg += 90.0f;
         if( deg > 360.0f )
           deg -= 360.0f;
@@ -10535,29 +10538,29 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         };
 
         if( GameManager.game == GTA_VCS ) { // overwrite opcodes
-          writeShort(&script_spawnvehicle[0], 0x0160);
-          writeShort(&script_spawnvehicle[5], 0x0228);
-          writeShort(&script_spawnvehicle[7], 0x01BB);
-          writeShort(&script_spawnvehicle[25], 0x0048);
-          writeShort(&script_spawnvehicle[42], 0x00D1);
-          writeShort(&script_spawnvehicle[50], 0x013A);
-          writeShort(&script_spawnvehicle[55], 0x0113);
-          writeShort(&script_spawnvehicle[58], 0x0162);
-          writeShort(&script_spawnvehicle[63], 0x0023);
+          Write(uint16, (uaddr)&script_spawnvehicle[0], 0x0160);
+          Write(uint16, (uaddr)&script_spawnvehicle[5], 0x0228);
+          Write(uint16, (uaddr)&script_spawnvehicle[7], 0x01BB);
+          Write(uint16, (uaddr)&script_spawnvehicle[25], 0x0048);
+          Write(uint16, (uaddr)&script_spawnvehicle[42], 0x00D1);
+          Write(uint16, (uaddr)&script_spawnvehicle[50], 0x013A);
+          Write(uint16, (uaddr)&script_spawnvehicle[55], 0x0113);
+          Write(uint16, (uaddr)&script_spawnvehicle[58], 0x0162);
+          Write(uint16, (uaddr)&script_spawnvehicle[63], 0x0023);
         }
 
-        writeShort(&script_spawnvehicle[3], id); // insert vehicle_id
-        writeShort(&script_spawnvehicle[28], id); // insert vehicle_id
-        writeShort(&script_spawnvehicle[61], id); // insert vehicle_id
+        Write(uint16, (uaddr)&script_spawnvehicle[3], id); // insert vehicle_id
+        Write(uint16, (uaddr)&script_spawnvehicle[28], id); // insert vehicle_id
+        Write(uint16, (uaddr)&script_spawnvehicle[61], id); // insert vehicle_id
 
-        writeFloat(&script_spawnvehicle[10], x);
-        writeFloat(&script_spawnvehicle[15], y);
-        writeFloat(&script_spawnvehicle[20], z);
+        Write(float, (uaddr)&script_spawnvehicle[10], x);
+        Write(float, (uaddr)&script_spawnvehicle[15], y);
+        Write(float, (uaddr)&script_spawnvehicle[20], z);
 
-        writeFloat(&script_spawnvehicle[31], x);
-        writeFloat(&script_spawnvehicle[36], y);
+        Write(float, (uaddr)&script_spawnvehicle[31], x);
+        Write(float, (uaddr)&script_spawnvehicle[36], y);
 
-        writeFloat(&script_spawnvehicle[46], deg);
+        Write(float, (uaddr)&script_spawnvehicle[46], deg);
 
         CustomScriptExecute((uaddr)&script_spawnvehicle); // make game execute it
 
@@ -10601,7 +10604,7 @@ void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
   uint32 i;
   int type;
   uaddr objbase;
-  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding);
+  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding);
   array_uidx slot;
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++ ) {
@@ -10622,7 +10625,7 @@ void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
                 TaskCharWith(pplayer, 0x12, objbase); // this one only works from apply-loop hooked function AND within another function!!
                 WarpPedIntoVehicle(pplayer, objbase);
               } else { // teleport player on top of vehicle
-                SetPlayerPosition(getFloat(objbase+0x30), getFloat(objbase+0x34), getFloat(objbase+0x38)+2.0f);
+                SetPlayerPosition(Read(float, objbase+0x30), Read(float, objbase+0x34), Read(float, objbase+0x38)+2.0f);
               }
               return NULL;
             } else continue;
@@ -10633,7 +10636,7 @@ void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
           if( slot <= peds_max ) {
             objbase = peds_base + (var_pedobjsize * slot);
             if( getPedObjectIsActive(objbase) ) {
-              SetPlayerPosition(getFloat(objbase+0x30), getFloat(objbase+0x34), getFloat(objbase+0x38));
+              SetPlayerPosition(Read(float, objbase+0x30), Read(float, objbase+0x34), Read(float, objbase+0x38));
               return NULL;
             } else continue;
           }
@@ -10643,7 +10646,7 @@ void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
           if( slot <= worldobjs_max ) {
             objbase = worldobjs_base + (var_wldobjsize * slot);
             if( getWorldObjectIsActive(objbase) ) {
-              SetPlayerPosition(getFloat(objbase+0x30), getFloat(objbase+0x34), getFloat(objbase+0x38)+0.5f);
+              SetPlayerPosition(Read(float, objbase+0x30), Read(float, objbase+0x34), Read(float, objbase+0x38)+0.5f);
               return NULL;
             } else continue;
           }
@@ -10651,8 +10654,8 @@ void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
 
 
         default: // use coordinates in blip slot
-          if( getFloat(GTA_ADDR(base, 0x14, 0x18)) != 0.0f ) { // z coordinate must be != 0
-            SetPlayerPosition(getFloat(GTA_ADDR(base, 0xC, 0x10)), getFloat(GTA_ADDR(base, 0x10, 0x14)), getFloat(GTA_ADDR(base, 0x14, 0x18)) + 1.00f);
+          if( Read(float, GTA_ADDR(base, 0x14, 0x18)) != 0.0f ) { // z coordinate must be != 0
+            SetPlayerPosition(Read(float, GTA_ADDR(base, 0xC, 0x10)), Read(float, GTA_ADDR(base, 0x10, 0x14)), Read(float, GTA_ADDR(base, 0x14, 0x18)) + 1.00f);
             return NULL;
           }
 
@@ -10694,7 +10697,7 @@ void *teleport_next(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
 static void teleport_mission() { // gets next mission host location from mapicon
   uint32 i;
-  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding);
+  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding);
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++ ) {
     if( getMapiconIsActive(base) && getMapiconType(base) == 0x05 ) {
@@ -10702,8 +10705,8 @@ static void teleport_mission() { // gets next mission host location from mapicon
       char icn = getMapiconID(base);
 
       if( (GameManager.game == GTA_LCS && icn >= 31 && icn <= 40) || (GameManager.game == GTA_VCS && icn >= 0x23 && icn <= 0x2E) ) {
-        if( getFloat(GTA_ADDR(base, 0x14, 0x18)) != 0.0f ) { // z coordinate must be != 0
-          SetPlayerPosition(getFloat(GTA_ADDR(base, 0xC, 0x10)), getFloat(GTA_ADDR(base, 0x10, 0x14)), getFloat(GTA_ADDR(base, 0x14, 0x18)) + 1.00f);
+        if( Read(float, GTA_ADDR(base, 0x14, 0x18)) != 0.0f ) { // z coordinate must be != 0
+          SetPlayerPosition(Read(float, GTA_ADDR(base, 0xC, 0x10)), Read(float, GTA_ADDR(base, 0x10, 0x14)), Read(float, GTA_ADDR(base, 0x14, 0x18)) + 1.00f);
         }
       }
     }
@@ -10729,12 +10732,12 @@ void *menu_teleport_mission(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
 /// TODO: get_ground_z_for_3d_coord (opcode: 02D3)
 static void teleport_marker() {
   uint32 i;
-  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding);
+  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding);
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++) {
     if( getMapiconIsActive(base) && getMapiconID(base) == (GameManager.game == GTA_LCS ? 49 : 0x10) ) {
       // TODO: find z coordinate like debug build
-      SetPlayerPosition(getFloat(GTA_ADDR(base, 0xC, 0x10)), getFloat(GTA_ADDR(base, 0x10, 0x14)), (GameManager.game == GTA_LCS ? -150.0f : -250.0f)); // z is always 0 for marker sadly -> telep under map will reset player by game on street
+      SetPlayerPosition(Read(float, GTA_ADDR(base, 0xC, 0x10)), Read(float, GTA_ADDR(base, 0x10, 0x14)), (GameManager.game == GTA_LCS ? -150.0f : -250.0f)); // z is always 0 for marker sadly -> telep under map will reset player by game on street
     }
   }
 }
@@ -10766,7 +10769,7 @@ static void kill_all_targets() {
   uint32 i;
   int type;
   uaddr objbase;
-  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding);
+  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding);
   array_uidx slot;
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++ ) {
@@ -10830,7 +10833,7 @@ void *menu_kill_all_targets(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
 static void freeze_all_targets() {
   uint32 i;
   int type;
-  uaddr objbase, base = GameManager.game == GTA_LCS ? global_radarblips : (getInt(global_radarblips+gp)+var_radarblipspadding);
+  uaddr objbase, base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding);
   array_uidx slot;
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++ ) {
@@ -10932,12 +10935,12 @@ void buttonApplyOnce(int i) { // apply once on button press
 
   } else if( i == 5 ) { // toggle fps
     if( pcar ){
-      if( getByte(getInt((global_custrackarea+gp_)) + 0x8) == (GameManager.game == GTA_LCS ? 0x1 : 0xB) ) { // custom tracks toggle is ON
-        setByte(getInt((GameManager.game == GTA_LCS ? global_custrackarea : global_custrackarea+gp)) + 0x8, GameManager.game == GTA_LCS ? 0x0 : 0xA); // disable custom tracks toggle
+      if( Read(uint8, Read(uaddr, (global_custrackarea+gp_)) + 0x8) == (GameManager.game == GTA_LCS ? 0x1 : 0xB) ) { // custom tracks toggle is ON
+        Write(byte, Read(uaddr, (GameManager.game == GTA_LCS ? global_custrackarea : global_custrackarea+gp)) + 0x8, GameManager.game == GTA_LCS ? 0x0 : 0xA); // disable custom tracks toggle
         if( GameManager.game == GTA_VCS ) setRadioStationNow(0); // TODO: re-enable radio playback -> instead of 0 get last radio station played?
       } else {
-        setByte(getInt((GameManager.game == GTA_LCS ? global_custrackarea : global_custrackarea+gp)) + 0x8, GameManager.game == GTA_LCS ? 0x1 : 0xB); // enable custom tracks toogle
-        setByte(GTA_ADDR(global_radioarea, 0x350, 0x578), 0x0); // trigger playback
+        Write(byte, Read(uaddr, (GameManager.game == GTA_LCS ? global_custrackarea : global_custrackarea+gp)) + 0x8, GameManager.game == GTA_LCS ? 0x1 : 0xB); // enable custom tracks toogle
+        Write(byte, GTA_ADDR(global_radioarea, 0x350, 0x578), 0x0); // trigger playback
       }
     }
 
@@ -10973,17 +10976,17 @@ void buttonApplyOnce(int i) { // apply once on button press
   } else if( i == 13 ) { // Impulse
     uaddr base;
     float radius = 50.0f; // in which force should be applied
-    float x1 = getFloat(pobj+0x30);
-    float y1 = getFloat(pobj+0x34);
-    float z1 = getFloat(pobj+0x38);
+    float x1 = Read(float, pobj+0x30);
+    float y1 = Read(float, pobj+0x34);
+    float z1 = Read(float, pobj+0x38);
 
     /// Vehicles
     base = vehicles_base;
     for( uint32 j = 0; j < vehicles_max; j++, base += var_vehobjsize ) {
       if( getVehicleObjectIsActive(base) && base != pcar ) { // ignore player's current vehicle
-      float x2 = getFloat(base+0x30);
-      float y2 = getFloat(base+0x34);
-      float z2 = getFloat(base+0x38);
+      float x2 = Read(float, base+0x30);
+      float y2 = Read(float, base+0x34);
+      float z2 = Read(float, base+0x38);
       if( checkCoordinateInsideArea(x1, y1, z1, x2, y2, z2, radius) ) { // is in radius
         /// "wake vehicle up" aka turn AI controlled "floating" to "physical" vehicle
         setVehicleMakePhysical(base);
@@ -10993,10 +10996,10 @@ void buttonApplyOnce(int i) { // apply once on button press
         float x_obj = (x2 - x1) / forcemult;
         float y_obj = (y2 - y1) / forcemult;
         //float z_obj = (z2 - z1) / forcemult;
-        setFloat(GTA_ADDR(base, 0x70, 0x140), getFloat(GTA_ADDR(base, 0x70, 0x140)) + x_obj);
-        setFloat(GTA_ADDR(base, 0x74, 0x144), getFloat(GTA_ADDR(base, 0x74, 0x144)) + y_obj);
-        //setFloat(GTA_ADDR(base, 0x78, 0x148), getFloat(GTA_ADDR(base, 0x78, 0x148)) + z_obj);
-        setFloat(GTA_ADDR(base, 0x78, 0x148), 0.2f);
+        Write(float, GTA_ADDR(base, 0x70, 0x140), Read(float, GTA_ADDR(base, 0x70, 0x140)) + x_obj);
+        Write(float, GTA_ADDR(base, 0x74, 0x144), Read(float, GTA_ADDR(base, 0x74, 0x144)) + y_obj);
+        //Write(float, GTA_ADDR(base, 0x78, 0x148), Read(float, GTA_ADDR(base, 0x78, 0x148)) + z_obj);
+        Write(float, GTA_ADDR(base, 0x78, 0x148), 0.2f);
       }
     }
   }
@@ -11005,19 +11008,19 @@ void buttonApplyOnce(int i) { // apply once on button press
     /*base = peds_base;
     for( j = 0; j < peds_max; j++, base += var_pedobjsize ) {
       if( getPedObjectIsActive(base) && base != pplayer ) { // ignore player
-        float x2 = getFloat(base+0x30);
-    float y2 = getFloat(base+0x34);
-    float z2 = getFloat(base+0x38);
+        float x2 = Read(float, base+0x30);
+    float y2 = Read(float, base+0x34);
+    float z2 = Read(float, base+0x38);
     if( checkCoordinateInsideArea(x1, y1, z1, x2, y2, z2, radius) ) { // is in radius
       float distance = distanceBetweenCoordinates3d(x1, y1, z1, x2, y2, z2);
       float forcemult = distance * 30.0f / radius; // the lower the faster
       float x_obj = (x2 - x1) / forcemult;
       float y_obj = (y2 - y1) / forcemult;
       //float z_obj = (z2 - z1) / forcemult;
-      setFloat(GTA_ADDR(base, 0x70, 0x140), getFloat(GTA_ADDR(base, 0x70, 0x140)) + x_obj);
-      setFloat(GTA_ADDR(base, 0x74, 0x144), getFloat(GTA_ADDR(base, 0x74, 0x144)) + y_obj);
-      //setFloat(GTA_ADDR(base, 0x78, 0x148), getFloat(GTA_ADDR(base, 0x74, 0x144)) + 0.2f);
-      setFloat(GTA_ADDR(base, 0x78, 0x148), 0.2f);
+      Write(float, GTA_ADDR(base, 0x70, 0x140), Read(float, GTA_ADDR(base, 0x70, 0x140)) + x_obj);
+      Write(float, GTA_ADDR(base, 0x74, 0x144), Read(float, GTA_ADDR(base, 0x74, 0x144)) + y_obj);
+      //Write(float, GTA_ADDR(base, 0x78, 0x148), Read(float, GTA_ADDR(base, 0x74, 0x144)) + 0.2f);
+      Write(float, GTA_ADDR(base, 0x78, 0x148), 0.2f);
     }
     }
   }*/
@@ -11026,9 +11029,9 @@ void buttonApplyOnce(int i) { // apply once on button press
     /*base = worldobjs_base;
     for( j = 0; j < worldobjs_max; j++, base += var_wldobjsize ) {
       if( getWorldObjectIsActive(base) ) { // ignore player
-        float x2 = getFloat(base+0x30);
-    float y2 = getFloat(base+0x34);
-    float z2 = getFloat(base+0x38);
+        float x2 = Read(float, base+0x30);
+    float y2 = Read(float, base+0x34);
+    float z2 = Read(float, base+0x38);
     if( checkCoordinateInsideArea(x1, y1, z1, x2, y2, z2, radius) ) { // is in radius
       // TODO: make physical!
 
@@ -11037,17 +11040,17 @@ void buttonApplyOnce(int i) { // apply once on button press
       float x_obj = (x2 - x1) / forcemult;
       float y_obj = (y2 - y1) / forcemult;
       //float z_obj = (z2 - z1) / forcemult;
-      setFloat(GTA_ADDR(base, 0x70, 0x140), getFloat(GTA_ADDR(base, 0x70, 0x140)) + x_obj);
-      setFloat(GTA_ADDR(base, 0x74, 0x144), getFloat(GTA_ADDR(base, 0x74, 0x144)) + y_obj);
-      //setFloat(GTA_ADDR(base, 0x78, 0x148), getFloat(GTA_ADDR(base, 0x74, 0x144)) + 0.2f);
-      setFloat(GTA_ADDR(base, 0x78, 0x148), 0.2f);
+      Write(float, GTA_ADDR(base, 0x70, 0x140), Read(float, GTA_ADDR(base, 0x70, 0x140)) + x_obj);
+      Write(float, GTA_ADDR(base, 0x74, 0x144), Read(float, GTA_ADDR(base, 0x74, 0x144)) + y_obj);
+      //Write(float, GTA_ADDR(base, 0x78, 0x148), Read(float, GTA_ADDR(base, 0x74, 0x144)) + 0.2f);
+      Write(float, GTA_ADDR(base, 0x78, 0x148), 0.2f);
     }
     }
   }*/
 
   } else if( i == 14 ) {
     if( pcar && !isVehicleInAir( pcar ) && !isVehicleUpsideDown( pcar ) )
-      setFloat(GTA_ADDR(pcar, 0x78, 0x148), 0.3f);
+      Write(float, GTA_ADDR(pcar, 0x78, 0x148), 0.3f);
 
   } else if( i == 15 ) { // lock vehicle doors
     if( pcar )
@@ -11211,9 +11214,9 @@ void *touch_pedestrian(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
         } else if( i == 4 ) { // 4
           if( GameManager.game == GTA_LCS ) setPedFlagToUnload(addr);
           if( GameManager.game == GTA_VCS ) {
-            setFloat(addr+0x30, 2000.0f); // move far away
-            setFloat(addr+0x34, 2000.0f); //
-            setFloat(addr+0x38, -250.0f); // move map bottom limit to make game take care of it automatically
+            Write(float, addr+0x30, 2000.0f); // move far away
+            Write(float, addr+0x34, 2000.0f); //
+            Write(float, addr+0x38, -250.0f); // move map bottom limit to make game take care of it automatically
           }
         /* } else if( i == 4 ) { // 4
           if( pcar ) { //player has car
@@ -11305,9 +11308,9 @@ void *touch_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
         } else if( i == 3 ) { // unload it
           if( GameManager.game == GTA_LCS ) setVehicleFlagToUnload(addr);
           if( GameManager.game == GTA_VCS ) {
-            setFloat(addr+0x30, 2000.0f); // move far away
-            setFloat(addr+0x34, 2000.0f); //
-            setFloat(addr+0x38, -250.0f); // move map bottom limit to make game take care of it automatically
+            Write(float, addr+0x30, 2000.0f); // move far away
+            Write(float, addr+0x34, 2000.0f); //
+            Write(float, addr+0x38, -250.0f); // move map bottom limit to make game take care of it automatically
           }
         } else if( i == 4 ) { // lock the doors
           setVehicleDoorsLocked(addr, true);
@@ -11412,7 +11415,7 @@ void *touch_object(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       addr = getObjectsTouchedObjectAddress(pobj);
       if( getTypeFromAddress(addr) == WORLDOBJ ) {
         if( i == 0 ) { // 0
-          setFloat(addr+0x38, -150.0f); // just move it under map
+          Write(float, addr+0x38, -150.0f); // just move it under map
 
         } else if( i == 1 ) { // 1
           #ifdef HEXEDITOR
@@ -11686,14 +11689,14 @@ void *camera_topdown(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
       return (int*)status;
 
     case FUNC_APPLY:
-      setFloat(GTA_ADDR(global_camera, 0x0D4, 0x854), 30.00f); // camera distance in Vehicle
-      setFloat(GTA_ADDR(global_camera, 0x13C, 0x890), 30.00f); // camera distance on foot
+      Write(float, GTA_ADDR(global_camera, 0x0D4, 0x854), 30.00f); // camera distance in Vehicle
+      Write(float, GTA_ADDR(global_camera, 0x13C, 0x890), 30.00f); // camera distance on foot
       if( GameManager.gameEboot == GTA_LCS_ULUX80146_0_02 ) { // ULUX v0.02
-        setFloat(global_camera + 0x23C, -2.00f); // keep camera highest point possible
-        setFloat(global_camera + 0x240, -0.03f); // simulate camera move(necessary for vehicle)
+        Write(float, global_camera + 0x23C, -2.00f); // keep camera highest point possible
+        Write(float, global_camera + 0x240, -0.03f); // simulate camera move(necessary for vehicle)
       } else {
-        setFloat(GTA_ADDR(global_camera, 0x24C, 0x0E8), -2.00f); // keep camera highest point possible
-        setFloat(GTA_ADDR(global_camera, 0x250, 0x194), -0.03f); // simulate camera move(necessary for vehicle)
+        Write(float, GTA_ADDR(global_camera, 0x24C, 0x0E8), -2.00f); // keep camera highest point possible
+        Write(float, GTA_ADDR(global_camera, 0x250, 0x194), -0.03f); // simulate camera move(necessary for vehicle)
       } break;
 
     case FUNC_READ_INPUT:
@@ -11743,10 +11746,10 @@ void *dev_flag(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultV
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         if( status ) {
           devflag_disable:
-          setByte(global_developerflag + gp_, 0);
+          Write(bool, global_developerflag + gp_, false);
         } else {
           devflag_enable:
-          setByte(global_developerflag + gp_, 1);
+          Write(bool, global_developerflag + gp_, true);
         }
         status = !status;
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
@@ -11790,14 +11793,14 @@ void gather_helper(uaddr base, float x, float y, float z) {
   int speed = 30; // the lower the faster
 
   /// calculate vectors
-  float x_obj = (getFloat(base+0x30) - x) / speed;
-  float y_obj = (getFloat(base+0x34) - y) / speed;
-  float z_obj = (getFloat(base+0x38) - z) / speed;
+  float x_obj = (Read(float, base+0x30) - x) / speed;
+  float y_obj = (Read(float, base+0x34) - y) / speed;
+  float z_obj = (Read(float, base+0x38) - z) / speed;
 
   /// set vectors
-  setFloat(GTA_ADDR(base, 0x70, 0x140), -x_obj);
-  setFloat(GTA_ADDR(base, 0x74, 0x144), -y_obj);
-  setFloat(GTA_ADDR(base, 0x78, 0x148), -z_obj);
+  Write(float, GTA_ADDR(base, 0x70, 0x140), -x_obj);
+  Write(float, GTA_ADDR(base, 0x74, 0x144), -y_obj);
+  Write(float, GTA_ADDR(base, 0x78, 0x148), -z_obj);
 }
 
 void *gather_spell(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
@@ -11812,9 +11815,9 @@ void *gather_spell(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
 
     case FUNC_APPLY:
       /// calculate position to gather too
-      x = getFloat(pobj+0x30) + ( cosf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 20);
-      y = getFloat(pobj+0x34) + ( sinf( getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 20);
-      z = getFloat(pobj+0x38) + 6.00f;
+      x = Read(float, pobj+0x30) + ( cosf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 20);
+      y = Read(float, pobj+0x34) + ( sinf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 20);
+      z = Read(float, pobj+0x38) + 6.00f;
 
       /// Vehicles
       uaddr base = vehicles_base;
@@ -12115,8 +12118,8 @@ static void test_func() { //for testing only
 
   ///  VCS: Backup water level areas
   /*DEBUG_LOG("Water: ");
-  int startofwater = getInt(GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp) + 0xC;
-  for( int i = startofwater, j = 0; i < startofwater+0x5000; i += 0x01, j++ ) //set water everywhere
+  uaddr startofwater = Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp) + 0xC;
+  for( uaddr i = startofwater, j = 0; i < startofwater+0x5000; i++, j++ ) //set water everywhere
     if( *(unsigned char*)i == 0x80 )
       DEBUG_LOG("0x%X, ", j);
   setTimedTextbox("done", 5);*/
@@ -12180,9 +12183,9 @@ static void test_func() { //for testing only
     0x4E, 0x00
   };
 
-  /* writeFloat(&script[3], getFloat(pplayer + 0x30));
-  writeFloat(&script[8], getFloat(pplayer + 0x34));
-  writeFloat(&script[13], getFloat(pplayer + 0x38)); */
+  /* Write(float, &script[3], Read(float, pplayer + 0x30));
+  Write(float, &script[8], Read(float, pplayer + 0x34));
+  Write(float, &script[13], Read(float, pplayer + 0x38)); */
 
 
   //short id = 130; //vehicle_id
@@ -12197,7 +12200,7 @@ static void test_func() { //for testing only
   base = vehicles_base;
   for( j = 0; j < vehicles_max; j++, base += var_vehobjsize ) {
     if( base != pcar ) { // ignore player's current vehicle
-      // getInt(editor_base_adr + 0x44) & 0x1f0) >> 4
+      // Read(uaddr, editor_base_adr + 0x44) & 0x1f0) >> 4
     setVehicleMakePhysical(base);
     }
   }*/
@@ -12345,32 +12348,32 @@ void *test_switch(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
 
       //memset(&stack[0], 0, sizeof(stack));
 
-      /* x = getFloat(pplayer+0x30);
-      y = getFloat(pplayer+0x34);
-      z = getFloat(pplayer+0x38);
+      /* x = Read(float, pplayer+0x30);
+      y = Read(float, pplayer+0x34);
+      z = Read(float, pplayer+0x38);
       ret = FUN_000bc6d4_checkForGround(&x,auStack48,&iStack16,'\x01','\0','\0',0,0,0,0,'\0');
 
       drawStringNoT(0, 1.0f, 1.0f, 0, 18.0f, 15.0f, 0xCCCCCCCC, "ret: %i, 0x%08X -> 0x%08X 0x%08X", ret, auStack48, &iStack16); */
 
 
-      /*setInt(addr_vehiclesworldspawn, 0xAC);  // vehicle id
-      setFloat(addr_vehiclesworldspawn + 0x4, 1409.0f);
-      setFloat(addr_vehiclesworldspawn + 0x8, -195.0f);
-      setFloat(addr_vehiclesworldspawn + 0xC, 51.0f);
+      /*Write(uint32, addr_vehiclesworldspawn, 0xAC);  // vehicle id
+      Write(float, addr_vehiclesworldspawn + 0x4, 1409.0f);
+      Write(float, addr_vehiclesworldspawn + 0x8, -195.0f);
+      Write(float, addr_vehiclesworldspawn + 0xC, 51.0f);
 
-      setByte(addr_vehiclesworldspawn + 0x18, 0x01); // force spawn
+      Write(bool, addr_vehiclesworldspawn + 0x18, true); // force spawn
 
-      setInt(addr_vehiclesworldspawn + 0x20, 0x00000000);  // gametime
-      setInt(addr_vehiclesworldspawn + 0x24, 0xFFFFFFFF);  // >> 8 = vehicle slot no
-      setShort(addr_vehiclesworldspawn + 0x28, 0xFFFF);
-      setByte(addr_vehiclesworldspawn + 0x2A, 0);  // not blocked
+      Write(uint32, addr_vehiclesworldspawn + 0x20, 0x00000000);  // gametime
+      Write(uint32, addr_vehiclesworldspawn + 0x24, 0xFFFFFFFF);  // >> 8 = vehicle slot no
+      Write(uint16, addr_vehiclesworldspawn + 0x28, 0xFFFF);
+      Write(byte, addr_vehiclesworldspawn + 0x2A, 0);  // not blocked
       */
 
 
-      //setByte(global_buttoninput+0x0E, 0xFF);
-      //setByte(global_buttoninput+0x40, 0xFF);
+      //Write(byte, global_buttoninput+0x0E, 0xFF);
+      //Write(byte, global_buttoninput+0x40, 0xFF);
 
-      //setByte(testoffs, 0x00);
+      //Write(byte, testoffs, 0x00);
 
       //if( pcar ) {
       //  testfunc2( pcar );
@@ -12383,7 +12386,7 @@ void *test_switch(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
       }*/
 
 
-    //  setFloat(TEXTADDR(0x37F4DC), -0.75f);
+    //  Write(float, TEXTADDR(0x37F4DC), -0.75f);
 
     //drawGameLog();
 
@@ -12401,18 +12404,18 @@ void *test_switch(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
-        //if( isInMemBounds(savedatakey + gp_) ) {
+        //if( ValidMemAddress(savedatakey + gp_) ) {
           //hex_marker_clear();
           //hex_marker_addx(savedatakey + gp_, 0x10);
-          hexeditor_create(getInt(global_ScriptSpace + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> global_ScriptSpace");
+          hexeditor_create(Read(uaddr, global_ScriptSpace + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> global_ScriptSpace");
         //}
         #endif
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
         #ifdef HEXEDITOR
-        //if( isInMemBounds(savedatakey + gp_) ) {
+        //if( ValidMemAddress(savedatakey + gp_) ) {
           //hex_marker_clear();
           //hex_marker_addx(savedatakey + gp_, 0x10);
-          hexeditor_create(getInt(global_ScriptSpace + gp_) + getInt(global_MainScriptSize + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> global_ScriptSpace + global_MainScriptSize");
+          hexeditor_create(Read(uaddr, global_ScriptSpace + gp_) + Read(usize, global_MainScriptSize + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> global_ScriptSpace + global_MainScriptSize");
         //}
         #endif
       }
@@ -12442,7 +12445,7 @@ void *mp_test(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
 
       x = 5.0f, y = 40.0f;
 
-      drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Game Type: %d", getInt(global_mp_parameters+0x14));
+      drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Game Type: %i", Read(int, global_mp_parameters+0x14));
       /* 0 = Liberty City Survivor
        * 1 = Street Rage
        * 2 = Protection Racket
@@ -12450,20 +12453,20 @@ void *mp_test(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
        * ....
        */
 
-      drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Location: %d", getInt(global_mp_parameters+0x18));
+      drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Location: %i", Read(int, global_mp_parameters+0x18));
       /* 0 = Portland
        * 1 = Staunton
        * 2 = Shoreside
        */
 
-      drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "ScoreLimit: %d", getInt(global_mp_parameters+0x1C));
-      drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "TimeLimit: %d", getInt(global_mp_parameters+0x20));
-      //drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Team Game: %d", getByte(global_mp_parameters + 2));
-      //drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Powerup On: %d", getByte(global_mp_parameters + 1));
-      //drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "RacePowerup: %d", getByte(global_mp_parameters + 4));
-      //drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Race Revr: %d", getByte(global_mp_parameters + 0x10));
+      drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "ScoreLimit: %i", Read(int, global_mp_parameters+0x1C));
+      drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "TimeLimit: %i", Read(int, global_mp_parameters+0x20));
+      //drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Team Game: %d", Read(int8, global_mp_parameters + 2));
+      //drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Powerup On: %d", Read(int8, global_mp_parameters + 1));
+      //drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "RacePowerup: %d", Read(int8, global_mp_parameters + 4));
+      //drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Race Revr: %d", Read(int8, global_mp_parameters + 0x10));
 
-      drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Skip Cut Scene: %d", getByte(global_mp_parameters + 0x38));
+      drawString(ALIGN_LEFT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x, y+=15.0f, WHITE, "Skip Cut Scene: %i", Read(int, (global_mp_parameters + 0x38)));
 
       break;
 
@@ -12472,10 +12475,10 @@ void *mp_test(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
         status = !status; // CROSS
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
-        //if( isInMemBounds(savedatakey + gp_) ) {
+        //if( ValidMemAddress(savedatakey + gp_) ) {
           //hex_marker_clear();
           //hex_marker_addx(savedatakey + gp_, 0x10);
-          hexeditor_create(getInt(global_mp_parameters), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> global_mp_parameters");
+          hexeditor_create(Read(uaddr, global_mp_parameters), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> global_mp_parameters");
         //}
         #endif
       }
@@ -12503,7 +12506,7 @@ void FUN_000B0A18_Patched(uaddr data)
   // Overwriting saved ms_nMillisecondsPerGameMinute to the default value as some cheats (time freeze, realtime clock) can change it
   // and gta idiotically saves it, breaking the save for non-cheaters
   DEBUG_LOG("Overwriting CClock::ms_nMillisecondsPerGameMinute on save to %lu", CClock_ms_nMillisecondsPerGameMinute_default);
-  setInt(data + 0x14, CClock_ms_nMillisecondsPerGameMinute_default);
+  Write(uint32, data + 0x14, CClock_ms_nMillisecondsPerGameMinute_default);
 }
 
 void (*CHud_DrawHealthBar_LCS)(int16 value);

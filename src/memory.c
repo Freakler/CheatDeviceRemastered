@@ -1,0 +1,229 @@
+/*
+ *  CheatDevice Remastered
+ *  Copyright (C) 2017-, Freakler
+ *
+ *  Permission is hereby granted, free of charge, to any person obtaining a copy
+ *  of this software and associated documentation files (the "Software"), to deal
+ *  in the Software without restriction, including without limitation the rights
+ *  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ *  copies of the Software, and to permit persons to whom the Software is
+ *  furnished to do so, subject to the following conditions:
+ *
+ *  The above copyright notice and this permission notice shall be included in
+ *  all copies or substantial portions of the Software.
+ *
+ *  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ *  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ *  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ *  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ *  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ *  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ *  SOFTWARE.
+ */
+
+#include <pspuser.h>
+
+#include "memory.h"
+#include "putils.h"
+#include "main.h"
+#include "logs.h"
+
+static const PspMemConfig pspMemConfigs[] =
+{
+  /*  |---------|
+   *  |         | PSP-1000
+   *  |         | Epinephrine's (Adrenaline v8) High Memory Layout  -> Force Disabled
+   *  |         | ARK-5's (Adrenaline v8) Use Extra Memory          -> Off
+   *  | 32  MiB | PRO CFW's High Memory Layout                      -> OFF
+   *  |         | (L)ME 2.3 CFW's High Memory Layout                -> OFF
+   *  |         | Adrenaline v7 or earlier's Extra Memory           -> OFF
+   *  |         | PPSSPP's plugin.ini memory                        -> 32
+   *  |---------| */
+  { 0x0A000000, PSP_MEM_32MB },
+
+  /*  |---------|
+   *  |         | Epinephrine's (Adrenaline v8) High Memory Layout  -> Force Stable
+   *  | 48  MiB | ARK-5's (Adrenaline v8) Use Extra Memory          -> +16MiB
+   *  |         | PPSSPP's plugin.ini memory                        -> 48
+   *  |---------| */
+  { 0x0B000000, PSP_MEM_48MB },
+
+  /*  |---------|
+   *  |         | Epinephrine's (Adrenaline v8) High Memory Layout  -> Force Max
+   *  |         | ARK-5's (Adrenaline v8) Use Extra Memory          -> MAX
+   *  |         | PRO CFW's High Memory Layout                      -> ON
+   *  | 64  MiB | (L)ME 2.3 CFW's High Memory Layout                -> ON
+   *  |         | Adrenaline v7 or earlier's Extra Memory           -> ON
+   *  |         | PPSSPP's plugin.ini memory                        -> 64
+   *  |         |
+   *  |---------| */
+  { 0x0C000000, PSP_MEM_64MB },
+
+  /*  |---------|
+   *  | 93  MiB | PPSSPP's plugin.ini memory                        -> 93
+   *  |---------| */
+  { 0x0DD00000, PSP_MEM_93MB },
+}; static const array_size pspMemConfigsSize = ARRAY_SIZE(pspMemConfigs);
+
+void GetMemConfig(DeviceMemory *memory)
+{
+  // PSP Fat -> ~24 MB
+  // PSP Slim/Go/Street (~54 MB with High Memory Layout)
+
+  /***************************************************************************************
+                Normal          High Memory
+  Adrenaline    0x09FC0000      0x0BBC0000      -> you can always access the higher memory in Adrenaline up to 0x0C000000 without crashing.. (although the games wont use it)
+  ARK-4         0x09FC0000      0x0B2BF700      -> you can always access the higher memory here too. (4.20.69 r151)
+  ME 2.3        0x09FC0000      0x09FC0000      -> feature not working? (access yes, available to game no)
+  PRO-C2        0x09FC0000      0x09FC0000      -> feature not working? (access yes, available to game no)
+  PPSSPP (64)   0x0C000000
+  PPSSPP (93)   0x0DD00000
+
+  ***************************************************************************************/
+
+  // in PRO-C2 CFW basically plugins load first and extra ram is enabled second
+  // https://github.com/MrColdbird/procfw/blob/d9435ff4af6ba60466b46019393f6bbd1fc72ac0/SystemControl/mediasync_patch.c#L152
+
+  // For high memory support there are always two patches:
+  //  One to make the memory read/write for user
+  //  One to force it into p2 (the user partition)
+
+  if ( !memory ) return;
+
+  SceUID memID = sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER, "Highest Address Check", PSP_SMEM_High, 0x100, NULL);
+  if ( memID < 0 )
+  {
+    ERROR_LOG("sceKernelAllocPartitionMemory() failed!");
+    goto DEFAULT_MEM_CONFIG;
+  }
+
+  uaddr highestAddress = (uaddr)sceKernelGetBlockHeadAddr(memID);
+  if ( !highestAddress ) goto DEFAULT_MEM_CONFIG;
+
+  sceKernelFreePartitionMemory(memID);
+  highestAddress += 0x100;
+
+  // Find correct mem config type
+  for (array_uidx i = 0; i < pspMemConfigsSize; i++)
+  {
+    const PspMemConfig *memConfig = &pspMemConfigs[i];
+
+    // If it's lower or equal to memconfig's highest mem address, then we found our memconfig!
+    if ( highestAddress <= memConfig->highMemAddr )
+    {
+      memory->MemoryConfig = memConfig->configType;
+      memory->HighestMemoryAddr = memConfig->highMemAddr;
+      memory->ExtraMemory = memConfig->configType != PSP_MEM_32MB;
+      return;
+    }
+  }
+
+  DEFAULT_MEM_CONFIG:
+  {
+    // Config not found...
+    memory->MemoryConfig = PSP_MEM_UNK_SIZE;
+    memory->HighestMemoryAddr = 0x0A000000;
+    memory->ExtraMemory = false;
+  }
+}
+
+DeviceMemory pluginMemory =
+{
+  .LowestMemoryAddr           = 0x08400000, // PSP's lowest valid address
+  .HighestMemoryAddr          = 0x0A000000, // PSP's highest valid address (set at plugin start)
+  .MemoryConfig               = PSP_MEM_32MB,
+  .ExtraMemory                = false,
+};
+
+void ClearICache(uaddr address)
+{
+  /// https://wololo.net/talk/viewtopic.php?t=11656
+  /// https://www.romhacking.net/forum/index.php?topic=25734.0
+  /// http://www.ethernut.de/en/documents/arm-inline-asm.html
+  /// https://wiki.osdev.org/Inline_Assembly
+  /// asm(code : output operand list : input operand list : clobber list);
+
+  // DEBUG_LOG("ClearICache(0x%08X)", address);
+
+  __asm__ volatile ( // volatile so compiler won't mess with this
+    "cache 8, 0(%0)\n"
+    :
+    : "r"(address)
+    : "memory"
+  );
+}
+
+bool ValidMemAddress(uaddr address) {
+  return (address >= pluginMemory.LowestMemoryAddr && address < pluginMemory.HighestMemoryAddr);
+}
+
+#if MEMCHECK
+
+static __attribute__((noinline, cold)) void BadAddr(uaddr a, usize n)
+{
+  ERROR_LOG("Bad addr: 0x%08X (size/arg: %X)", a, n);
+}
+#define CHECKMEMADDR(a, n, onfail) \
+  do { if ( !ValidMemAddress(a) ) { BadAddr((a), (n)); onfail; } } while (0)
+  
+#else
+#define CHECKMEMADDR(a, n, onfail) ((void)0)
+#endif
+
+#if MEMCHECK // Defined in main.h if this is disabled
+void ReadMemoryRaw(uaddr address, void *out, usize typeSize)
+{
+  CHECKMEMADDR(address, typeSize, { memset(out, 0, typeSize); return; });
+  memcpy(out, (const void *)address, typeSize);
+}
+
+void WriteMemoryRaw(uaddr address, const void *value, usize typeSize)
+{
+  CHECKMEMADDR(address, typeSize, return);
+  memcpy((void *)address, value, typeSize);
+}
+#endif
+
+bool ReadBit(uaddr address, uint8 pos)
+{
+  return (Read(uint8, address) & BIT(pos & (BitsByte-1))) != 0;
+}
+
+void WriteBit(uaddr address, bool value, uint8 pos)
+{
+  uint8 mask = BIT(pos & (BitsByte-1));
+  uint8 byte = Read(uint8, address);
+
+  Write(uint8, address, value ? (byte | mask) : (byte & ~mask));
+}
+
+uint8 ReadNibble(uaddr address, uint8 nibble)
+{
+  return (Read(uint8, address) >> ((nibble & 1) * 4)) & 0xF;
+}
+
+void WriteNibble(uaddr address, uint8 value, uint8 nibble)
+{
+  uint8 shift = (nibble & 1) * 4;
+  uint8 mask  = 0xF << shift;
+  uint8 byte  = Read(uint8, address);
+
+  Write(uint8, address, (byte & ~mask) | ((value & 0xF) << shift));
+}
+
+#define MAX_STRING_SIZE 256
+u8str ReadString(uaddr address, bool unicode)
+{
+  static u8char str[MAX_STRING_SIZE];
+  const uint32 step = unicode ? 2 : 1;
+  CHECKMEMADDR(address, unicode, { str[0] = '\0'; return str; });
+  
+  uint32 i = 0;
+  for (; i < MAX_STRING_SIZE - 1; i++) {
+    u8char c = *(const u8str)(address + i * step);
+    if (!c) break;
+    str[i] = c;
+  } str[i] = '\0';
+
+  return str;
+}

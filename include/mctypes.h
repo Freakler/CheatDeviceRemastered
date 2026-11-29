@@ -329,4 +329,32 @@ typedef ScePspFMatrix4  Matrix4D;
 #define UNUSED    __attribute__((unused))
 #endif
 
+typedef union
+{
+  bool    bool_;
+  bool    bools[sizeof(uint32) / sizeof(bool)];
+
+  int8    int8_;
+  int8    int8s_[sizeof(uint32) / sizeof(int8)];
+
+  uint8   uint8_;
+  uint8   uint8s[sizeof(uint32) / sizeof(uint8)];
+
+  int16   int16_;
+  int16   int16s[sizeof(uint32) / sizeof(int16)];
+
+  uint16  uint16_;
+  uint16  uint16s[sizeof(uint32) / sizeof(uint16)];
+
+  int32   int32_;
+  uint32  uint32_;
+  float32 float32_;
+
+  void   *ptr;
+} Bit32Var;
+
+#ifndef BIT32VAR
+#define BIT32VAR(type, val) (Bit32Var){ .CONCAT(type, _) = val }
+#endif
+
 #endif /* MCTYPES_H */

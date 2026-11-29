@@ -150,44 +150,23 @@ u8str getFolderModificationDate(const u8str folder, u8str out, usize size)
 }
 #endif
 
-void clearICacheFor(uaddr address)
-{
-  /// https://wololo.net/talk/viewtopic.php?t=11656
-  /// https://www.romhacking.net/forum/index.php?topic=25734.0
-  /// http://www.ethernut.de/en/documents/arm-inline-asm.html
-  /// https://wiki.osdev.org/Inline_Assembly
-  /// asm(code : output operand list : input operand list : clobber list);
+// // because of memory alignment
+// void Write(uint16, byte *address, short value)
+// {
+//   memcpy(address, &value, sizeof(value));
+// }
 
-  //__asm__("li $t0,0x08A0E898\n"); //this works.. but i want to store "address"
+// // because of memory alignment
+// void writeInteger(byte *address, int value)
+// {
+//   memcpy(address, &value, sizeof(value));
+// }
 
-  // DEBUG_LOG("clearICacheFor(0x%08X)", address);
-
-  __asm__ volatile ( // volatile so compiler won't mess with this
-    "cache 8, 0(%0)\n"
-    :
-    : "r"(address)
-    : "memory"
-  );
-}
-
-
-// because of memory alignment
-void writeShort(byte *address, short value)
-{
-  memcpy(address, &value, sizeof(value));
-}
-
-// because of memory alignment
-void writeInteger(byte *address, int value)
-{
-  memcpy(address, &value, sizeof(value));
-}
-
-// because of memory alignment
-void writeFloat(byte *address, float value)
-{
-  memcpy(address, &value, sizeof(value));
-}
+// // because of memory alignment
+// void Write(float, byte *address, float value)
+// {
+//   memcpy(address, &value, sizeof(value));
+// }
 
 u8str _fgets(u8str s, usize size, SceUID stream) {
   int read = sceIoRead(stream, s, size - 1);
@@ -231,106 +210,6 @@ void makedirs(const u8str path)
     (((u32 *)i)[0]) = color;
   }
 } */
-
-
-static const PspMemConfig pspMemConfigs[] =
-{
-  /*  |---------|
-   *  |         | PSP-1000
-   *  |         | Epinephrine's (Adrenaline v8) High Memory Layout  -> Force Disabled
-   *  |         | ARK-5's (Adrenaline v8) Use Extra Memory          -> Off
-   *  | 32  MiB | PRO CFW's High Memory Layout                      -> OFF
-   *  |         | (L)ME 2.3 CFW's High Memory Layout                -> OFF
-   *  |         | Adrenaline v7 or earlier's Extra Memory           -> OFF
-   *  |         | PPSSPP's plugin.ini memory                        -> 32
-   *  |---------| */
-  { 0x0A000000, PSP_MEM_32MB },
-
-  /*  |---------|
-   *  |         | Epinephrine's (Adrenaline v8) High Memory Layout  -> Force Stable
-   *  | 48  MiB | ARK-5's (Adrenaline v8) Use Extra Memory          -> +16MiB
-   *  |         | PPSSPP's plugin.ini memory                        -> 48
-   *  |---------| */
-  { 0x0B000000, PSP_MEM_48MB },
-
-  /*  |---------|
-   *  |         | Epinephrine's (Adrenaline v8) High Memory Layout  -> Force Max
-   *  |         | ARK-5's (Adrenaline v8) Use Extra Memory          -> MAX
-   *  |         | PRO CFW's High Memory Layout                      -> ON
-   *  | 64  MiB | (L)ME 2.3 CFW's High Memory Layout                -> ON
-   *  |         | Adrenaline v7 or earlier's Extra Memory           -> ON
-   *  |         | PPSSPP's plugin.ini memory                        -> 64
-   *  |         |
-   *  |---------| */
-  { 0x0C000000, PSP_MEM_64MB },
-
-  /*  |---------|
-   *  | 93  MiB | PPSSPP's plugin.ini memory                        -> 93
-   *  |---------| */
-  { 0x0DD00000, PSP_MEM_93MB },
-}; static const array_size pspMemConfigsSize = ARRAY_SIZE(pspMemConfigs);
-
-void GetMemConfig(CFWMemory *memory)
-{
-  // PSP Fat -> ~24 MB
-  // PSP Slim/Go/Street (~54 MB with High Memory Layout)
-
-  /***************************************************************************************
-                Normal          High Memory
-  Adrenaline    0x09FC0000      0x0BBC0000      -> you can always access the higher memory in Adrenaline up to 0x0C000000 without crashing.. (although the games wont use it)
-  ARK-4         0x09FC0000      0x0B2BF700      -> you can always access the higher memory here too. (4.20.69 r151)
-  ME 2.3        0x09FC0000      0x09FC0000      -> feature not working? (access yes, available to game no)
-  PRO-C2        0x09FC0000      0x09FC0000      -> feature not working? (access yes, available to game no)
-  PPSSPP (64)   0x0C000000
-  PPSSPP (93)   0x0DD00000
-
-  ***************************************************************************************/
-
-  // in PRO-C2 CFW basically plugins load first and extra ram is enabled second
-  // https://github.com/MrColdbird/procfw/blob/d9435ff4af6ba60466b46019393f6bbd1fc72ac0/SystemControl/mediasync_patch.c#L152
-
-  // For high memory support there are always two patches:
-  //  One to make the memory read/write for user
-  //  One to force it into p2 (the user partition)
-
-  if ( !memory ) return;
-
-  SceUID memID = sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER, "Highest Address Check", PSP_SMEM_High, 0x100, NULL);
-  if ( memID < 0 )
-  {
-    ERROR_LOG("sceKernelAllocPartitionMemory() failed!");
-    goto DEFAULT_MEM_CONFIG;
-  }
-
-  uaddr highestAddress = (uaddr)sceKernelGetBlockHeadAddr(memID);
-  if ( !highestAddress ) goto DEFAULT_MEM_CONFIG;
-
-  sceKernelFreePartitionMemory(memID);
-  highestAddress += 0x100;
-
-  // Find correct mem config type
-  for (array_uidx i = 0; i < pspMemConfigsSize; i++)
-  {
-    const PspMemConfig *memConfig = &pspMemConfigs[i];
-
-    // If it's lower or equal to memconfig's highest mem address, then we found our memconfig!
-    if ( highestAddress <= memConfig->highMemAddr )
-    {
-      memory->MemoryConfig = memConfig->configType;
-      memory->HighestMemoryAddr = memConfig->highMemAddr;
-      memory->ExtraMemory = memConfig->configType != PSP_MEM_32MB;
-      return;
-    }
-  }
-
-  DEFAULT_MEM_CONFIG:
-  {
-    // Config not found...
-    memory->MemoryConfig = PSP_MEM_UNK_SIZE;
-    memory->HighestMemoryAddr = 0x0A000000;
-    memory->ExtraMemory = false;
-  }
-}
 
 bool checkCoordinateInsideArea(float a, float b, float c, float x, float y, float z, float radius)
 {

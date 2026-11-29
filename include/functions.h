@@ -104,31 +104,6 @@ extern void (* RefreshActorSkin)(int ped_obj);
 
 ////////////////////////////////////
 
-extern bool isInMemBounds(uaddr valtocheck);
-
-extern void setBit(uaddr adr, uint8 bit, bool boolean);
-
-extern void setInt(uaddr adr, int value);
-extern int getInt(uaddr adr);
-
-extern void setShort(uaddr adr, short value);
-extern short getShort(uaddr adr);
-
-extern void setByte(uaddr adr, byte value);
-extern byte getByte(uaddr adr);
-
-extern void setNibbleLow(uaddr adr, uint8 value);
-extern uint8 getNibbleLow(uaddr adr);
-
-extern void setNibbleHigh(uaddr adr, uint8 value);
-extern uint8 getNibbleHigh(uaddr adr);
-
-extern void setFloat(uaddr adr, float value);
-extern float getFloat(uaddr adr);
-
-extern void setString(uaddr adr, u8str string, bool unicode);
-extern u8str getString(uaddr adr, bool unicode);
-
 #ifdef SAVEDITOR
 extern u8char *getSavedataKey();
 #endif
@@ -284,7 +259,7 @@ extern void setClockMultiplier(int16 val);
 extern void setClockTime(uint8 hours, uint8 minutes, uint8 seconds);
 extern void setClockHours(uint8 hours);
 extern void setClockFreeze(bool boolean);
-extern uint16 getWeather();
+extern int16 getWeather();
 
 extern uint32 getGametime();
 extern bool getMultiplayer();
@@ -332,7 +307,7 @@ extern void createGarageVehicle(uaddr garage_base_adr, uint16 id, float x, float
 
 extern int8 getIdeType(array_uidx id);
 extern array_idx getFirstIdeOfType(int8 type);
-extern int getLastIdeOfType(int8 type);
+extern array_idx getLastIdeOfType(int8 type);
 extern u8str getIdeTypeName(uint8 no);
 extern uaddr getAddressOfIdeSlotForID(array_uidx id);
 extern usize getIdeSlotSizeByType(uint8 no);
@@ -344,7 +319,7 @@ extern u8str getRealVehicleNameViaID(uint16 id);
 extern u8str getGxtIdentifierForVehicleViaID(uint16 id);
 extern u8str vcs_getNameForPedViaID(uint16 id);
 
-extern u8str getRadioStationName(uint32 no);
+extern u8str getRadioStationName(uint8 no);
 
 extern u8str removeColor(u8str string);
 
@@ -357,7 +332,7 @@ extern void setPedSkin(int ped_handle, const u8str name);
 extern usize removeIPLObjectsCollision(uint16 id);
 
 extern uaddr getParticleOffsetFor(const u8str name);
-extern u8str getPedstatName(uint32 no);
+extern u8str getPedstatName(uint8 no);
 
 
 /// SCM
@@ -366,7 +341,5 @@ extern void CustomScriptPlace(const byte *script, uaddr address, usize size);
 extern void CustomScriptExecute(uaddr address);
 
 extern int getScriptGlobalValue(uint32 var);
-
-extern CFWMemory pluginMemory;
 
 #endif

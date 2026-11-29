@@ -35,7 +35,7 @@
 
 #define LITE      OFF // 'Lite' version with less features for more memory on PSP-1000
 #define LOGGING   OFF  // General Logging (DEBUG, INFO, WARNING, ERROR)
-#define MEMCHECK  ON  // memory bounds check (faster memory operations if disabled but crash on out-of-bounds access)
+#define MEMCHECK  ON  // memory bounds check (faster and lighter memory operations if disabled but crash on out-of-bounds access)
 
 #if !LITE
  #define NAMERESOLV   // ( ~10  KB ) name resolver system for translating hashes

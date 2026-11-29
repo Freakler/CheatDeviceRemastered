@@ -52,6 +52,7 @@
 #include "mctypes.h"
 #include "platform.h"
 #include "game.h"
+#include "memory.h"
 
 PSP_MODULE_INFO(PLUGIN_NAME, PSP_MODULE_USER, PLUGIN_VERSION_MAJOR, PLUGIN_VERSION_MINOR);
 
@@ -1165,11 +1166,11 @@ static void userscript_run(u8str currentfile)
   extern uaddr gp_;
 
   /// relative offset where script will be placed to MAIN = 0 (important for calculating label jumps!)
-  uaddr roff = getInt(global_MainScriptSize + gp_) + getInt(global_LargestMissionScriptSize + gp_) - SCRIPT_SIZE;
+  uaddr roff = Read(uaddr, global_MainScriptSize + gp_) + Read(uaddr, global_LargestMissionScriptSize + gp_) - SCRIPT_SIZE;
   //DEBUG_LOG("roff: 0x%08X", roff);
 
   /// physical address where script will be placed
-  uaddr addr = (uaddr)getInt(global_ScriptSpace + gp_) + roff;
+  uaddr addr = Read(uaddr, global_ScriptSpace + gp_) + roff;
   //DEBUG_LOG("addr: 0x%08X", addr);
 
 
@@ -1438,15 +1439,15 @@ static void userscript_run(u8str currentfile)
               if( tempint == 0 ) { // not found
                 /// check if this is a script name in MAIN maybe //////////////////// experimental ////////////////
                 uaddr address = 0;
-                usize main_size = getInt(global_MainScriptSize + gp_);
-                uaddr script_space = getInt(global_ScriptSpace + gp_);
+                usize main_size = Read(usize, global_MainScriptSize + gp_);
+                uaddr script_space = Read(uaddr, global_ScriptSpace + gp_);
                 for( address = script_space; address < script_space + main_size; address++ )
                 {
                   u8str curr_string = (u8str)address;
                   if( curr_string[0] == token[0] && curr_string[1] == token[1] ) // first because faster
                   {
                     //DEBUG_LOG("'%s' vs '%s'", token, getString(address, 0));
-                    if( !strcmp(token, getString(address, 0)) )
+                    if( !strcmp(token, ReadString(address, false)) )
                     {
                       USERSCRIPT_LOG("string '%s' found @ 0x%08X in mainscript", token, address - script_space);
 
@@ -1518,7 +1519,7 @@ static void userscript_run(u8str currentfile)
               extern uaddr ptr_gxtloadadr;
 
               // not found in GXT
-              if( strlen(identifier) > 7 || (getShort(LoadStringFromGXT(getInt(ptr_gxtloadadr + gp_), identifier)) == 0x0000) )
+              if( strlen(identifier) > 7 || (Read(wchar, LoadStringFromGXT(Read(uaddr, ptr_gxtloadadr + gp_), identifier)) == '\0') )
               {
                 USERSCRIPT_LOG("not found in GXT.."); // could be custom string or special string at this point
 
@@ -1871,8 +1872,8 @@ static void userscript_run(u8str currentfile)
         ///patch the debug menu scroll for LCS
         if( LCS && strcmp(linehandle, "patchDBGMENU") == 0 ) {
           uaddr address = 0;
-          int main_size = getInt(global_MainScriptSize + gp_);
-          int script_space = getInt(global_ScriptSpace + gp_);
+          usize main_size = Read(usize, global_MainScriptSize + gp_);
+          uaddr script_space = Read(uaddr, global_ScriptSpace + gp_);
           for(address = script_space; address < script_space + main_size; address++) {
             if( *(byte*)(address) == 0x4D &&
               *(byte*)(address+15) == 0x0F &&
@@ -2552,7 +2553,7 @@ static void editor_draw() {
       editor_block_current = editor_worldobj_current;
       editor_base_adr = editor_firstobj + (editor_block_current * editor_blocksize); // calc base address
       if( getWorldObjectIsActive(editor_base_adr) ){
-        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i    %s: %s", _t("Slot"), editor_block_current+1, editor_blocks, _t("ID"), getShort(editor_base_adr+0x58), _t("Name"), getModelNameViaID(getShort(editor_base_adr+0x58), waittime)); // block menu
+        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i    %s: %s", _t("Slot"), editor_block_current+1, editor_blocks, _t("ID"), Read(uint16, editor_base_adr+0x58), _t("Name"), getModelNameViaID(Read(uint16, editor_base_adr+0x58), waittime)); // block menu
         editor_draw_lower = true; // there is a obj here
       } else {
         snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u", _t("Slot"), editor_block_current+1, editor_blocks ); // block menu
@@ -2565,7 +2566,7 @@ static void editor_draw() {
       editor_block_current = editor_businessobj_current;
       editor_base_adr = editor_firstobj + (editor_block_current * editor_blocksize); // calc base address
       if( getWorldObjectIsActive(editor_base_adr) ){
-        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i    %s: %s", _t("Slot"), editor_block_current+1, editor_blocks, _t("ID"), getShort(editor_base_adr+0x58), _t("Name"), getModelNameViaID(getShort(editor_base_adr+0x58), waittime) ); // block menu
+        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i    %s: %s", _t("Slot"), editor_block_current+1, editor_blocks, _t("ID"), Read(uint16, editor_base_adr+0x58), _t("Name"), getModelNameViaID(Read(uint16, editor_base_adr+0x58), waittime) ); // block menu
         editor_draw_lower = true; // there is a obj here
       } else {
         snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u", _t("Slot"), editor_block_current+1, editor_blocks ); // block menu
@@ -2616,9 +2617,9 @@ static void editor_draw() {
       snprintf(buffer_top0, sizeof(buffer_top0), "%s: %i", _t("Slot"), editor_garageslot_current+1 );
       if( getGarageVehicleSlotIsActive(editor_base_adr) ){ // vehicle id for detecting if slot is used
         ///print vehicle name
-        /*snprintf(buffer_top1, sizeof(buffer_top1), "%s", getRealVehicleNameViaID(getShort(editor_base_adr))); // buffer_top1 kurz zweckentfremden!
+        /*snprintf(buffer_top1, sizeof(buffer_top1), "%s", getRealVehicleNameViaID(Read(uint16, editor_base_adr))); // buffer_top1 kurz zweckentfremden!
         if( STR_EMPTY(buffer_top1) ) // some vehicles don't have translations..
-          snprintf(buffer_top1, sizeof(buffer_top1), "%s", getGxtIdentifierForVehicleViaID(getShort(editor_base_adr))); // ..use the GXT identifier-name then
+          snprintf(buffer_top1, sizeof(buffer_top1), "%s", getGxtIdentifierForVehicleViaID(Read(uint16, editor_base_adr))); // ..use the GXT identifier-name then
         snprintf(buffer_top0, sizeof(buffer_top0), "%s     '%s'", buffer_top0, buffer_top1);*/
         editor_draw_lower = true; // allowed
 
@@ -2634,10 +2635,10 @@ static void editor_draw() {
       editor_block_current = editor_vehiclespawn_current;
       editor_base_adr = editor_firstobj + (editor_block_current * editor_blocksize); // calc base address
       if( getVehicleWorldSpawnSlotIsActive(editor_base_adr) ){ // getPickupIsCollectable() alternative
-        u8str vehicle_name = getRealVehicleNameViaID(getInt(editor_base_adr));
-        if ( STR_EMPTY(vehicle_name) ) vehicle_name = getGxtIdentifierForVehicleViaID(getInt(editor_base_adr)); // some vehicles don't have translations ..use the GXT identifier-name then
+        u8str vehicle_name = getRealVehicleNameViaID(Read(uint16, editor_base_adr));
+        if ( STR_EMPTY(vehicle_name) ) vehicle_name = getGxtIdentifierForVehicleViaID(Read(uint16, editor_base_adr)); // some vehicles don't have translations ..use the GXT identifier-name then
 
-        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i    %s: %s", _t("Slot"), editor_block_current+1, editor_blocks, _t("ID"), getInt(editor_base_adr), _t("Name"), vehicle_name);
+        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i    %s: %s", _t("Slot"), editor_block_current+1, editor_blocks, _t("ID"), Read(uint16, editor_base_adr), _t("Name"), vehicle_name);
 
         ///add custom created indicator
         if( isCustomParkedVehicleSpawnViaSlot(editor_block_current) )
@@ -2665,12 +2666,12 @@ static void editor_draw() {
       editor_block_current = editor_ide_current;
       editor_base_adr = editor_firstobj + (editor_block_current * editor_blocksize); // calc base address
 
-      if( getInt(editor_base_adr) ){ // there is a pointer here
-        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: '%s'   %s: %s", _t("No."), editor_block_current, editor_blocks-1, _t("Type"), getIdeTypeName(getByte(getInt(editor_base_adr)+0x10)), _t("Name"), getModelNameViaHash(getInt(getInt(editor_base_adr)+0x8), waittime)); //block menu
+      if( ValidMemAddress(Read(uaddr, editor_base_adr)) ){ // there is a pointer here
+        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: '%s'   %s: %s", _t("No."), editor_block_current, editor_blocks-1, _t("Type"), getIdeTypeName(Read(uint8, Read(uaddr, editor_base_adr)+0x10)), _t("Name"), getModelNameViaHash(Read(uint32, Read(uaddr, editor_base_adr)+0x8), waittime)); //block menu
         editor_draw_lower = true;
 
-        editor_base_adr = getInt(editor_base_adr);
-        char ide_type = getByte(editor_base_adr+0x10);
+        editor_base_adr = Read(uaddr, editor_base_adr);
+        uint8 ide_type = Read(uint8, editor_base_adr+0x10);
         editor_temp_blocksize = getIdeSlotSizeByType(ide_type); // hardcoded though
         if( ide_type == 0x01 ) // obj
           editor_curmenu = GameManager.game == GTA_LCS ? lcs_ide_obj_menu : vcs_ide_obj_menu;
@@ -2708,7 +2709,7 @@ static void editor_draw() {
 
         editor_base_adr = editor_firstobj + (editor_block_current * editor_blocksize); // calc base address
 
-        if( getInt(editor_base_adr) && getByte( getInt(editor_base_adr) + 0x10 ) == MODELINFO_VEHICLE ) { // there is a pointer here AND its vehicle type
+        if( Read(uaddr, editor_base_adr) && Read(uint8, Read(uaddr, editor_base_adr) + 0x10 ) == MODELINFO_VEHICLE ) { // there is a pointer here AND its vehicle type
           snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u    %s: %s    %s: %s", _t("ID"), editor_block_current, _t("GXT"), getGxtIdentifierForVehicleViaID(editor_block_current), _t("Name"), getRealVehicleNameViaID(editor_block_current));
           editor_temp_blocksize = GameManager.game == GTA_LCS ? 0xF0 : 0xE0; // TODO: (var_handlingcfgslotsize)
           editor_base_adr = getAddressOfHandlingSlotForID(editor_block_current);
@@ -2725,8 +2726,8 @@ static void editor_draw() {
     case EDITOR_BUILDINGSIPL:
       editor_block_current = editor_buildingsIPL_current;
       editor_base_adr = editor_firstobj + (editor_block_current * editor_blocksize); // calc base address
-      if( getShort(editor_base_adr+0x58) ){
-        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i   %s: %s", _t("No."), editor_block_current, editor_blocks-1, _t("ID"), getShort(editor_base_adr+0x58), _t("Name"), getModelNameViaID(getShort(editor_base_adr+0x58), waittime)); //block menu
+      if( Read(uint16, editor_base_adr+0x58) ){
+        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i   %s: %s", _t("No."), editor_block_current, editor_blocks-1, _t("ID"), Read(uint16, editor_base_adr+0x58), _t("Name"), getModelNameViaID(Read(uint16, editor_base_adr+0x58), waittime)); //block menu
         editor_draw_lower = true;
       } else {
         snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u", _t("No."), editor_block_current, editor_blocks-1 ); // block menu
@@ -2738,8 +2739,8 @@ static void editor_draw() {
     case EDITOR_TREADABLESIPL:
       editor_block_current = editor_treadablesIPL_current;
       editor_base_adr = editor_firstobj + (editor_block_current * editor_blocksize); // calc base address
-      if( getShort(editor_base_adr+0x58) ){
-        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i   %s: %s", _t("No."), editor_block_current, editor_blocks-1, _t("ID"), getShort(editor_base_adr+0x58), _t("Name"), getModelNameViaID(getShort(editor_base_adr+0x58), waittime)); //block menu
+      if( Read(uint16, editor_base_adr+0x58) ){
+        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i   %s: %s", _t("No."), editor_block_current, editor_blocks-1, _t("ID"), Read(uint16, editor_base_adr+0x58), _t("Name"), getModelNameViaID(Read(uint16, editor_base_adr+0x58), waittime)); //block menu
         editor_draw_lower = true;
       } else {
         snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u", _t("No."), editor_block_current, editor_blocks-1 ); // block menu
@@ -2751,8 +2752,8 @@ static void editor_draw() {
     case EDITOR_DUMMYSIPL:
       editor_block_current = editor_dummysIPL_current;
       editor_base_adr = editor_firstobj + (editor_block_current * editor_blocksize); // calc base address
-      if( getShort(editor_base_adr+0x58) ){
-        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i   %s: %s", _t("No."), editor_block_current, editor_blocks-1, _t("ID"), getShort(editor_base_adr+0x58), _t("Name"), getModelNameViaID(getShort(editor_base_adr+0x58), waittime)); //block menu
+      if( Read(uint16, editor_base_adr+0x58) ){
+        snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i   %s: %s", _t("No."), editor_block_current, editor_blocks-1, _t("ID"), Read(uint16, editor_base_adr+0x58), _t("Name"), getModelNameViaID(Read(uint16, editor_base_adr+0x58), waittime)); //block menu
         editor_draw_lower = true;
       } else {
         snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u", _t("No."), editor_block_current, editor_blocks-1 ); // block menu
@@ -2768,12 +2769,10 @@ static void editor_draw() {
       editor_draw_lower = true;
 
       /// draw color box
-      if( GameManager.game == GTA_LCS ) cur_color.color32 = getInt(editor_base_adr);
-      if( GameManager.game == GTA_VCS ) {
-        cur_color.color32 = getByte(editor_base_adr);
-        cur_color.color32 += getByte(editor_base_adr+0x1) * 0x100;
-        cur_color.color32 += getByte(editor_base_adr+0x2) * 0x10000;
-        cur_color.a = 255; // add alpha
+      if( GameManager.game == GTA_LCS ) cur_color = Read(CRGBA, editor_base_adr);
+      else {
+        cur_color = Read(CRGBA, editor_base_adr);
+        cur_color.a = 255;
       }
       drawBox((SCREEN_WIDTH/2) - (box_w/2), 200.0f-box_h, box_w, box_h, cur_color); // x, y, width, height, color
       break;
@@ -2785,10 +2784,8 @@ static void editor_draw() {
       editor_draw_lower = true;
 
       /// draw color box
-      cur_color.color32 = getByte(editor_base_adr);
-      cur_color.color32 += getByte(editor_base_adr+0x1) * 0x100;
-      cur_color.color32 += getByte(editor_base_adr+0x2) * 0x10000;
-      cur_color.a = 255; // add alpha
+      cur_color = Read(CRGBA, editor_base_adr);
+      cur_color.a = 255;
       drawBox((SCREEN_WIDTH/2) - (box_w/2), 200.0f-box_h, box_w, box_h, cur_color); // x, y, width, height, color
       break;
 
@@ -2809,7 +2806,7 @@ static void editor_draw() {
     case EDITOR_WEAPONDAT:
       editor_block_current = editor_weaponDAT_current;
       editor_base_adr = editor_firstobj + (editor_block_current * editor_blocksize); // calc base address
-      snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i   %s: %s", _t("No."), editor_block_current, editor_blocks-1, _t("ID"), getShort(editor_base_adr+0x60), _t("Name"), (getShort(editor_base_adr+0x60) > 0) ? getModelNameViaID(getShort(editor_base_adr+0x60), waittime) : "Unarmed"); //block menu
+      snprintf(buffer_top0, sizeof(buffer_top0), "%s: %u/%u      %s: %i   %s: %s", _t("No."), editor_block_current, editor_blocks-1, _t("ID"), Read(uint16, editor_base_adr+0x60), _t("Name"), (Read(uint16, editor_base_adr+0x60) > 0) ? getModelNameViaID(Read(uint16, editor_base_adr+0x60), waittime) : "Unarmed"); //block menu
       editor_draw_lower = true;
       break;
 
@@ -2976,7 +2973,7 @@ static void editor_draw() {
           case TYPE_STRING:
             buffer[0] = '\'';
             array_uidx str_pos = 0;
-            for ( ; str_pos < pre && getByte(adr+str_pos) != 0x00; str_pos++ )
+            for ( ; str_pos < pre && Read(u8char, adr+str_pos) != '\0'; str_pos++ )
             {
               buffer[str_pos+1] = *(u8char*)(adr+str_pos);
             } buffer[str_pos+1] = '\''; buffer[str_pos+2] = '\0';
@@ -3068,9 +3065,9 @@ static void editor_draw() {
       }
 
       if( editor_selector
-        && getFloat(editor_base_adr) != 0.0f    // coordinate is set
-        && getShort(editor_base_adr+0x62) != -1 //
-        && getInt(editor_base_adr+0x1C) == 0    //
+        && Read(float, editor_base_adr) != 0.0f    // coordinate is set
+        && Read(int16, editor_base_adr+0x62) != -1 //
+        && Read(int, editor_base_adr+0x1C) == 0 //
         && editor_base_adr != pcar ) {          // no need to teleport to own coordinates
         drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
@@ -3082,23 +3079,23 @@ static void editor_draw() {
       }
 
       if( editor_selector
-        && getFloat(editor_base_adr+0x30) != 0.0f // coordinate is set
-        && getInt(editor_base_adr+0x40) != 0      //
-        && getByte(editor_base_adr+0x43) == 0x09  //
+        && Read(float, editor_base_adr+0x30) != 0.0f // coordinate is set
+        && Read(int, editor_base_adr+0x40) != 0   //
+        && Read(uint8, editor_base_adr+0x43) == 0x09  //
         && editor_base_adr != pplayer ) {         // no need to teleport to own coordinates
         drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_GARAGE  ) {
-      if(editor_selector && getShort(editor_base_adr) != 0 && getFloat(editor_base_adr+0x4) != 0.0f) { // detect saved vehicle
+      if(editor_selector && Read(uint16, editor_base_adr) != 0 && Read(float, editor_base_adr+0x4) != 0.0f) { // detect saved vehicle
         drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
-      if( editor_selector && getShort(editor_base_adr) == 0 && editor_garageslot_current == 0 ) {
+      if( editor_selector && Read(uint16, editor_base_adr) == 0 && editor_garageslot_current == 0 ) {
         drawLegendMessage(0, 0, COLOR_TEXT, "%s: Generate Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     if( editor_menumode == EDITOR_WORLDOBJ  ) {
-      if( editor_selector && getFloat(editor_base_adr+0x30) != 0.0f && getWorldObjectIsActive(editor_base_adr) ) {
+      if( editor_selector && Read(float, editor_base_adr+0x30) != 0.0f && getWorldObjectIsActive(editor_base_adr) ) {
         drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
       if( editor_selector && editor_base_adr != getObjectsTouchedObjectAddress(pobj) && getObjectsTouchedObjectAddress(pobj) >= editor_firstobj && getObjectsTouchedObjectAddress(pobj) <= editor_lastobj ) {
@@ -3106,7 +3103,7 @@ static void editor_draw() {
       }
     }
   /*if( editor_menumode == EDITOR_BUSINESSOBJ  ) {
-      if( editor_selector && getFloat(editor_base_adr+0x30) != 0.0f ) {
+      if( editor_selector && Read(float, editor_base_adr+0x30) != 0.0f ) {
         drawLegendMessageNoVarg(0, 1, COLOR_TEXT, "SQUARE: Teleport there"); // left side, second row
       }
     }*/
@@ -3117,12 +3114,12 @@ static void editor_draw() {
       }
     }
     if( editor_menumode == EDITOR_PICKUPS  ) {
-      if( editor_selector && getFloat(editor_base_adr) != 0 && getPickupIsActive(editor_base_adr) ) {
+      if( editor_selector && Read(float, editor_base_adr) != 0 && getPickupIsActive(editor_base_adr) ) {
         drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_MAPICONS  ) {
-      if( editor_selector && getMapiconIsActive(editor_base_adr) && (getFloat(GTA_ADDR(editor_base_adr, 0x14, 0x18)) != 0.0f || getMapiconType(editor_base_adr) < 4) ) {
+      if( editor_selector && getMapiconIsActive(editor_base_adr) && (Read(float, GTA_ADDR(editor_base_adr, 0x14, 0x18)) != 0.0f || getMapiconType(editor_base_adr) < 4) ) {
         drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
@@ -3132,7 +3129,7 @@ static void editor_draw() {
       }
     }
     if( editor_menumode == EDITOR_VEHWORLDSPAWNS  ) {
-      if( editor_selector && getFloat(editor_base_adr+(0xC)) != 0 ) {
+      if( editor_selector && Read(float, editor_base_adr+(0xC)) != 0 ) {
         drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
       if( editor_selector && pcar) {
@@ -3140,7 +3137,7 @@ static void editor_draw() {
       }
     }
     if( editor_menumode == EDITOR_BUILDINGSIPL || editor_menumode == EDITOR_TREADABLESIPL || editor_menumode == EDITOR_DUMMYSIPL ) {
-      if( editor_selector && getFloat(editor_base_adr+(0x38)) != 0 ) {
+      if( editor_selector && Read(float, editor_base_adr+(0x38)) != 0 ) {
         drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, second row
       }
 
@@ -3190,31 +3187,31 @@ static void editor_ctrl() {
 
     if( Control.WasPressedThisFrame(Control.config.controlsEditors.TeleportToXYZ) ) {
       //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
-      if( (editor_menumode == EDITOR_PEDOBJ) && getFloat(editor_base_adr+0x30) != 0 && getPedObjectIsActive(editor_base_adr) && editor_base_adr != pplayer ) {
+      if( (editor_menumode == EDITOR_PEDOBJ) && Read(float, editor_base_adr+0x30) != 0 && getPedObjectIsActive(editor_base_adr) && editor_base_adr != pplayer ) {
         editor_trigger = true; // trigger teleport
       }
-      if( (editor_menumode == EDITOR_VEHICLEOBJ) && getFloat(editor_base_adr+0x30) != 0 && getVehicleObjectIsActive(editor_base_adr) && editor_base_adr != pcar ) {
+      if( (editor_menumode == EDITOR_VEHICLEOBJ) && Read(float, editor_base_adr+0x30) != 0 && getVehicleObjectIsActive(editor_base_adr) && editor_base_adr != pcar ) {
         editor_trigger = true; // trigger teleport
       }
-      if( (editor_menumode == EDITOR_WORLDOBJ) && getFloat(editor_base_adr+0x30) != 0 && getWorldObjectIsActive(editor_base_adr) ) {
+      if( (editor_menumode == EDITOR_WORLDOBJ) && Read(float, editor_base_adr+0x30) != 0 && getWorldObjectIsActive(editor_base_adr) ) {
         editor_trigger = true; // trigger teleport
       }
-    /*if( (editor_menumode == EDITOR_BUSINESSOBJ) && getFloat(editor_base_adr+0x30) != 0 ) {
+    /*if( (editor_menumode == EDITOR_BUSINESSOBJ) && Read(float, editor_base_adr+0x30) != 0 ) {
         editor_trigger = true; // trigger teleport
       }*/
-      if( (editor_menumode == EDITOR_PICKUPS) && getFloat(editor_base_adr) != 0 && getPickupIsActive(editor_base_adr) ) {
+      if( (editor_menumode == EDITOR_PICKUPS) && Read(float, editor_base_adr) != 0 && getPickupIsActive(editor_base_adr) ) {
         editor_trigger = true; // trigger teleport
       }
-      if( (editor_menumode == EDITOR_MAPICONS) && getMapiconIsActive(editor_base_adr) && (getFloat(GTA_ADDR(editor_base_adr, 0x14, 0x18)) != 0 || getMapiconType(editor_base_adr) < 4) ) {
+      if( (editor_menumode == EDITOR_MAPICONS) && getMapiconIsActive(editor_base_adr) && (Read(float, GTA_ADDR(editor_base_adr, 0x14, 0x18)) != 0 || getMapiconType(editor_base_adr) < 4) ) {
         editor_trigger = true; // trigger teleport
       }
-      if( editor_menumode == EDITOR_GARAGE && getFloat(editor_base_adr+0x4) != 0 ) {
+      if( editor_menumode == EDITOR_GARAGE && Read(float, editor_base_adr+0x4) != 0 ) {
         editor_trigger = true; // trigger teleport
       }
-      if( editor_menumode == EDITOR_VEHWORLDSPAWNS && getFloat(editor_base_adr+0x4) != 0 ) { // z coordinate is 0.00f for boats so we check x
+      if( editor_menumode == EDITOR_VEHWORLDSPAWNS && Read(float, editor_base_adr+0x4) != 0 ) { // z coordinate is 0.00f for boats so we check x
         editor_trigger = true; // trigger teleport
       }
-      if( (editor_menumode == EDITOR_BUILDINGSIPL || editor_menumode == EDITOR_TREADABLESIPL || editor_menumode == EDITOR_DUMMYSIPL) && getFloat(editor_base_adr+0x30) != 0 ) {
+      if( (editor_menumode == EDITOR_BUILDINGSIPL || editor_menumode == EDITOR_TREADABLESIPL || editor_menumode == EDITOR_DUMMYSIPL) && Read(float, editor_base_adr+0x30) != 0 ) {
         editor_trigger = true; // trigger teleport
       }
       if( editor_menumode == EDITOR_EMPIRE  ) {
@@ -3286,7 +3283,7 @@ static void editor_ctrl() {
         CustomScriptExecute((uaddr)&empire_script_damage); // make game execute it
       }
 
-      if( editor_menumode == EDITOR_GARAGE && getShort(editor_base_adr) == 0 && editor_garageslot_current == 0 ) {
+      if( editor_menumode == EDITOR_GARAGE && Read(uint16, editor_base_adr) == 0 && editor_garageslot_current == 0 ) {
         if( GameManager.game == GTA_LCS && editor_garage_current == 0 ) // Portland
           createGarageVehicle(editor_base_adr, 0xAC, 1158.56f, -270.16f, 17.10f, 0.01f, 0.99f, 0.002f, 0x00, 0x00, 0xA, 0xFF, 0xFF);
 
@@ -3308,7 +3305,7 @@ static void editor_ctrl() {
 
       if( editor_menumode == EDITOR_VEHWORLDSPAWNS ) {
         if( pcar )
-          createParkedVehicleSpawnViaSlot( editor_block_current, pcar_id, getFloat(pcar+0x30), getFloat(pcar+0x34), getFloat(pcar+0x38), (180.0f / M_PI) * getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + ((getFloat(GTA_ADDR(pplayer, 0x4E0, 0x8D0)) < 0.00f) ?  360.0f : 0.0f),  lcs_getVehicleColorBase(pcar), lcs_getVehicleColorStripe(pcar), 0, 0);
+          createParkedVehicleSpawnViaSlot( editor_block_current, pcar_id, Read(float, pcar+0x30), Read(float, pcar+0x34), Read(float, pcar+0x38), (180.0f / M_PI) * Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + ((Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) < 0.00f) ?  360.0f : 0.0f),  lcs_getVehicleColorBase(pcar), lcs_getVehicleColorStripe(pcar), 0, 0);
       }
       //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
     }
@@ -3441,7 +3438,7 @@ static void editor_ctrl() {
                   break;
 
                 case TYPE_NIBBLE_LOW: // eg: 0xE6 & 0xF    -> 0x6    = 0x 0000 0110
-                  c = getByte(adr);
+                  c = Read(uint8, adr);
                   if( (c & 0xF) > 0 ) { //0x6 > 0x0
                     c_new = (c & 0xF) - editor_curmenu[editor_selection_val].step;
                     *(uint8*)(adr) = (c & 0xF0) | (c_new & 0xF); // write low quartet
@@ -3449,7 +3446,7 @@ static void editor_ctrl() {
                   break;
 
                 case TYPE_NIBBLE_HIGH: // eg: 0xE6 >> 4    -> 0xE    = 0x 0000 1110
-                  c = getByte(editor_curmenu[editor_selection_val].addr_offset+editor_base_adr);
+                  c = Read(uint8, editor_curmenu[editor_selection_val].addr_offset+editor_base_adr);
                   if( ((c >> 4) & 0xF) > 0 ) { //0xE6 -> 0x?E -> 0x0E    >     0x0
                      c_new = (c >> 4) - editor_curmenu[editor_selection_val].step;
                      *(uint8*)(adr) = (c & 0x0F) | ((c_new & 0xF) << 4); // write high quartet
@@ -3490,7 +3487,7 @@ static void editor_ctrl() {
                   break;
 
                 case TYPE_NIBBLE_LOW: // eg: 0xE6 & 0xF    -> 0x6    = 0x 0000 0110
-                  c = getByte(adr);
+                  c = Read(uint8, adr);
                   if( (c & 0xF) < 0xF ) { //0x6 < 0xF
                     c_new = (c & 0xF) + editor_curmenu[editor_selection_val].step;
                     *(uint8*)(adr) = (c & 0xF0) | (c_new & 0xF); // write low quartet
@@ -3498,7 +3495,7 @@ static void editor_ctrl() {
                   break;
 
                 case TYPE_NIBBLE_HIGH: // eg: 0xE6 >> 4    -> 0xE    = 0x 0000 1110
-                  c = getByte(adr);
+                  c = Read(uint8, adr);
                   if( ((c >> 4) & 0xF) < 0xF ) { // 0xE6 -> 0x?E -> 0x0E    <     0xF
                      c_new = (c >> 4) + editor_curmenu[editor_selection_val].step;
                      *(uint8*)(adr) = (c & 0x0F) | ((c_new & 0xF) << 4); // write high quartet
@@ -3727,7 +3724,7 @@ static void editor_ctrl() {
     case EDITOR_PEDOBJ:
       editor_pedobj_current = editor_block_current;
       if( editor_trigger ) {
-        SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+0.5f);
+        SetPlayerPosition(Read(float, editor_base_adr+0x30), Read(float, editor_base_adr+0x34), Read(float, editor_base_adr+0x38)+0.5f);
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -3737,7 +3734,7 @@ static void editor_ctrl() {
     case EDITOR_VEHICLEOBJ:
       editor_vehicleobj_current = editor_block_current;
       if( editor_trigger ) {
-        SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
+        SetPlayerPosition(Read(float, editor_base_adr+0x30), Read(float, editor_base_adr+0x34), Read(float, editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -3746,7 +3743,7 @@ static void editor_ctrl() {
     case EDITOR_WORLDOBJ:
       editor_worldobj_current = editor_block_current;
       if( editor_trigger ) {
-        SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
+        SetPlayerPosition(Read(float, editor_base_adr+0x30), Read(float, editor_base_adr+0x34), Read(float, editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -3755,7 +3752,7 @@ static void editor_ctrl() {
   /*case EDITOR_BUSINESSOBJ:
       editor_businessobj_current = editor_block_current;
       if( editor_trigger ) {
-        teleport(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
+        teleport(Read(float, editor_base_adr+0x30), Read(float, editor_base_adr+0x34), Read(float, editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -3764,7 +3761,7 @@ static void editor_ctrl() {
     case EDITOR_PICKUPS:
       editor_pickup_current = editor_block_current;
       if( editor_trigger ) {
-        SetPlayerPosition(getFloat(editor_base_adr), getFloat(editor_base_adr+0x4), getFloat(editor_base_adr+0x8) + 1.00f);
+        SetPlayerPosition(Read(float, editor_base_adr), Read(float, editor_base_adr+0x4), Read(float, editor_base_adr+0x8) + 1.00f);
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -3789,27 +3786,27 @@ static void editor_ctrl() {
           if( slot <= vehicles_max ) {
             uaddr base = vehicles_base + (var_vehobjsize * slot);
             if( getVehicleObjectIsActive(base) )
-              SetPlayerPosition(getFloat(base+0x30), getFloat(base+0x34), getFloat(base+0x38)+2.0f);
+              SetPlayerPosition(Read(float, base+0x30), Read(float, base+0x34), Read(float, base+0x38)+2.0f);
           }
 
         } else if( getMapiconType(editor_base_adr) == 2 ) { // use coordinates from PEDESTRIAN object via slot number
           if( slot <= peds_max ) {
             uaddr base = peds_base + (var_pedobjsize * slot);
             if( getPedObjectIsActive(base) )
-              SetPlayerPosition(getFloat(base+0x30), getFloat(base+0x34), getFloat(base+0x38)+0.5f);
+              SetPlayerPosition(Read(float, base+0x30), Read(float, base+0x34), Read(float, base+0x38)+0.5f);
           }
 
         } else if( getMapiconType(editor_base_adr) == 3 ) { // use coordinates from WORLD object via slot number
           if( slot <= worldobjs_max ) {
             uaddr base = worldobjs_base + (var_wldobjsize * slot);
             if( getWorldObjectIsActive(base) )
-              SetPlayerPosition(getFloat(base+0x30), getFloat(base+0x34), getFloat(base+0x38)+0.5f);
+              SetPlayerPosition(Read(float, base+0x30), Read(float, base+0x34), Read(float, base+0x38)+0.5f);
           }
 
         } else { // use coordinates in blip slot
-          SetPlayerPosition(getFloat(GTA_ADDR(editor_base_adr, 0xC, 0x10)), getFloat(GTA_ADDR(editor_base_adr, 0x10, 0x14)), getFloat(GTA_ADDR(editor_base_adr, 0x14, 0x18)) + 2.00f);
+          SetPlayerPosition(Read(float, GTA_ADDR(editor_base_adr, 0xC, 0x10)), Read(float, GTA_ADDR(editor_base_adr, 0x10, 0x14)), Read(float, GTA_ADDR(editor_base_adr, 0x14, 0x18)) + 2.00f);
         }
-        //closeMenu(); // close menugetFloat(editor_base_adr+)
+        //closeMenu(); // close menuRead(float, editor_base_adr+)
         editor_trigger = false;
       }
       break;
@@ -3817,7 +3814,7 @@ static void editor_ctrl() {
     case EDITOR_GARAGE:
       //editor_garageslot_current = editor_block_current;
       if( editor_trigger ) {
-        SetPlayerPosition(getFloat(editor_base_adr+0x4), getFloat(editor_base_adr+0x8), getFloat(editor_base_adr+0xC)+2.00f);
+        SetPlayerPosition(Read(float, editor_base_adr+0x4), Read(float, editor_base_adr+0x8), Read(float, editor_base_adr+0xC)+2.00f);
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -3841,7 +3838,7 @@ static void editor_ctrl() {
     case EDITOR_VEHWORLDSPAWNS:
       editor_vehiclespawn_current = editor_block_current;
       if( editor_trigger ) {
-        SetPlayerPosition(getFloat(editor_base_adr+0x4), getFloat(editor_base_adr+0x8), getFloat(editor_base_adr+0xC)+2.00f);
+        SetPlayerPosition(Read(float, editor_base_adr+0x4), Read(float, editor_base_adr+0x8), Read(float, editor_base_adr+0xC)+2.00f);
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -3872,7 +3869,7 @@ static void editor_ctrl() {
     case EDITOR_BUILDINGSIPL:
       editor_buildingsIPL_current = editor_block_current;
       if( editor_trigger ) {
-        SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
+        SetPlayerPosition(Read(float, editor_base_adr+0x30), Read(float, editor_base_adr+0x34), Read(float, editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -3880,7 +3877,7 @@ static void editor_ctrl() {
     case EDITOR_TREADABLESIPL:
       editor_treadablesIPL_current = editor_block_current;
       if( editor_trigger ) {
-        SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
+        SetPlayerPosition(Read(float, editor_base_adr+0x30), Read(float, editor_base_adr+0x34), Read(float, editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -3888,7 +3885,7 @@ static void editor_ctrl() {
     case EDITOR_DUMMYSIPL:
       editor_dummysIPL_current = editor_block_current;
       if( editor_trigger ) {
-        SetPlayerPosition(getFloat(editor_base_adr+0x30), getFloat(editor_base_adr+0x34), getFloat(editor_base_adr+0x38)+2.00f);
+        SetPlayerPosition(Read(float, editor_base_adr+0x30), Read(float, editor_base_adr+0x34), Read(float, editor_base_adr+0x38)+2.00f);
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -3965,29 +3962,29 @@ void freecam_create() {
 
   flag_freecam = true; // only set here!
   printinfo = true;
-  setByte(GTA_ADDR(pplayer, 0x560, 0x550) + protofix2, 1); // unbind camera from player
-  setFloat(GTA_ADDR(global_camera, 0xCC, 0x798), 4.0f); // unbind camera from vehicle (by setting camera mode to "4")
+  Write(bool, GTA_ADDR(pplayer, 0x560, 0x550) + protofix2, true); // unbind camera from player
+  Write(float, GTA_ADDR(global_camera, 0xCC, 0x798), 4.0f); // unbind camera from vehicle (by setting camera mode to "4")
 }
 
 static void freecam_draw() {
-  float player_x = getFloat(pplayer+0x30);
-  float player_y = getFloat(pplayer+0x34);
-  float player_z = getFloat(pplayer+0x38);
+  float player_x = Read(float, pplayer+0x30);
+  float player_y = Read(float, pplayer+0x34);
+  float player_z = Read(float, pplayer+0x38);
 
   /// get camera values
-  if( getByte(GTA_ADDR(global_camera, 0x6B+protofix, 0x81A)) == 0x1) { // cutscene
-    camera_x = getFloat(GTA_ADDR(global_camera, 0x9C0+protofix, 0x7F0));
-    camera_y = getFloat(GTA_ADDR(global_camera, 0x9C4+protofix, 0x7F4));
-    camera_z = getFloat(GTA_ADDR(global_camera, 0x9C8+protofix, 0x7F8));
+  if( Read(uint8, GTA_ADDR(global_camera, 0x6B+protofix, 0x81A)) == 0x1 ) { // cutscene
+    camera_x = Read(float, GTA_ADDR(global_camera, 0x9C0+protofix, 0x7F0));
+    camera_y = Read(float, GTA_ADDR(global_camera, 0x9C4+protofix, 0x7F4));
+    camera_z = Read(float, GTA_ADDR(global_camera, 0x9C8+protofix, 0x7F8));
   } else {
-    camera_x = getFloat(GTA_ADDR(global_camera, 0x340+protofix, 0x90));
-    camera_y = getFloat(GTA_ADDR(global_camera, 0x344+protofix, 0x94));
-    camera_z = getFloat(GTA_ADDR(global_camera, 0x348+protofix, 0x98));
+    camera_x = Read(float, GTA_ADDR(global_camera, 0x340+protofix, 0x90));
+    camera_y = Read(float, GTA_ADDR(global_camera, 0x344+protofix, 0x94));
+    camera_z = Read(float, GTA_ADDR(global_camera, 0x348+protofix, 0x98));
   }
-  fov =          getFloat(GTA_ADDR(global_camera, 0x254+protofix, 0x198));
-  cam_coord_x1 = getFloat(GTA_ADDR(global_camera, 0x330+protofix, 0x80));
-  cam_coord_y1 = getFloat(GTA_ADDR(global_camera, 0x334+protofix, 0x84));
-  cam_coord_z1 = getFloat(GTA_ADDR(global_camera, 0x338+protofix, 0x88));
+  fov =          Read(float, GTA_ADDR(global_camera, 0x254+protofix, 0x198));
+  cam_coord_x1 = Read(float, GTA_ADDR(global_camera, 0x330+protofix, 0x80));
+  cam_coord_y1 = Read(float, GTA_ADDR(global_camera, 0x334+protofix, 0x84));
+  cam_coord_z1 = Read(float, GTA_ADDR(global_camera, 0x338+protofix, 0x88));
 
   /// calculate
   radius = 1.00f; // root( a^2 + b^2 + c^2 )
@@ -4029,25 +4026,25 @@ static void freecam_draw() {
   /////////////////////////////////////////////////////////////////////////////////////
 
   /// write back new values
-  if( getByte(GTA_ADDR(global_camera, 0x6B+protofix, 0x81A)) == 0x1 ) { // cutscene
-    setFloat(GTA_ADDR(global_camera, 0x9C0+protofix, 0x7F0), camera_x);
-    setFloat(GTA_ADDR(global_camera, 0x9C4+protofix, 0x7F4), camera_y);
-    setFloat(GTA_ADDR(global_camera, 0x9C8+protofix, 0x7F8), camera_z);
+  if( Read(uint8, GTA_ADDR(global_camera, 0x6B+protofix, 0x81A)) == 0x1 ) { // cutscene
+    Write(float, GTA_ADDR(global_camera, 0x9C0+protofix, 0x7F0), camera_x);
+    Write(float, GTA_ADDR(global_camera, 0x9C4+protofix, 0x7F4), camera_y);
+    Write(float, GTA_ADDR(global_camera, 0x9C8+protofix, 0x7F8), camera_z);
   } else {
-    setFloat(GTA_ADDR(global_camera, 0x340+protofix,  0x90), camera_x);
-    setFloat(GTA_ADDR(global_camera, 0x344+protofix,  0x94), camera_y);
-    setFloat(GTA_ADDR(global_camera, 0x348+protofix,  0x98), camera_z);
+    Write(float, GTA_ADDR(global_camera, 0x340+protofix,  0x90), camera_x);
+    Write(float, GTA_ADDR(global_camera, 0x344+protofix,  0x94), camera_y);
+    Write(float, GTA_ADDR(global_camera, 0x348+protofix,  0x98), camera_z);
   }
 
-  setFloat(GTA_ADDR(global_camera, 0x254+protofix, 0x198), fov);
+  Write(float, GTA_ADDR(global_camera, 0x254+protofix, 0x198), fov);
 
-  setFloat(GTA_ADDR(global_camera, 0x330+protofix, 0x80), cam_coord_x1);
-  setFloat(GTA_ADDR(global_camera, 0x334+protofix, 0x84), cam_coord_y1);
-  setFloat(GTA_ADDR(global_camera, 0x338+protofix, 0x88), cam_coord_z1);
+  Write(float, GTA_ADDR(global_camera, 0x330+protofix, 0x80), cam_coord_x1);
+  Write(float, GTA_ADDR(global_camera, 0x334+protofix, 0x84), cam_coord_y1);
+  Write(float, GTA_ADDR(global_camera, 0x338+protofix, 0x88), cam_coord_z1);
 
-  setFloat(GTA_ADDR(global_camera, 0x360+protofix, 0xD0), cam_coord_x2);
-  setFloat(GTA_ADDR(global_camera, 0x364+protofix, 0xD4), cam_coord_y2);
-  setFloat(GTA_ADDR(global_camera, 0x368+protofix, 0xD8), cam_coord_z2);
+  Write(float, GTA_ADDR(global_camera, 0x360+protofix, 0xD0), cam_coord_x2);
+  Write(float, GTA_ADDR(global_camera, 0x364+protofix, 0xD4), cam_coord_y2);
+  Write(float, GTA_ADDR(global_camera, 0x368+protofix, 0xD8), cam_coord_z2);
 
   /////////////////////////////////////////////////////////////////////////////////////
 
@@ -4077,8 +4074,8 @@ static void freecam_draw() {
     drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 160.0f, 130.0f, COLOR_VALUE, "cam_coord_z2 = %.2f", cam_coord_z2);
     */
 
-    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 30.0f, GREY, "cutscene: %X", getByte(GTA_ADDR(global_camera, 0x6B+protofix, 0x81A)));
-    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 50.0f, GREY, "camera: %X", getByte(GTA_ADDR(global_camera, 0x64+protofix, 0x816)));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 30.0f, GREY, "cutscene: %X", Read(uint8, GTA_ADDR(global_camera, 0x6B+protofix, 0x81A)));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 50.0f, GREY, "camera: %X", Read(uint8, GTA_ADDR(global_camera, 0x64+protofix, 0x816)));
 
     drawString(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 100.0f, GREY, "FOV: %.2f", fov);
 
@@ -4181,8 +4178,8 @@ static void freecam_ctrl()
 
   if( Control.WasPressedThisFrame(Control.config.controlsMenu.ExitEditor) ) {
     flag_freecam = false;
-    setByte(GTA_ADDR(pplayer, 0x560, 0x550) + protofix2, 0); // rebind camera to player
-    setFloat(GTA_ADDR(global_camera, 0xCC, 0x798), 2.0f); // rebind camera to vehicle
+    Write(uint8, GTA_ADDR(pplayer, 0x560, 0x550) + protofix2, false); // rebind camera to player
+    Write(float, GTA_ADDR(global_camera, 0xCC, 0x798), 2.0f); // rebind camera to vehicle
   }
 
   else if( Control.WasPressedThisFrame(Control.config.controlsFreeCamera.ToggleHUD) ) {
@@ -4371,7 +4368,7 @@ static uint8 editbyte_pos     = 0;
 
 static void editbyte_create() {
   flag_editbyte = true; // only set here!
-  editbyte_current = getByte(hex_adr);
+  editbyte_current = Read(byte, hex_adr);
   editbyte_pos = 1;
 }
 
@@ -4417,8 +4414,8 @@ static void editbyte_ctrl() {
     }
   }
   if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
-    setByte(hex_adr, editbyte_current);
-    clearICacheFor(hex_adr); // for PPSSPP
+    Write(uint8, hex_adr, editbyte_current);
+    ClearICache(hex_adr); // for PPSSPP
     flag_editbyte = false;
   }
   if( Control.WasPressedThisFrame(Control.config.controlsMenu.ExitEditor) ) {
@@ -4510,7 +4507,7 @@ void hex_marker_clear() {
 void hexeditor_create(uaddr address, int mode, uaddr low, uaddr high, const u8str infostring) { // init HexEditor
   DEBUG_LOG("%lu: hexeditor_create(%s)", getGametime(), infostring);
 
-  if( isInMemBounds(address) )
+  if( ValidMemAddress(address) )
     hex_adr = address;
   else return;
 
@@ -4695,7 +4692,7 @@ static void hexeditor_draw() {
           SOMECOLOR = BLUE;
 
         /// check if pointer (for different color)
-        } else if( isInMemBounds(current2) ) {
+        } else if( ValidMemAddress(current2) ) {
 
           if( current2 >= TEXTADDR(0x0) && current2 <= TEXTADDR(GameManager.modInfo.TextSize) ) //pointer to TEXT area
             SOMECOLOR = ORANGE;
@@ -4775,7 +4772,7 @@ static void hexeditor_draw() {
         drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 265.0f, 255.0f, RED, "%f", *((float*)(hex_adr)));
 
 
-      if( isInMemBounds((uaddr)getInt(hex_adr)) ) { // link to accessible memory
+      if( ValidMemAddress(Read(uaddr, hex_adr)) ) { // link to accessible memory
         if( flag_use_legend )
           drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 56.0f, 255.0f, RED, "0x%08X", *((int*)(hex_adr)));
         else
@@ -4910,30 +4907,30 @@ static void hexeditor_ctrl() {
   }
 
   else if( Control.BeingPressed(Control.config.controlsHexEditor.Nullify4Bytes) ) {
-    setByte(hex_adr+0x0, 0x00);
-    setByte(hex_adr+0x1, 0x00);
-    setByte(hex_adr+0x2, 0x00);
-    setByte(hex_adr+0x3, 0x00);
-    clearICacheFor(hex_adr); // for PPSSPP
+    Write(uint8, hex_adr+0x0, 0x00);
+    Write(uint8, hex_adr+0x1, 0x00);
+    Write(uint8, hex_adr+0x2, 0x00);
+    Write(uint8, hex_adr+0x3, 0x00);
+    ClearICache(hex_adr); // for PPSSPP
   }
 
   else if ( Control.BeingHeld(Control.config.controlsHexEditor.NullifyByte) )
   {
-    setByte(hex_adr, 0x00); // set zero
-    clearICacheFor(hex_adr); // for PPSSPP
+    Write(uint8, hex_adr, 0x00); // set zero
+    ClearICache(hex_adr); // for PPSSPP
   }
 
   /// open location
   else if( Control.WasPressedThisFrame(Control.config.controlsHexEditor.GoToAddress) ) {
     if( hex_adr % 0x4 == 0x0 )
-      SetPlayerPosition( getFloat(hex_adr), getFloat(hex_adr+0x4), getFloat(hex_adr+0x8) ); // Note: no value check!
+      SetPlayerPosition( Read(float, hex_adr), Read(float, hex_adr+0x4), Read(float, hex_adr+0x8) ); // Note: no value check!
   }
   
   else if ( Control.WasPressedThisFrame(Control.config.controlsHexEditor.TeleportToXYZ) )
   {
-    if( hex_adr % 0x4 == 0x0 && isInMemBounds((uaddr)getInt(hex_adr)) ) { // pointer to accessible memory
+    if( hex_adr % 0x4 == 0x0 && ValidMemAddress(Read(uaddr, hex_adr)) ) { // pointer to accessible memory
       /* old version (drop mode 1)
-      hex_adr = getInt(hex_adr);
+      hex_adr = Read(uaddr, hex_adr);
       hexeditor_address=(hex_adr/0x10)*0x10; //get rid of last hex 0xX
       hexeditor_browse_x = hex_adr-hexeditor_address;
       hexeditor_browse_y = 0;
@@ -4947,7 +4944,7 @@ static void hexeditor_ctrl() {
 
       add_adr_to_history(hex_adr); // add address to history array
       snprintf(hexeditor_infobuffer, sizeof(hexeditor_infobuffer), "> via offset at 0x%08X", hex_adr);
-      hexeditor_create(getInt(hex_adr), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, hexeditor_infobuffer);
+      hexeditor_create(Read(uaddr, hex_adr), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, hexeditor_infobuffer);
     }
   }
 
@@ -5189,9 +5186,9 @@ void draw() { // called by hijacked game function
       drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 390.0f, 144.0f, WHITE, "Z");
       drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 390.0f, 170.0f, WHITE, "R");
 
-      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 117.0f, GREEN, "%.2f", getFloat(pplayer+0x30));
-      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 131.0f, GREEN, "%.2f", getFloat(pplayer+0x34));
-      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 144.0f, GREEN, "%.2f", getFloat(pplayer+0x38));
+      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 117.0f, GREEN, "%.2f", Read(float, pplayer+0x30));
+      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 131.0f, GREEN, "%.2f", Read(float, pplayer+0x34));
+      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 144.0f, GREEN, "%.2f", Read(float, pplayer+0x38));
       drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 170.0f, GREEN, "%.0f", getPedFacingDirectionInDegree(pplayer));
 
    /* if( pcar ) { // beacause og CD
@@ -5345,14 +5342,14 @@ void applyCheats() { // called by hijacked game function
   /// make Dodo flyable
   if( GameManager.game == GTA_LCS && pcar_id == 0xA4 && !flag_menu_running ) {
     if( Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle) ) {  // thrust
-      setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) + getFloat(pcar+0x10) * (getVehicleSpeed() + 5.0f) * 0.001f );
-      setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) + getFloat(pcar+0x14) * (getVehicleSpeed() + 5.0f) * 0.001f );
-      setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) + getFloat(pcar+0x18) * (getVehicleSpeed() + 5.0f) * 0.002f );
+      Write(float, GTA_ADDR(pcar, 0x70, 0x140), Read(float, GTA_ADDR(pcar, 0x70, 0x140)) + Read(float, pcar+0x10) * (getVehicleSpeed() + 5.0f) * 0.001f );
+      Write(float, GTA_ADDR(pcar, 0x74, 0x144), Read(float, GTA_ADDR(pcar, 0x74, 0x144)) + Read(float, pcar+0x14) * (getVehicleSpeed() + 5.0f) * 0.001f );
+      Write(float, GTA_ADDR(pcar, 0x78, 0x148), Read(float, GTA_ADDR(pcar, 0x78, 0x148)) + Read(float, pcar+0x18) * (getVehicleSpeed() + 5.0f) * 0.002f );
 
     } else if(Control.BeingPressed(Control.config.controlsOthers.BrakeVehicle) ) { // brake/reverse
-      setFloat(GTA_ADDR(pcar, 0x70, 0x140), getFloat(GTA_ADDR(pcar, 0x70, 0x140)) - getFloat(pcar+0x10) * 0.002f );
-      setFloat(GTA_ADDR(pcar, 0x74, 0x144), getFloat(GTA_ADDR(pcar, 0x74, 0x144)) - getFloat(pcar+0x14) * 0.002f );
-      setFloat(GTA_ADDR(pcar, 0x78, 0x148), getFloat(GTA_ADDR(pcar, 0x78, 0x148)) - getFloat(pcar+0x18) * 0.005f );
+      Write(float, GTA_ADDR(pcar, 0x70, 0x140), Read(float, GTA_ADDR(pcar, 0x70, 0x140)) - Read(float, pcar+0x10) * 0.002f );
+      Write(float, GTA_ADDR(pcar, 0x74, 0x144), Read(float, GTA_ADDR(pcar, 0x74, 0x144)) - Read(float, pcar+0x14) * 0.002f );
+      Write(float, GTA_ADDR(pcar, 0x78, 0x148), Read(float, GTA_ADDR(pcar, 0x78, 0x148)) - Read(float, pcar+0x18) * 0.005f );
     }
   }
 
@@ -5380,16 +5377,16 @@ void applyOnce() { //called by hijacked game function
 
   /// make RC Cars drivable (this sets "model flag 2" in handling.cfg to "NO_DOORS")
   if( GameManager.game == GTA_LCS ) {
-    setByte(getAddressOfHandlingSlotForID(0xC7) + 0xD0, 16); // HELI (tiny inv. heli)
-    setByte(getAddressOfHandlingSlotForID(0xA9) + 0xD0, 16); // RCBANDIT
-    setByte(getAddressOfHandlingSlotForID(0xD3) + 0xD0, 16); // RCGOBLIN
-    setByte(getAddressOfHandlingSlotForID(0xD4) + 0xD0, 16); // RCRAIDER
-    setByte(getAddressOfHandlingSlotForID(201) + 0xD0, 16); // "DeadDodo"
+    Write(uint8, getAddressOfHandlingSlotForID(0xC7) + 0xD0, 16); // HELI (tiny inv. heli)
+    Write(uint8, getAddressOfHandlingSlotForID(0xA9) + 0xD0, 16); // RCBANDIT
+    Write(uint8, getAddressOfHandlingSlotForID(0xD3) + 0xD0, 16); // RCGOBLIN
+    Write(uint8, getAddressOfHandlingSlotForID(0xD4) + 0xD0, 16); // RCRAIDER
+    Write(uint8, getAddressOfHandlingSlotForID(201) + 0xD0, 16); // "DeadDodo"
   }
 
   /// make "TOPFUN" spawnable (this sets the missing colision model of "TOPFUN" to the "PONY" one)
   if( GameManager.game == GTA_VCS ) {
-    setInt(getAddressOfIdeSlotForID(0xF2) + 0x14, getInt(getAddressOfIdeSlotForID(0xD2) + 0x14));
+    Write(uaddr, getAddressOfIdeSlotForID(0xF2) + 0x14, Read(uaddr, getAddressOfIdeSlotForID(0xD2) + 0x14));
   }
 
   /// set unused gang colors
@@ -5450,8 +5447,8 @@ void applyOnce() { //called by hijacked game function
 
     /// fix Slot 111 (Bobcat with wrong y coordinate)
     uaddr addr = getVehicleWorldSpawnSlotAddress(110);
-    if( getInt(addr) == 0x99 && getInt(addr+0x8) == 0x4405BF5C) { // make sure its a bobcat with the exact wrong coord
-      setFloat(addr+0x8, getFloat(addr+0x8) * -1.0f); // make y negative  (534.99 -> -534.99)
+    if( Read(usize, addr) == 0x99 && FLOATEQL(Read(float, addr+0x8), 534.99f)) { // make sure its a bobcat with the exact wrong coord
+      Write(float, addr+0x8, Read(float, addr+0x8) * -1.0f); // make y negative  (534.99 -> -534.99)
     }
   }
 
@@ -5694,7 +5691,7 @@ void menu_draw() {
             {
               CDRMenuItemCommand * current_command = commands[command_index];
 
-              if ( !current_command || (current_command->inputIsConfig && !isInMemBounds((uaddr)current_command->input.inputPtr)) ||
+              if ( !current_command || (current_command->inputIsConfig && !ValidMemAddress((uaddr)current_command->input.inputPtr)) ||
                   (STR_NULL(current_command->name) || STR_EMPTY(current_command->name)) )
                 break;
               
@@ -6062,13 +6059,13 @@ static void CheckModules() { // PPSSPP only
         #ifdef PREVIEW
         if( GameManager.gameEboot == GTA_LCS_ULUX80146_0_02 ) { // ULUX
           MAKE_DUMMY_FUNCTION(TEXTADDR(0x00076000), 0);
-          clearICacheFor(TEXTADDR(0x00076000));
-          clearICacheFor(TEXTADDR(0x00076004));
+          ClearICache(TEXTADDR(0x00076000));
+          ClearICache(TEXTADDR(0x00076004));
         }
         else if( GameManager.gameEboot == GTA_LCS_ULUS10041_3_00 ) { // LCS US v3.00
           MAKE_DUMMY_FUNCTION(TEXTADDR(0x001BCFD0), 0);
-          clearICacheFor(TEXTADDR(0x001BCFD0));
-          clearICacheFor(TEXTADDR(0x001BCFD4));
+          ClearICache(TEXTADDR(0x001BCFD0));
+          ClearICache(TEXTADDR(0x001BCFD4));
         }
         #endif
         ////////////////////////////////////////////////////////
