@@ -79,6 +79,17 @@
 #define MASK32(val) (uint32 )( (val) & 0xFFFFFFFF         )
 #define MASK64(val) (uint64 )( (val) & 0xFFFFFFFFFFFFFFFF )
 
+#define FUNC_BY_TYPESIZE(x, size8, size16, size32, size64, sizef32, ...) \
+  _Generic((x *)0,                              \
+    float *: (sizef32),                         \
+    default: _Generic((char (*)[sizeof(x)])0,   \
+      char (*)[1]: (size8),                     \
+      char (*)[2]: (size16),                    \
+      char (*)[4]: (size32),                    \
+      char (*)[8]: (size64)                     \
+    )                                           \
+  )
+
 #ifndef VALIDATE_SIZE
 #define VALIDATE_SIZE(type, size) \
   static_assert(sizeof(type) == (size), #type "'s size is not " #size)

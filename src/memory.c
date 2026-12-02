@@ -153,35 +153,62 @@ void ClearICache(uaddr address)
   );
 }
 
+#if MEMCHECK
+
 bool ValidMemAddress(uaddr address) {
   return (address >= pluginMemory.LowestMemoryAddr && address < pluginMemory.HighestMemoryAddr);
 }
 
-#if MEMCHECK
+#define CHECKMEMADDR(a, onfail)         \
+  if ( !ValidMemAddress(a) )            \
+  {                                     \
+    MEM_LOG("Invalid addr: 0x%08X", a); \
+    onfail;                             \
+  }                                     \
 
-static __attribute__((noinline, cold)) void BadAddr(uaddr a, usize n)
+static const uint32 ReadFailedValue = 0;
+
+void *ReadMemoryRaw(uaddr address)
 {
-  ERROR_LOG("Bad addr: 0x%08X (size/arg: %X)", a, n);
+  CHECKMEMADDR(address, { return (void*)&ReadFailedValue; });
+  return (void*)(address);
 }
-#define CHECKMEMADDR(a, n, onfail) \
-  do { if ( !ValidMemAddress(a) ) { BadAddr((a), (n)); onfail; } } while (0)
-  
+
+void WriteMemory8(uaddr address, const uint8 value)
+{
+  CHECKMEMADDR(address, return);
+  *(uint8 *)(address) = value;
+}
+
+void WriteMemory16(uaddr address, const uint16 value)
+{
+  CHECKMEMADDR(address, return);
+  *(uint16 *)(address) = value;
+}
+
+void WriteMemory32(uaddr address, const uint32 value)
+{
+  CHECKMEMADDR(address, return);
+  *(uint32 *)(address) = value;
+}
+
+void WriteMemory64(uaddr address, const uint64 value)
+{
+  CHECKMEMADDR(address, return);
+  *(uint64 *)(address) = value;
+}
+
+void WriteMemoryFloat32(uaddr address, const float value)
+{
+  CHECKMEMADDR(address, return);
+  *(float *)(address) = value;
+}
+
 #else
-#define CHECKMEMADDR(a, n, onfail) ((void)0)
-#endif
 
-#if MEMCHECK // Defined in main.h if this is disabled
-void ReadMemoryRaw(uaddr address, void *out, usize typeSize)
-{
-  CHECKMEMADDR(address, typeSize, { memset(out, 0, typeSize); return; });
-  memcpy(out, (const void *)address, typeSize);
-}
+inline bool ValidMemAddress(uaddr address UNUSED) { return true; }
+#define CHECKMEMADDR(a, onfail)
 
-void WriteMemoryRaw(uaddr address, const void *value, usize typeSize)
-{
-  CHECKMEMADDR(address, typeSize, return);
-  memcpy((void *)address, value, typeSize);
-}
 #endif
 
 bool ReadBit(uaddr address, uint8 pos)
@@ -214,14 +241,14 @@ void WriteNibble(uaddr address, uint8 value, uint8 nibble)
 #define MAX_STRING_SIZE 256
 u8str ReadString(uaddr address, bool unicode)
 {
-  static u8char str[MAX_STRING_SIZE];
-  const uint32 step = unicode ? 2 : 1;
-  CHECKMEMADDR(address, unicode, { str[0] = '\0'; return str; });
+  static u8char str[MAX_STRING_SIZE]; // string to return
+  const uint32 step = 1 + (uint32)unicode; // smart lol
+  CHECKMEMADDR(address, { CLEAR_STR(str); return str; });
   
   uint32 i = 0;
   for (; i < MAX_STRING_SIZE - 1; i++) {
     u8char c = *(const u8str)(address + i * step);
-    if (!c) break;
+    if ( !c ) break; // No more string
     str[i] = c;
   } str[i] = '\0';
 

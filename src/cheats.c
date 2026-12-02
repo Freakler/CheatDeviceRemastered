@@ -4609,11 +4609,16 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
 
           /// weather globals
+          if ( GameManager.game == GTA_LCS )
+          {
           drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 40.0f, YELLOW, "weather: %i, %i, %i",
-            GameManager.game == GTA_LCS
-                ? (Read(int16, global_weather), Read(int16, global_weather + 0x2), Read(int16, global_weather + 0x84))
-                : (Read(int16, global_weather + gp), Read(int16, global_weather + 0x8 + gp), Read(int16, global_weather + 0x794 + gp))
-          );
+              Read(int16, global_weather), Read(int16, global_weather + 0x2), Read(int16, global_weather + 0x84));
+          }
+          else
+          {
+            drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 40.0f, YELLOW, "weather: %i, %i, %i",
+              Read(int16, global_weather + gp), Read(int16, global_weather + 0x8 + gp), Read(int16, global_weather + 0x794 + gp));
+          }
 
            /// global_currentisland
           drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 60.0f, YELLOW, "island = %i", island);
@@ -7284,7 +7289,7 @@ void *nitro(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValu
           if( exhaust_backup == 0 ) {
             exhaust_backup = Read(uaddr, GTA_ADDR(exhaust_offs, 0x70, 0x60));
           }
-          Write(CRGBA, GTA_ADDR(exhaust_offs, 0x70, 0x60), (CRGBA){ .a = 0x00, .r = 0x11, .g = 0x11, .b = 0xCC} ); // blue-ish
+          Write(uint32, GTA_ADDR(exhaust_offs, 0x70, 0x60), 0x00CC1111); // blue-ish
         }
 
         if( pcar && Control.BeingPressed(Control.config.controlsOthers.AccelerateVehicle) && !flag_menu_running && isVehicleInAir( pcar ) == 0 && isVehicleUpsideDown( pcar ) == 0 ) {
@@ -8146,7 +8151,7 @@ bool alt_gravity_button_pressed = false;
 void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
   static float gravity = 1.0f; // 2.0g * 0.008f = 0.016f
-  static float val;
+  static Bit32Var val;
   int val2;
 
   switch( callInfo.callType ) {
@@ -8164,8 +8169,8 @@ void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
     case FUNC_APPLY:
       /// whats tis fuckery (basically: 0.008f = 0x3C03126F >> 16 = 0x3C03)
-      val = (gravity * 0.008f);
-      val2 = Read(int, (uaddr)&val) >> 16;
+      val.float32_ = (gravity * 0.008f);
+      val2 = val.int32_ >> 16;
 
       if( (gravity_reverse && ( Control.BeingPressed(INPUT_UP) ) && !flag_menu_running) || alt_gravity_button_pressed) { // flag_menu_stop will prevent going up in menu trigger it
         val2 -= 0x8000; // make negative
@@ -8228,16 +8233,16 @@ void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
       /// set Gravity value
       if( defaultValue > 200 ) { // 200 can be set back to 0 at some point (fix for old configs)
-        val = ((float)defaultValue - 1000.0f) / 10.0f; // gravity value from config eg: 1.2f for 1.2g
+        val.float32_ = ((float)defaultValue - 1000.0f) / 10.0f; // gravity value from config eg: 1.2f for 1.2g
         //DEBUG_LOG("defaultValue: '0x%X'", defaultValue);
         //DEBUG_LOG("val: '%f'", val);
-      } else val = 1.0f;
+      } else val.float32_ = 1.0f;
 
-      if( val == 1.0f && !gravity_reverse ) {
+      if( FLOATEQL(val.float32_, 1.0f) && !gravity_reverse ) {
         status = false;
 
-      } else if( val >= -12.0f && val <= 30.0f ) {
-        gravity = val;
+      } else if( val.float32_ >= -12.0f && val.float32_ <= 30.0f ) {
+        gravity = val.float32_;
         status = true;
 
       } else { // complete reset

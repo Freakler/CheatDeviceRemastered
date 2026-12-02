@@ -24,7 +24,8 @@
 #ifndef MEMORY_H_
 #define MEMORY_H_
 
-#include <mctypes.h>
+#include "mctypes.h"
+#include "putils.h"
 #include "main.h"
 #include "logs.h"
 
@@ -64,7 +65,6 @@ typedef struct
 } PspMemConfig;
 
 extern void ClearICache(uaddr address);
-extern bool ValidMemAddress(uaddr address);
 
 typedef struct
 {
@@ -77,32 +77,39 @@ typedef struct
 extern DeviceMemory pluginMemory;
 
 extern void GetMemConfig(DeviceMemory *memory);
+extern bool ValidMemAddress(uaddr address);
 
 #if MEMCHECK
-extern void ReadMemoryRaw(uaddr address, void *out, usize typeSize);
-extern void WriteMemoryRaw(uaddr address, const void *value, usize typeSize);
+
+extern void *ReadMemoryRaw(uaddr address);
+
+#define Read(T, address) \
+  (*(T*)(ReadMemoryRaw(address)))
+
+extern void WriteMemory8(uaddr address, const uint8 value);
+extern void WriteMemory16(uaddr address, const uint16 value);
+extern void WriteMemory32(uaddr address, const uint32 value);
+extern void WriteMemory64(uaddr address, const uint64 value);
+extern void WriteMemoryFloat32(uaddr address, const float32 value);
+
+#define Write(T, address, value)  \
+  FUNC_BY_TYPESIZE(T,             \
+    WriteMemory8,                 \
+    WriteMemory16,                \
+    WriteMemory32,                \
+    WriteMemory64,                \
+    WriteMemoryFloat32            \
+  )((address), (value))
+
 #else
 
-static inline void ReadMemoryRaw(uaddr address, void *out, usize typeSize)
-{
-  memcpy(out, (const void *)address, typeSize);
-}
-static inline void WriteMemoryRaw(uaddr address, const void *value, usize typeSize)
-{
-  memcpy((void *)address, value, typeSize);
-}
+#define Read(T, address) \
+  *(T*)(address)
+
+#define Write(T, address, ...) \
+  *(T*)(address) = __VA_ARGS__
+
 #endif
-
-#define Read(T, address) ({                  \
-  T v_;                                      \
-  ReadMemoryRaw((address), &v_, sizeof(T));  \
-  v_;                                        \
-})
-
-#define Write(T, address, ...) ({                  \
-  T wv__ = __VA_ARGS__;                            \
-  WriteMemoryRaw((address), &wv__, sizeof(T));     \
-})
 
 extern bool ReadBit(uaddr address, uint8 pos);
 extern uint8 ReadNibble(uaddr address, uint8 nibble);
