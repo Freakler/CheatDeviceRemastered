@@ -23,9 +23,9 @@ Move `cheatdevice_remastered` folder to `ms0:/PSP/PLUGINS/` *(create directories
 >
 > (For Vita users) If you are using the [native resolution patch by TheFloW](https://github.com/TheOfficialFloW/GTANativeRes) make sure to load CheatDevice first!
 
-#### Using *PRO*, *(L)ME 2.3* or *Adrenaline*
+#### Using *PRO*, *(L)ME* or *Adrenaline 7*
 
-For these CFWs, it's recommended you use **CDR Loader**. (_[Why?](loader/README.md#why)_)
+For these classic CFWs, it's recommended you use **CDR Loader**. (_[Why?](loader/README.md#why)_)
 
 
  - Append the following line to `ms0:/seplugins/GAME.TXT`
@@ -35,7 +35,7 @@ ms0:PSP/PLUGINS/cheatdevice_remastered/cdr_compat_loader.prx 1
 
  - Enable extra RAM in Recovery Menu (aka. `Force High Memory Layout`) in *(L)ME 2.3* and *Adrenaline*. This option is broken with *PRO*.
 
-#### Using ARK
+#### Using *ARK* or *Adrenaline 8*
 > [!IMPORTANT]
 > If you're on a **PSP-1000** ("Fat"), due to hardware constraints, you'll have to use the Lite version of CheatDevice Remastered. Replace `cheatdevice_remastered.prx` with `cheatdevice_remastered_lite.prx`.
 
