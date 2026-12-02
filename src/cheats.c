@@ -3722,7 +3722,7 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
   if( cur_micros >= (last_micros + usec(0.5f)) ) { // every half second
     delta_micros = cur_micros - last_micros;
     last_micros = cur_micros;
-    fps = (frames / (double)delta_micros) * (float)usec(1.0f);
+    fps = (frames / (float)delta_micros) * (float)usec(1.0f);
     fps_deltaTime = 1.0f / fps;
     frames = 0;
   } frames++;
@@ -4611,7 +4611,7 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
           /// weather globals
           if ( GameManager.game == GTA_LCS )
           {
-          drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 40.0f, YELLOW, "weather: %i, %i, %i",
+            drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 40.0f, YELLOW, "weather: %i, %i, %i",
               Read(int16, global_weather), Read(int16, global_weather + 0x2), Read(int16, global_weather + 0x84));
           }
           else

@@ -23,7 +23,7 @@ configure_file(
   @ONLY # Only replace vars with this "@syntax@"
 )
 
-add_definitions(-DNDEBUG -DINI_READONLY)
+add_definitions(-DNDEBUG -DINI_READONLY -DNANOPRINTF_USE_FLOAT_SINGLE_PRECISION=1)
 
 add_subdirectory(lib/minIni-PSP)
 add_subdirectory(lib/StoriesRWSDK)
@@ -65,6 +65,7 @@ target_compile_options(${PROJECT_NAME} PRIVATE
   -fno-unwind-tables
   -fno-asynchronous-unwind-tables
   -fno-stack-protector
+  -fsingle-precision-constant
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
