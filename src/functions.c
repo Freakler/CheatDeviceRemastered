@@ -1806,7 +1806,7 @@ CRGBA vcs_getVehicleColorBase(uaddr vehicle_base_adr) {
 }
 
 void vcs_setVehicleColorBase(uaddr vehicle_base_adr, CRGBA color) {
-  Write(CRGBA, vehicle_base_adr+0x224, color);
+  Write(uint32, vehicle_base_adr+0x224, color.color32);
 }
 
 CRGBA vcs_getVehicleColorStripe(uaddr vehicle_base_adr) {
@@ -1815,7 +1815,7 @@ CRGBA vcs_getVehicleColorStripe(uaddr vehicle_base_adr) {
 }
 
 void vcs_setVehicleColorStripe(uaddr vehicle_base_adr, CRGBA color) {
-  Write(CRGBA, vehicle_base_adr+0x228, color);
+  Write(uint32, vehicle_base_adr+0x228, color.color32);
 }
 
 void setVehicleHealth(uaddr vehicle_base_adr, float value) {
@@ -2242,7 +2242,7 @@ iaddr createCustomMapIcon(uint8 icon, CRGBA color, bool onlywhenclose, uint8 siz
       continue;
 
     if( GameManager.game == GTA_LCS ) {
-      Write(CRGBA, j+0x00, color); // color
+      Write(uint32, j+0x00, color.color32); // color
       Write(uint32, j+0x4, 4); // MapiconType -> 4 = coordinate
 
       Write(float, j+0x0C, x); // display x coordinate
@@ -2263,7 +2263,7 @@ iaddr createCustomMapIcon(uint8 icon, CRGBA color, bool onlywhenclose, uint8 siz
     }
 
     if( GameManager.game == GTA_VCS ) {
-      Write(CRGBA, j+0x00, color); // color
+      Write(uint32, j+0x00, color.color32); // color
       Write(uint32, j+0x4, 4); // MapiconType -> 4 = coordinate
       Write(float, j+0x10, x); // display x coordinate
       Write(float, j+0x14, y); // display y coordinate
@@ -2415,13 +2415,16 @@ void setClockHours(uint8 hours) {
   switch (GameManager.gameEboot)
   {
     case GTA_LCS_ULJM05255_1_01:
-      return Write(uint8, global_clockmultiplier - 0x30, hours);
+      Write(uint8, global_clockmultiplier - 0x30, hours);
+      break;
 
     case GTA_VCS_ULJM05297_1_01:
-      return Write(uint8, global_clockmultiplier + gp - 0x4F, hours);
+      Write(uint8, global_clockmultiplier + gp - 0x4F, hours);
+      break;
 
     default:
-      return Write(uint8, global_clockmultiplier + gp_ + 0x4, hours);
+      Write(uint8, global_clockmultiplier + gp_ + 0x4, hours);
+      break;
   }
 }
 
@@ -2621,8 +2624,8 @@ bool isDialogShowing() {
 }
 
 void blockDialogs() {
-  if( GameManager.game == GTA_LCS ) return Write(u8char, global_dialog_string, '\0');
-  else return Write(u8char, Read(uaddr, global_helpbox+gp) + 0x18, '\0');
+  if( GameManager.game == GTA_LCS ) Write(u8char, global_dialog_string, '\0');
+  else Write(u8char, Read(uaddr, global_helpbox+gp) + 0x18, '\0');
 }
 
 bool isHudDisabledWhileCutsceneCamera() { // returns 1 if HUD is disabled while cutscene is playing
@@ -2813,8 +2816,8 @@ void createGarageVehicle(uaddr garage_base_adr, uint16 id, float x, float y, flo
     Write(uint8, garage_base_adr+0x24, 0); // black
     Write(uint8, garage_base_adr+0x25, 0); // black
   } else {
-    Write(CRGBA, garage_base_adr+0x24, WHITE);
-    Write(CRGBA, garage_base_adr+0x28, WHITE);
+    Write(uint32, garage_base_adr+0x24, 0xFFFFFFFF);
+    Write(uint32, garage_base_adr+0x28, 0xFFFFFFFF);
   }
   Write(uint8, GTA_ADDR(garage_base_adr, 0x26, 0x2C), radio);
   Write(uint8, GTA_ADDR(garage_base_adr, 0x27, 0x2D), var1);

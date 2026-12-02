@@ -150,24 +150,6 @@ u8str getFolderModificationDate(const u8str folder, u8str out, usize size)
 }
 #endif
 
-// // because of memory alignment
-// void Write(uint16, byte *address, short value)
-// {
-//   memcpy(address, &value, sizeof(value));
-// }
-
-// // because of memory alignment
-// void writeInteger(byte *address, int value)
-// {
-//   memcpy(address, &value, sizeof(value));
-// }
-
-// // because of memory alignment
-// void Write(float, byte *address, float value)
-// {
-//   memcpy(address, &value, sizeof(value));
-// }
-
 u8str _fgets(u8str s, usize size, SceUID stream) {
   int read = sceIoRead(stream, s, size - 1);
   if( read <= 0 )
