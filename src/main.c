@@ -5926,6 +5926,7 @@ static func_stat patch() {
   INFO_LOG("Found 'GTA3' module! Text Addr = 0x%08X, Text Size = 0x%08X, Data Size = 0x%08X", GameManager.modInfo.TextAddr, GameManager.modInfo.TextSize, GameManager.modInfo.DataSize);
   DEBUG_LOG("> searching & patching EBOOT..");
 
+  if ( pluginMemory.ExtraMemory )
   memcreate(KiB(256)); // Should be enough
 
   usize patched_counter = 0;
