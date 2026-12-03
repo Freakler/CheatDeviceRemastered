@@ -251,9 +251,9 @@ extern void usercheats_ctrl();
 
 #ifdef USERSCRIPTS
 
-#define CUSTOM_GXT_POOL_SIZE  2048
-#define MAX_GXT_STRING_SIZE   256
-#define MAX_CUSTOM_GXTS       128
+#define CUSTOM_GXT_POOL_SIZE  (8 * 1024)
+#define MAX_GXT_STRING_SIZE   (256)
+#define MAX_CUSTOM_GXTS       (128)
 
 extern wstr CustomGXTPoolText[MAX_CUSTOM_GXTS];
 

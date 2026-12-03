@@ -1577,6 +1577,12 @@ static void userscript_run(u8str currentfile)
                     snprintf(identifier, sizeof(identifier), "CUST_%02u", customtextcounter); // see cheats.c (name has to match obviously)
   
                     customtextcounter++;
+                  } else
+                  {
+                    snprintf(buffer, sizeof(buffer), _t("~r~Error: Custom GXTs Pool limit of %u wchars reached."), (CUSTOM_GXT_POOL_SIZE / sizeof(wchar)));
+                    setTimedTextbox(buffer, 7.00f);
+                    sceIoClose(file);
+                    return;
                   }
                 }
               }
