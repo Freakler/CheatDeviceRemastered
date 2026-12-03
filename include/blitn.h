@@ -25,11 +25,13 @@
 #define __BLITN_H__
 
 #include "mctypes.h"
+#include "memory.h"
 #include "storiesrwsdk.h"
 
 /// my ugly text storeing thingy
-#define MAX_TEXTS 512  // number of texts that can be displayed at once
-#define MSGLENGTH 128  // length messages can have
+#define MAX_TEXTS 512         // number of texts that can be displayed at once
+#define TEXT_POOL_SIZE KiB(2) // text pool size
+#define MSGLENGTH 128         // length messages can have
 
 /// and boxes too
 #define MAX_BOXES 128
@@ -44,23 +46,23 @@
 #define SIZE_VCS_BIG 0.8f
 #define SIZE_VCS_HUGE 1.0f
 
-typedef struct menu_blit_text
+typedef struct
 {
-  wchar   text[MSGLENGTH];
-  CRGBA   color;
-  int16   style;
-  int16   shadow;
-  int     origin;
-  float   scale;
-  Vector2D pos;
+  wstr      text;
+  CRGBA     color;
+  uint8     style;
+  bool8     shadow;
+  uint8     origin;
+  Vector2D  pos;
+  float     size;
 } menu_blit_text;
 
-typedef struct menu_blit_box
+typedef struct
 {
-  int16   id;
-  CRGBA   color;
-  Vector2D pos;
-  Vector2D size;
+  int16     id;
+  CRGBA     color;
+  Vector2D  pos;
+  Vector2D  size;
 } menu_blit_box;
 
 /// colors (0xAABBGGRR)
@@ -101,17 +103,27 @@ typedef struct menu_blit_box
 extern void drawBox(float x, float y, float width, float height, CRGBA color);
 extern void drawUiBox(float x, float y, float width, float height, float bordersize, CRGBA bordercolor, CRGBA bgcolor);
 
-extern void drawStringNoTVarg(int origin, int16 style, float scale, int16 shadow, float x, float y, CRGBA color, u8str string);
-extern void drawStringNoT(int origin, int16 style, float scale, int16 shadow, float x, float y, CRGBA color, const u8str string, ...);
-extern void drawStringNoVarg(int origin, int16 style, float scale, int16 shadow, float x, float y, CRGBA color, const u8str string);
-extern void drawString(int origin, int16 style, float scale, int16 shadow, float x, float y, CRGBA color, u8str string, ...);
-extern void drawStringLCS(int origin, int16 style, float scale, float x, float y, CRGBA color, u8str string, ...);
-extern void drawStringVCS(int origin, int16 style, float scale, float x, float y, CRGBA color, u8str string, ...);
+extern void drawStringNoTVarg(uint8 origin, uint8 style, float size, bool8 shadow, float x, float y, CRGBA color, u8str string);
+extern void drawStringNoT(uint8 origin, uint8 style, float size, bool8 shadow, float x, float y, CRGBA color, const u8str string, ...);
+extern void drawStringNoVarg(uint8 origin, uint8 style, float size, bool8 shadow, float x, float y, CRGBA color, const u8str string);
+extern void drawString(uint8 origin, uint8 style, float size, bool8 shadow, float x, float y, CRGBA color, u8str string, ...);
+extern void drawStringLCS(uint8 origin, uint8 style, float size, float x, float y, CRGBA color, u8str string, ...);
+extern void drawStringVCS(uint8 origin, uint8 style, float size, float x, float y, CRGBA color, u8str string, ...);
 
-extern void Utf8ToGameEncoding(const u8str in, wstring out);
+extern void Utf8ToGameEncoding(const u8str in, wstr out);
 
 // extern void cWorldStream_Render_LCS_Patched(void *this, int mode);
 // extern void cWorldStream_Render_VCS_Patched(void *this, int mode);
+
+extern uchar const character_jp_map[];
+extern uchar const reverse_character_jp_map[];
+#define CHARJP(c) (character_jp_map[(c) - 0x20])
+#define REVCHARJP(c) (reverse_character_jp_map[(c) - 0x20])
+
+extern u8str convertStrToVCSJP(u8str in, u8str out, usize outSize);
+extern u8str convertVCSJPStrToStr(u8str in, u8str out, usize outSize);
+#define STRTOVCSJP(str) convertStrToVCSJP(str, (u8char[32]){ 0 }, 32)
+#define VCSJPTOSTR(str) convertVCSJPStrToStr(str, (u8char[32]){ 0 }, 32)
 
 extern func_stat initTextBlit();
 

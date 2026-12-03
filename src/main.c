@@ -1023,10 +1023,11 @@ char script_workfldr[512]; // into this one
 #define SCRIPTNAMELGT 60  // max name length of cheat
 #define SCRIPTLINELGT 256 // max line length in txt
 
-#define CSTGXTS 32    // max custom strings possible (ALSO CHANGE IN cheats.c!!)
-#define CSTGXTLGT 256 // max custom string length (ALSO CHANGE IN cheats.c!!)
-
-wchar custom_gxts[CSTGXTS][CSTGXTLGT];
+DataPool CustomGXTPool =
+{
+  .data = &(wchar[CUSTOM_GXT_POOL_SIZE]){ 0 },
+  .size = CUSTOM_GXT_POOL_SIZE,
+}; wstr CustomGXTPoolText[MAX_CUSTOM_GXTS] = { NULL };
 
 #define SCRIPT_SIZE 16384   // maximum script size
 
@@ -1187,6 +1188,10 @@ static void userscript_run(u8str currentfile)
   }
 
   CustomScriptClear(addr, SCRIPT_SIZE); // zero script area in ScriptSpace
+
+  // Clear gxt text pool
+  DataPool_ResetPtr(&CustomGXTPool);
+  memset(&CustomGXTPoolText, 0x00, sizeof(CustomGXTPoolText));
 
   int opcode = -1;
   byte script[SCRIPT_SIZE] = {0}; // TODO: size
@@ -1504,7 +1509,7 @@ static void userscript_run(u8str currentfile)
             } else if( STR_STARTSWITH_CHAR(token, '\'') ) // "'xyz'" string
             {
               token++; // remove ' at the beginning
-              u8char identifier[CSTGXTLGT] = {0}; // the games GXT String OR full Custom Text
+              u8char identifier[MAX_GXT_STRING_SIZE] = {0}; // the games GXT String OR full Custom Text
               if( !STR_ENDSWITH_CHAR(token, '\'') ) // custom text can span multiple tokens
               {
                 snprintf(identifier, sizeof(identifier), "%s ", token);
@@ -1519,7 +1524,7 @@ static void userscript_run(u8str currentfile)
               extern uaddr ptr_gxtloadadr;
 
               // not found in GXT
-              if( strlen(identifier) > 7 || (Read(wchar, LoadStringFromGXT(Read(uaddr, ptr_gxtloadadr + gp_), identifier)) == '\0') )
+              if( strlen(identifier) > 7 || (Read(wchar, (uaddr)CText_Get((void*)Read(uaddr, ptr_gxtloadadr + gp_), identifier)) == '\0') )
               {
                 USERSCRIPT_LOG("not found in GXT.."); // could be custom string or special string at this point
 
@@ -1551,23 +1556,28 @@ static void userscript_run(u8str currentfile)
                   USERSCRIPT_LOG("-> special game string! don't touch");
                   // do nothing
                 } else { // custom string!
-                  if ( customtextcounter >= CSTGXTS )
+                  if ( customtextcounter >= MAX_CUSTOM_GXTS )
                   {
-                    snprintf(buffer, sizeof(buffer), _t("~r~Error: Custom strings limit of %u reached."), CSTGXTS);
+                    snprintf(buffer, sizeof(buffer), _t("~r~Error: Custom strings limit of %u reached."), MAX_CUSTOM_GXTS);
                     setTimedTextbox(buffer, 7.00f);
                     sceIoClose(file);
                     return;
                   }
+                  
+                  wchar identifierW[MAX_GXT_STRING_SIZE];
+                  Utf8ToGameEncoding(identifier, identifierW);
 
                   /// save string as wchar in array
-                  memset(custom_gxts[customtextcounter], 0, CSTGXTLGT * sizeof(wchar));
-                  Utf8ToGameEncoding(identifier, custom_gxts[customtextcounter]);
-                  USERSCRIPT_LOG("-> custom string! %u (location %p)", customtextcounter, &custom_gxts[customtextcounter]);
-
-                  /// replace token with CUSTOM GXT LABEL
-                  snprintf(identifier, sizeof(identifier), "CUST_%02u", customtextcounter); // see cheats.c (name has to match obviously)
-
-                  customtextcounter++;
+                  CustomGXTPoolText[customtextcounter] = (wstr)DataPool_InsertData(&CustomGXTPool, identifierW, (sized2_wcslen(identifierW) + 1) * sizeof(wchar));
+                  if (CustomGXTPoolText[customtextcounter])
+                  {
+                    USERSCRIPT_LOG("-> custom string! %u (location 0x%08X)", customtextcounter, (uaddr)&CustomGXTPoolText[customtextcounter]);
+  
+                    /// replace token with CUSTOM GXT LABEL
+                    snprintf(identifier, sizeof(identifier), "CUST_%02u", customtextcounter); // see cheats.c (name has to match obviously)
+  
+                    customtextcounter++;
+                  }
                 }
               }
 
@@ -5927,7 +5937,7 @@ static func_stat patch() {
   DEBUG_LOG("> searching & patching EBOOT..");
 
   if ( pluginMemory.ExtraMemory )
-  memcreate(KiB(256)); // Should be enough
+    memcreate(KiB(256)); // Should be enough
 
   usize patched_counter = 0;
 

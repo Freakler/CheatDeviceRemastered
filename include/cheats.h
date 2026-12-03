@@ -101,8 +101,8 @@ extern void (* DoHoverSuspensionRatios)(int handle);
 extern int (* IsPlayerOnAMission)(void);
 extern void (* SetBridgeState)(int state);
 
-extern int (* LoadStringFromGXT)(int gxt_adr,char *string);
-extern int LoadStringFromGXT_patched(int gxt_adr,char *string);
+extern wstr (*CText_Get)(void *this, char *key);
+extern wstr CText_GetPatched(void *this, char *key);
 
 extern int (* GetTEST)(); // for testing
 

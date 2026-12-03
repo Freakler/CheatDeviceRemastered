@@ -215,7 +215,7 @@ typedef uint16_t  wchar;
 #endif
 
 #ifndef __wstring_defined
-typedef uint16_t *wstring;
+typedef uint16_t *wstr;
 #define __wstring_defined
 #endif
 

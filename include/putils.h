@@ -126,18 +126,19 @@ extern usize getExtensionLength(const u8str path);
 
 extern u8str StrAppend(u8str dst, usize capacity, u8str src);
 
-extern uchar const character_jp_map[95];
-extern uchar const reverse_character_jp_map[89];
-#define CHARJP(c) (character_jp_map[(c) - 0x20])
-#define REVCHARJP(c) (reverse_character_jp_map[(c) - 0x20])
-
-extern u8str convertStrToVCSJP(u8str in, u8str out, usize outSize);
-extern u8str convertVCSJPStrToStr(u8str in, u8str out, usize outSize);
-#define STRTOVCSJP(str) convertStrToVCSJP(str, (u8char[32]){ 0 }, 32)
-#define VCSJPTOSTR(str) convertVCSJPStrToStr(str, (u8char[32]){ 0 }, 32)
-
 extern u8str removeNewLineFromString(u8str in);
 
 extern uint32 hash(const u8str key, usize len, uint32 seed);
+
+extern usize sized2_wcslen(const wstr s);
+
+typedef struct {
+  void *data;
+  usize size;
+  usize used;
+} DataPool;
+
+extern void *DataPool_InsertData(DataPool *pool, const void *data, usize dataSize);
+extern void DataPool_ResetPtr(DataPool *pool);
 
 #endif /* __PUTILS_H__ */

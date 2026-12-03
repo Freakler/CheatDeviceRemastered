@@ -56,11 +56,11 @@
 #endif
 
 #if LOGGING
- #define PATCH_LOGGING       ON  // debug logging for detected patch locations only
- #define MEMORY_LOGGING      ON // logging bad memory access to console
+ #define PATCH_LOGGING       OFF  // debug logging for detected patch locations only
+ #define MEMORY_LOGGING      OFF // logging bad memory access to console
  #define USERSCRIPT_LOGGING  ON // debug logging for userscripts only
- #define GAME_LOGGING        ON // display developer logs on screen + to console (LCS US v3.00 only)
- #define CONFIG_LOGGING      ON
+ #define GAME_LOGGING        OFF // display developer logs on screen + to console (LCS US v3.00 only)
+ #define CONFIG_LOGGING      OFF
 #endif
 
 /**********************************************************************************************************************/
@@ -250,6 +250,12 @@ extern void usercheats_ctrl();
 #endif
 
 #ifdef USERSCRIPTS
+
+#define CUSTOM_GXT_POOL_SIZE  2048
+#define MAX_GXT_STRING_SIZE   256
+#define MAX_CUSTOM_GXTS       128
+
+extern wstr CustomGXTPoolText[MAX_CUSTOM_GXTS];
 
 typedef struct
 {

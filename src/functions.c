@@ -2587,7 +2587,7 @@ void setTimedTextbox(u8str sentence, float duration) {
     base = helpbox + 0x243C; // iGp000016d8 + 0x243C
   }
 
-  Utf8ToGameEncoding(sentence, (wstring)(base));
+  Utf8ToGameEncoding(sentence, (wstr)(base));
 
   if( GameManager.game == GTA_LCS ) {
     Write(uint32, global_helpbox_timedisplayed, 0);     // reset displaying time                  DAT_0035a808 (0x08B5E808)
@@ -2942,11 +2942,9 @@ u8str getModelNameViaID(uint32 id, uint32 time) {
   return getModelNameViaHash( Read(uaddr, Read(uaddr, idetable+(id*0x4))+0x8), time); // time = 0 means resolve immediately
 }
 
-//extern int (* LoadStringFromGXT)(int gxt_adr,char *string,int param_3,int param_4,int param_5, int param_6,int param_7,int param_8); // hooked
-
 u8str getGxtTranslation(u8str identifier) { // entering "MAFIACR" returns "Leone Sentinel"
   static u8char finalGXTTranslation[32] = { 0 };
-  u8str gxt = ReadString((uaddr)LoadStringFromGXT(Read(uaddr, ptr_gxtloadadr + gp_), identifier), true); // mode 1 -> wide char
+  u8str gxt = ReadString((uaddr)CText_Get((void*)Read(uaddr, ptr_gxtloadadr + gp_), identifier), true); // mode 1 -> wide char
   
   if ( GameManager.gameEboot == GTA_VCS_ULJM05297_1_01 )
     return convertVCSJPStrToStr(gxt, finalGXTTranslation, sizeof(finalGXTTranslation));

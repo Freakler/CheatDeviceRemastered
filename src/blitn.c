@@ -22,11 +22,11 @@
  */
 
 /******************************************************************************************
-You can display MAX_TEXTS messages with a length of MSGLENGTH characters!
+You can display MAX_TEXTS messages!
 Call "initTextBlit()" with the GTA modules' text_addr
 
 Then blit text to screen via:
-  drawString(short style, float scale, float x, float y, CRGBA color, u8str string);
+  drawString(uint8 origin, uint8 style, float size, bool8 shadow, float x, float y, CRGBA color, u8str string, ...);
 
 Draw Rectangles via:
   void drawBox(float x, float y, float width, float height, CRGBA color);
@@ -110,6 +110,14 @@ void (*CSprite2d_DrawRect_2)(const CRect *r, const CRGBA *col, bool screenUnits)
 /* FUNCTIONS ****************************************************************************/
 
 static menu_blit_text main_blit_texts[MAX_TEXTS]  = {0};
+
+DataPool main_blit_text_pool = 
+{
+  .data = &(wchar[TEXT_POOL_SIZE]){ 0 },
+  .size = sizeof(wchar[TEXT_POOL_SIZE]),
+  .used = 0
+};
+
 static menu_blit_box  main_blit_boxes[MAX_BOXES]  = {0};
 
 // It must be sorted by (unicode, gamecode) for binary search.
@@ -238,12 +246,77 @@ static bool IsCont(uint8 byte)
   return (byte & 0xC0) == 0x80;
 }
 
-static void PutReplacementChar(wstring *out)
+static void PutReplacementChar(wstr *out)
 {
   *(*out)++ = REPLACEMENT_CHAR;
 }
 
-void Utf8ToGameEncoding(u8str in, wstring out)
+uchar const character_jp_map[] = {
+  0x20, 0x21, 0x22, 0x3E, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E,
+  0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E,
+  0x3E, 0x3F, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D,
+  0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x3E, 0x5A, 0x3E, 0x5B,
+  0x3E, 0x5C, 0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6A,
+  0x6B, 0x6C, 0x6D, 0x6E, 0x6F, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x3E, 0x77, 0x78
+};
+
+uchar const reverse_character_jp_map[] = {
+  0x20, 0x21, 0x22, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30,
+  0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x41,
+  0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51,
+  0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B, 0x5D, 0x5F, 0x61, 0x62, 0x63, 0x64,
+  0x65, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x6E, 0x6F, 0x70, 0x71, 0x72, 0x73, 0x74,
+  0x75, 0x76, 0x77, 0x78, 0x79, 0x7A, 0x7B, 0x7D, 0x7E
+};
+
+u8str convertStrToVCSJP(u8str in, u8str out, usize outSize)
+{
+  if ( STR_NULL(in) || STR_NULL(out) || outSize == 0 )
+    return out;
+
+  if ( outSize == 1 )
+  {
+    CLEAR_STR(out);
+    return out;
+  }
+
+  usize inLen = strlen(in);
+  if ( inLen > outSize - 1 ) inLen = outSize - 1;
+
+  array_uidx i = 0;
+  for ( ; i < inLen; i++ )
+  {
+    out[i] = CHARJP(in[i]);
+  } out[i] = '\0';
+
+  return out;
+}
+
+u8str convertVCSJPStrToStr(u8str in, u8str out, usize outSize)
+{
+  if ( STR_NULL(in) || STR_NULL(out) || outSize == 0 )
+    return out;
+
+  if ( outSize == 1 )
+  {
+    CLEAR_STR(out);
+    return out;
+  }
+
+  usize inLen = strlen(in);
+  if ( inLen > outSize - 1 ) inLen = outSize - 1;   // leave room for '\0'
+
+  array_uidx i = 0;
+  for ( ; i < inLen; i++ )
+  {
+    out[i] = REVCHARJP(in[i]);
+  }
+  out[i] = '\0';
+
+  return out;
+}
+
+void Utf8ToGameEncoding(u8str in, wstr out)
 {
   if ( !GameManager.Initialised || (GameManager.game != GTA_LCS && GameManager.game != GTA_VCS) ) {
     *out = '\0';
@@ -366,32 +439,39 @@ void drawUiBox(float x, float y, float width, float height, float bordersize, CR
   drawBox(x+width, y, bordersize, height, bordercolor); // right
 }
 
-void drawStringNoTVarg(int origin, int16 style, float scale, int16 shadow, float x, float y, CRGBA color, u8str string) {
+void drawStringNoTVarg(uint8 origin, uint8 style, float size, bool8 shadow, float x, float y, CRGBA color, const u8str string) {
+  static wchar gameEncodingBuffer[MSGLENGTH] = {0};
+  CLEAR_STR(gameEncodingBuffer);
+
+  Utf8ToGameEncoding(string, gameEncodingBuffer);
+  usize strLen = sized2_wcslen(gameEncodingBuffer);
 
   for( array_uidx i = 0; i < MAX_TEXTS; i++ )
   {
     menu_blit_text* curr_text = &main_blit_texts[i];
+    if ( curr_text->text ) continue;
 
-    if( STR_EMPTY(curr_text->text) )
-    {
-      Utf8ToGameEncoding(string, curr_text->text);
-      curr_text->pos.x = x;
-      if (GameManager.gameEboot == GTA_VCS_ULJM05297_1_01) y-=1;
-      curr_text->pos.y = y;
-      curr_text->style = style;
-      curr_text->shadow = shadow;
-      if (GameManager.gameEboot == GTA_LCS_ULJM05255_1_01) scale *= 0.85175f; // Trial and error
-      else if (GameManager.gameEboot == GTA_VCS_ULJM05297_1_01) scale *= 1.175f; // Trial and error
-      curr_text->scale = scale;
-      curr_text->color = color;
-      curr_text->origin = origin;
-      break;
-    }
+    wstr text = (wstr)DataPool_InsertData(&main_blit_text_pool, gameEncodingBuffer, (strLen + 1) * sizeof(wchar));
+    if ( !text ) continue; // No space left :(
+
+    curr_text->text = text;
+
+    curr_text->pos.x = x;
+    if (GameManager.gameEboot == GTA_VCS_ULJM05297_1_01) y-=1;
+    curr_text->pos.y = y;
+    curr_text->style = style;
+    curr_text->shadow = shadow;
+    if (GameManager.gameEboot == GTA_LCS_ULJM05255_1_01) size *= 0.85175f; // Trial and error
+    else if (GameManager.gameEboot == GTA_VCS_ULJM05297_1_01) size *= 1.175f; // Trial and error
+    curr_text->size = size;
+    curr_text->color = color;
+    curr_text->origin = origin;
+    break;
   }
 
 }
 
-void drawStringNoT(int origin, int16 style, float scale, int16 shadow, float x, float y, CRGBA color, const u8str string, ...)
+void drawStringNoT(uint8 origin, uint8 style, float size, bool8 shadow, float x, float y, CRGBA color, u8str string, ...)
 {
   u8char finalstr[MAX_TEXT_SIZE];
   va_list args;
@@ -399,15 +479,15 @@ void drawStringNoT(int origin, int16 style, float scale, int16 shadow, float x, 
   vsnprintf(finalstr, MAX_TEXT_SIZE, string, args);
   va_end(args);
 
-  drawStringNoTVarg(origin, style, scale, shadow, x, y, color, finalstr);
+  drawStringNoTVarg(origin, style, size, shadow, x, y, color, finalstr);
 }
 
-void drawStringNoVarg(int origin, int16 style, float scale, int16 shadow, float x, float y, CRGBA color, const u8str string)
+void drawStringNoVarg(uint8 origin, uint8 style, float size, bool8 shadow, float x, float y, CRGBA color, u8str string)
 {
-  drawStringNoTVarg(origin, style, scale, shadow, x, y, color, _t(string));
+  drawStringNoTVarg(origin, style, size, shadow, x, y, color, _t(string));
 }
 
-void drawString(int origin, int16 style, float scale, int16 shadow, float x, float y, CRGBA color, u8str string, ...) {
+void drawString(uint8 origin, uint8 style, float size, bool8 shadow, float x, float y, CRGBA color, u8str string, ...) {
 
   string = _t(string); /* Translate text */
 
@@ -417,10 +497,10 @@ void drawString(int origin, int16 style, float scale, int16 shadow, float x, flo
   vsnprintf(finalstr, MAX_TEXT_SIZE, string, args);
   va_end(args);
 
-  drawStringNoTVarg(origin, style, scale, shadow, x, y, color, finalstr);
+  drawStringNoTVarg(origin, style, size, shadow, x, y, color, finalstr);
 }
 
-void drawStringLCS(int origin, int16 style, float scale, float x, float y, CRGBA color, u8str string, ...) {
+void drawStringLCS(uint8 origin, uint8 style, float size, float x, float y, CRGBA color, u8str string, ...) {
   wchar str[MSGLENGTH] = {' '};
 
   string = _t(string); /* Translate text */
@@ -447,12 +527,12 @@ void drawStringLCS(int origin, int16 style, float scale, float x, float y, CRGBA
   CFont_SetRightJustifyWrap(0.0f);
   CFont_SetWrapx(SCREEN_WIDTH);
   CFont_SetFontStyle(style);
-  CFont_SetScaleLCS(scale / 2, scale); // eg: 0.4048,0.88
+  CFont_SetScaleLCS(size / 2, size); // eg: 0.4048,0.88
 
   CFont_PrintStringLCS(x, y, str, NULL);
 }
 
-void drawStringVCS(int origin, int16 style, float scale, float x, float y, CRGBA color, u8str string, ...) {
+void drawStringVCS(uint8 origin, uint8 style, float size, float x, float y, CRGBA color, u8str string, ...) {
   wchar str[MSGLENGTH] = {' '};
 
   string = _t(string); /* Translate text */
@@ -472,7 +552,7 @@ void drawStringVCS(int origin, int16 style, float scale, float x, float y, CRGBA
 
   SetTextSpaceing(1);
   SetTextOriginPoint(origin); // free
-  CFont_SetScaleVCS(scale);
+  CFont_SetScaleVCS(size);
   CFont_SetColor(&color);
 
   CFont_PrintStringVCS(str, (int)x, (int)y);
@@ -542,10 +622,10 @@ static void mymenurender_LCS_patched() {
   {
     menu_blit_text* curr_text = &main_blit_texts[i];
 
-    if( !STR_EMPTY(curr_text->text) )
+    if( !STR_NULL(curr_text->text) )
     {
       CFont_SetFontStyle(curr_text->style);
-      CFont_SetScaleLCS(curr_text->scale / 2.0f, curr_text->scale);
+      CFont_SetScaleLCS(curr_text->size / 2.0f, curr_text->size);
 
       CFont_SetColor(&curr_text->color);
       CFont_SetSlant(0.0f);
@@ -597,13 +677,14 @@ static void mymenurender_LCS_patched() {
 
       CFont_PrintStringLCS(curr_text->pos.x, curr_text->pos.y, curr_text->text, NULL);
 
-      CLEAR_STR(curr_text->text); // Zero string after drawing
+      curr_text->text = NULL;
       continue;
     }
 
     break;
   }
 
+  DataPool_ResetPtr(&main_blit_text_pool);
   mymenurender_LCS();
 }
 
@@ -633,7 +714,7 @@ static void mymenurender_VCS_patched() {
   {
     menu_blit_text* curr_text = &main_blit_texts[i];
 
-    if( !STR_EMPTY(curr_text->text) )
+    if( !STR_NULL(curr_text->text) )
     {
       CFont_SetFontStyle(curr_text->style);
       ResetFontStyling();
@@ -690,7 +771,7 @@ static void mymenurender_VCS_patched() {
       33 =
       * * * * * *  */
 
-      CFont_SetScaleVCS(curr_text->scale);
+      CFont_SetScaleVCS(curr_text->size);
 
       if( curr_text->shadow == SHADOW_ON && curr_text->style != FONT_NAMES ) { // fake shadow (black shifted text) + disable on FONT_NAMES because those have shadow by default
         CFont_SetColor(&(CRGBA){ .a = 0xBB });
@@ -700,13 +781,14 @@ static void mymenurender_VCS_patched() {
       CFont_SetColor(&curr_text->color);
       CFont_PrintStringVCS(curr_text->text, (int)curr_text->pos.x, (int)(curr_text->pos.y + posfix));
 
-      CLEAR_STR(curr_text->text); // Zero after drawing
+      curr_text->text = NULL; // Zero after drawing
       continue;
     }
 
     break;
   }
 
+  DataPool_ResetPtr(&main_blit_text_pool);
   mymenurender_VCS();
 }
 

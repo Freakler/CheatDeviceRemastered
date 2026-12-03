@@ -1659,14 +1659,15 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
     return true;
   } */
 
-  /// loadStringFromGXT
-  if( !LoadStringFromGXT && (_lw(addr + 0x44) == 0x92240022 || /* JP */ _lw(addr + 0x3C) == 0x92240022) && (_lw(addr + 0x70) == 0x03E00008 || /* JP */ _lw(addr + 0x64) == 0x03E00008) ) { // FUN_0010fad4_loadStringFromGXT aka CTextGet
+  /// CText::Get
+  if( !CText_Get && (_lw(addr + 0x44) == 0x92240022 || /* JP */ _lw(addr + 0x3C) == 0x92240022) && (_lw(addr + 0x70) == 0x03E00008 || /* JP */ _lw(addr + 0x64) == 0x03E00008) ) {
 
-    PATCH_LOG("0x%08X (0x%08X) --> LoadStringFromGXT()", FROMTEXTADDR(addr), addr);
-    LoadStringFromGXT = (void*)(addr); // FUN_0010fad4_loadStringFromGXT
-    HIJACK_FUNCTION(addr, LoadStringFromGXT_patched, LoadStringFromGXT);
+    PATCH_LOG("0x%08X (0x%08X) --> CText::Get()", FROMTEXTADDR(addr), addr);
+    CText_Get = (wstr (*)(void *this, char *key))(addr);
+    HIJACK_FUNCTION(addr, CText_GetPatched, CText_Get);
     return true;
   }
+
   if ( !ptr_gxtloadadr && _lw(addr + 0x28) == 0x0040B025 && _lw(addr + 0x64) == 0x2408FFFF ) { // 0x00028EDC near "MP_SNEW"
     /*******************************************************************
      *  0x00028EDC: 0x3C140033 '3..<' - lui        $s4, 0x33
@@ -3192,13 +3193,14 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     return true;
   }
 
-  /// loadStringFromGXT
-  if( !LoadStringFromGXT && _lw(addr + 0x3C) == 0x92240022 && _lw(addr + 0x64) == 0x03E00008 ) { // FUN_001f2390_loadStringFromGXT
-    PATCH_LOG("0x%08X (0x%08X) --> LoadStringFromGXT()", FROMTEXTADDR(addr), addr);
-    LoadStringFromGXT = (void*)(addr); //FUN_0010fad4_loadStringFromGXT
-    HIJACK_FUNCTION(addr, LoadStringFromGXT_patched, LoadStringFromGXT);
+  /// CText::Get
+  if( !CText_Get && _lw(addr + 0x3C) == 0x92240022 && _lw(addr + 0x64) == 0x03E00008 ) {
+    PATCH_LOG("0x%08X (0x%08X) --> CText::Get()", FROMTEXTADDR(addr), addr);
+    CText_Get = (wstr (*)(void *this, char *key))(addr);
+    HIJACK_FUNCTION(addr, CText_GetPatched, CText_Get);
     return true;
   }
+  
   if ( !ptr_gxtloadadr && _lw(addr - 0x8) == 0x02209025 && _lw(addr + 0x24) == 0x240AFFFF ) { // 0x00070F80
     /*******************************************************************
      *  00070f80 e8 d9 84 8f     lw         param_1,-0x2618(gp)
@@ -4144,29 +4146,20 @@ void DrawLoadingBar_patched(float param_1) {
   }
 }
 
-int (* LoadStringFromGXT)(int gxt_adr,char *string);
-int LoadStringFromGXT_patched(int gxt_adr,char *string) {
-  //unsinged short *text = testfunc(param_1, param_2, param_3, param_4, param_5, param_6, param_7, param_8);
-  int ret = LoadStringFromGXT(gxt_adr, string);
-
-  // USERSCRIPT_LOG("CTextGet 0x%08X: 0x%08X %s", ret, gxt_adr, string);
-  // USERSCRIPT_LOG("0x%08X", &string);
+wstr (*CText_Get)(void *this, char *key);
+wstr CText_GetPatched(void *this, char *key)
+{
+  wstr ret = CText_Get(this, key);
 
   #ifdef USERSCRIPTS
-  #define CSTGXTS 32 // defined in main
-  #define CSTGXTLGT 256 // ...
-  extern wchar custom_gxts[CSTGXTS][CSTGXTLGT];
-  if( strncmp(string, "CUST_", 5) == 0 ) { // CUST_00, CUST_01, ...
-    USERSCRIPT_LOG(string);
-
-    // USERSCRIPT_LOG("%c%c", string[5], string[6]);
-    int x = ((string[5] - '0') * 10) + (string[6] - '0'); // sigh..
-    // USERSCRIPT_LOG("%i", x);
-
-    USERSCRIPT_LOG("0x%p", &custom_gxts[x]);
-    return (int)&custom_gxts[x];
+  if( strncmp(key, "CUST_", 5) == 0 ) // CUST_00, CUST_01, ...
+  {
+    array_uidx index = (array_uidx)(((key[5] - '0') * 10) + (key[6] - '0')); // sigh..
+    USERSCRIPT_LOG("%s: 0x%08X", key, (uaddr)CustomGXTPoolText[index]);
+    return CustomGXTPoolText[index];
   }
   #endif
+
   return ret;
 }
 
