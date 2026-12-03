@@ -4937,12 +4937,12 @@ static void hexeditor_ctrl() {
   }
 
   /// open location
-  else if( Control.WasPressedThisFrame(Control.config.controlsHexEditor.GoToAddress) ) {
+  else if( Control.WasPressedThisFrame(Control.config.controlsHexEditor.TeleportToXYZ) ) {
     if( hex_adr % 0x4 == 0x0 )
       SetPlayerPosition( Read(float, hex_adr), Read(float, hex_adr+0x4), Read(float, hex_adr+0x8) ); // Note: no value check!
   }
   
-  else if ( Control.WasPressedThisFrame(Control.config.controlsHexEditor.TeleportToXYZ) )
+  else if ( Control.WasPressedThisFrame(Control.config.controlsHexEditor.GoToAddress) )
   {
     if( hex_adr % 0x4 == 0x0 && ValidMemAddress(Read(uaddr, hex_adr)) ) { // pointer to accessible memory
       /* old version (drop mode 1)
