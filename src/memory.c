@@ -153,11 +153,11 @@ void ClearICache(uaddr address)
   );
 }
 
-#if MEMCHECK
-
 bool ValidMemAddress(uaddr address) {
   return (address >= pluginMemory.LowestMemoryAddr && address < pluginMemory.HighestMemoryAddr);
 }
+
+#if MEMCHECK
 
 #define CHECKMEMADDR(a, onfail)         \
   if ( !ValidMemAddress(a) )            \
@@ -206,7 +206,6 @@ void WriteMemoryFloat32(uaddr address, const float value)
 
 #else
 
-inline bool ValidMemAddress(uaddr address UNUSED) { return true; }
 #define CHECKMEMADDR(a, onfail)
 
 #endif
