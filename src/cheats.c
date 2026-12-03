@@ -9248,6 +9248,7 @@ void *fireproof_cheat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
 void *wanted_level(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status = false;
   static uint8 stars = 0;
+  static uint8 oldWantedLevel = 0;
 
   switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
@@ -9261,7 +9262,19 @@ void *wanted_level(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       return (void*)retbuf;
 
     case FUNC_APPLY:
+      // TODO: VCS crashes when you force wanted level > 0 and die / get busted
+      // why? my theory is, cops objective is set to the pplayer when wanted level > 0
+      // but pplayer isn't spawned in yet, so the game dereferences a null ptr and boom, crash
+      // this is not ideal but it doesn't crash now :)
+      if ( oldWantedLevel > 0 && getWantedLevel(pplayer) == 0 && GameManager.game == GTA_VCS )
+      {
+        stars = 0;
+        status = false;
+        break;
+      }
+      
       SetWantedLevel(pplayer, stars);
+      oldWantedLevel = stars;
       break;
 
     case FUNC_CHECK:
