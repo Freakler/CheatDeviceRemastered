@@ -178,6 +178,10 @@ void makedirs(const u8str path)
     *sep = '/';
   }
 
+  // already exists or is volume root
+  if ( doesDirExist(path) || !strcmp(path, "ms0:") )
+    return;
+
   if( sceIoMkdir(path, 0777) < 0 )
   {
     ERROR_LOG("Unable to create '%s'", path);
