@@ -4005,14 +4005,6 @@ void cWorldStream_Render_Patched(void *this, int mode) { // World is rendered ->
       #if !LITE
       if ( pluginMemory.ExtraMemory )
       {
-        extern SceUID memcreate(SceSize vplSize);
-        static bool memcreate_ran = false;
-        if ( !memcreate_ran )
-        {
-          memcreate(KiB(256)); /* Should be enough */
-          memcreate_ran = true;
-        }
-
         #ifdef LANG
         static bool lang_ran = false;
         if (!lang_ran)

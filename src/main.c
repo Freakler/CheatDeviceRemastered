@@ -2495,7 +2495,7 @@ static void editor_draw() {
   float box_w = 200.0f;
   float box_h = 40.0f;
   CRGBA cur_color = COLOR32(0);
-
+  
 
   /// draw title
   drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_BIG, SHADOW_OFF, 8.0f, 5.0f, COLOR_EDITOR, editor_titlebuffer);
@@ -5921,9 +5921,12 @@ static PatchFunc const GamePatchFuncs[GTA_TOTAL_GAMES] =
   PatchVCS,
 };
 
+extern SceUID memcreate(SceSize vplSize);
 static func_stat patch() {
   INFO_LOG("Found 'GTA3' module! Text Addr = 0x%08X, Text Size = 0x%08X, Data Size = 0x%08X", GameManager.modInfo.TextAddr, GameManager.modInfo.TextSize, GameManager.modInfo.DataSize);
   DEBUG_LOG("> searching & patching EBOOT..");
+
+  memcreate(KiB(256)); // Should be enough
 
   usize patched_counter = 0;
 
@@ -6121,7 +6124,7 @@ int module_start(SceSize args UNUSED, void *argp UNUSED) {
 
   /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// ///
 
-  INFO_LOG("Starting" PLUGIN_NAME " " PLUGIN_VERSION);
+  INFO_LOG("Starting " PLUGIN_NAME " " PLUGIN_VERSION);
   DEBUG_LOG("args: %i, argp: %s", args, (u8str)argp);
 
   /// config init
