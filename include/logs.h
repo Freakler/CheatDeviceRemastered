@@ -32,7 +32,7 @@
 
 #define LOG_MESSAGE_MAX_LENGTH  1024
 
-typedef enum LogLevel
+typedef enum LogLevel : uint8
 {
   LOG_DEBUG,
   LOG_INFO,

@@ -49,7 +49,7 @@
 #define YiBytes (YiBytes * YiBytes)
 #define YiB(x)  (usize)((x) * YiBytes)
 
-typedef enum
+typedef enum : iaddr
 {
   PSP_MEM_UNK_SIZE  = -1,
   PSP_MEM_32MB      = MiB(32),

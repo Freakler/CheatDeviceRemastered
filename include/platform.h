@@ -28,7 +28,7 @@
 
 #include "mctypes.h"
 
-typedef enum
+typedef enum : uint8
 {
   PLTF_UNKNOWN,
   PLTF_PSP,
@@ -37,7 +37,7 @@ typedef enum
   PLTF_TYPES_NUMBER
 } PlatformType;
 
-typedef enum
+typedef enum : uint8
 {
   CFW_UNKNOWN,
   CFW_NONE,
@@ -62,7 +62,7 @@ typedef enum
 #define ARK_CONFIG_MAGIC      0xB00B1E55
 
 // Taken from https://github.com/hrydgard/ppsspp/blob/56c694d88bbf82270e8b472fe63abd60f3f8e0a9/Core/HLE/sceIo.cpp#L2017
-typedef enum
+typedef enum : uint8
 {
   EMULATOR_DEVCTL__GET_HAS_DISPLAY    = 0x01,
   EMULATOR_DEVCTL__SEND_OUTPUT,
@@ -79,7 +79,7 @@ typedef enum
 } PPSSPPFunction;
 
 // Taken from https://github.com/hrydgard/ppsspp/blob/56c694d88bbf82270e8b472fe63abd60f3f8e0a9/Common/Input/KeyCodes.h#L253
-typedef enum
+typedef enum : uint8
 {
   // Field descriptor #15 I
   JOYSTICK_AXIS_X           = 0,
@@ -120,7 +120,7 @@ typedef enum
 } PPSSPPInputAxis;
 
 // Taken from https://github.com/hrydgard/ppsspp/blob/56c694d88bbf82270e8b472fe63abd60f3f8e0a9/Common/Input/KeyCodes.h#L4
-typedef enum
+typedef enum : int16
 {
   NKCODE_BUTTON_CROSS       = 23,   // trackpad or X button(Xperia Play) is pressed
   NKCODE_BUTTON_CROSS_PS3   = 96,   // PS3 X button is pressed

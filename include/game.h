@@ -26,7 +26,7 @@
 
 #include "mctypes.h"
 
-typedef enum GTAEbootID
+typedef enum GTAEbootID : int8
 {
   GTA_EBOOT_UNKNOWN = -1,
 
@@ -78,7 +78,7 @@ typedef enum GTAEbootID
   GTA_EBOOTS_NUMBER
 } GTAEbootID;
 
-typedef enum GTAGame
+typedef enum GTAGame : int8
 {
   GTA_UNKNOWN = -1,
   GTA_LCS     =  0,

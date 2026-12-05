@@ -29,7 +29,9 @@
 #include "putils.h"
 #include "mctypes.h"
 
-typedef enum
+typedef uint32 Input32;
+
+typedef enum : Input32
 {
   INPUT_CROSS         = PSP_CTRL_CROSS,
   INPUT_SQUARE        = PSP_CTRL_SQUARE,
@@ -55,8 +57,6 @@ typedef enum
   INPUT_LSTICK        = 0x3000,
   INPUT_RSTICK        = 0x3001,
 } PSPButtons;
-
-typedef uint32 Input32;
 
 typedef union
 {
