@@ -1946,7 +1946,7 @@ static void userscript_run(u8str currentfile)
       {
         int tempint = placeholder + j;
 
-        if( *(int*)(&script[i+1]) == tempint )
+        if( ReadUnaligned(int, (uaddr)(&script[i+1])) == tempint )
         {
           USERSCRIPT_LOG("found placeholder at script position %u", i);
 
@@ -1961,7 +1961,7 @@ static void userscript_run(u8str currentfile)
               //tempint = 0 - label_pos_arr[k]; // (old.. negative offset like mission script works)
               tempint = roff + label_pos_arr[k];
 
-              memcpy((void*)&script[i+1], (void*)&tempint, 4);
+              WriteUnaligned(iaddr, (uaddr)(&script[i+1]), tempint);
               break;
             }
           }
@@ -2785,9 +2785,9 @@ static void editor_draw() {
       editor_draw_lower = true;
 
       /// draw color box
-      if( GameManager.game == GTA_LCS ) cur_color = Read(CRGBA, editor_base_adr);
+      if( GameManager.game == GTA_LCS ) cur_color = COLOR32(Read(uint32, editor_base_adr));
       else {
-        cur_color = Read(CRGBA, editor_base_adr);
+        cur_color = COLOR32(Read(uint32, editor_base_adr));
         cur_color.a = 255;
       }
       drawBox((SCREEN_WIDTH/2) - (box_w/2), 200.0f-box_h, box_w, box_h, cur_color); // x, y, width, height, color
@@ -2800,7 +2800,7 @@ static void editor_draw() {
       editor_draw_lower = true;
 
       /// draw color box
-      cur_color = Read(CRGBA, editor_base_adr);
+      cur_color = COLOR32(Read(uint32, editor_base_adr));
       cur_color.a = 255;
       drawBox((SCREEN_WIDTH/2) - (box_w/2), 200.0f-box_h, box_w, box_h, cur_color); // x, y, width, height, color
       break;
@@ -6052,6 +6052,53 @@ static func_stat patch() {
   return FUNC_OK; //success
 }
 
+static const uint32 gamePatchingThreadWait = usec(1); // 1 second
+static int GamePatchingThread(SceSize args, void *argp)
+{
+  DEBUG_LOG("Waiting some time before staring patch...");
+  sceKernelDelayThread(gamePatchingThreadWait);
+
+  DEBUG_LOG("Wait is over! Patching!");
+
+  func_stat ret = initTextBlit();
+  if( ret != FUNC_OK ) // blit patching returned error
+  {
+    ERROR_LOG("Blit patching failed!");
+    goto FINISH_THREAD;
+  }
+
+  DEBUG_LOG("Text blit patching done!");
+
+  ret = patch();
+  if( ret != FUNC_OK ) // patching returned error
+  {
+    ERROR_LOG("Normal patching failed!");
+    goto FINISH_THREAD;
+  }
+
+  DEBUG_LOG("Normal patching done!");
+
+  FINISH_THREAD:
+  sceKernelDcacheWritebackAll();
+  sceKernelIcacheInvalidateAll();
+  sceKernelExitDeleteThread(0);
+  return 0;
+}
+
+func_stat RunGamePatchingThread()
+{
+  SceUID thid = sceKernelCreateThread("CDR Game Patching Thread", GamePatchingThread, 24, 0x1000, PSP_THREAD_ATTR_USER, NULL);
+  if (thid < 0)
+  {
+    ERROR_LOG("sceKernelCreateThread returned error: 0x%08X", thid);
+    return thid;
+  }
+
+  INFO_LOG("Starting Game Patching Thread...");
+  sceKernelStartThread(thid, 0, NULL);
+
+  return FUNC_OK;
+}
 
 static void CheckModules() { // PPSSPP only
   SceUID modules[10];
@@ -6072,9 +6119,9 @@ static void CheckModules() { // PPSSPP only
 
         GameManager.Initialise();
 
-        if ( GameManager.gameEboot == GTA_EBOOT_UNKNOWN ) // unknnown gta
+        if ( GameManager.gameEboot == GTA_EBOOT_UNKNOWN ) // unknown gta
           return;
-
+        
         // SKIP INTRO MOVIES /////////// for PPSSPP /// TEMP ///
         #ifdef PREVIEW
         if( GameManager.gameEboot == GTA_LCS_ULUX80146_0_02 ) { // ULUX
@@ -6090,21 +6137,12 @@ static void CheckModules() { // PPSSPP only
         #endif
         ////////////////////////////////////////////////////////
 
-        sceKernelDelayThread(msec(10)); // small delay to fix blackscreen for LCS (mostly slow android devices)
-
-        initTextBlit();
-
-        func_stat ret = patch();
-        if( ret != FUNC_OK ) // patching returned error
-          return;
-
-        sceKernelDcacheWritebackAll();
+        RunGamePatchingThread();
         return;
       }
     }
   }
 }
-
 
 int OnModuleStart(SceModule *mod) {
   const u8str modname = mod->modname;
@@ -6115,16 +6153,13 @@ int OnModuleStart(SceModule *mod) {
     GameManager.modInfo.DataSize = mod->data_size;
 
     GameManager.Initialise();
-    if ( GameManager.gameEboot == GTA_EBOOT_UNKNOWN ) // unknnown gta
+    if ( GameManager.gameEboot == GTA_EBOOT_UNKNOWN ) // unknown gta
       return 0;
 
-    initTextBlit();
+    func_stat patch_thread_ret = RunGamePatchingThread();
 
-    func_stat ret = patch();
-    if( ret != FUNC_OK ) // patching returned error
-      return ret;
-
-    sceKernelDcacheWritebackAll();
+    if ( patch_thread_ret != FUNC_OK )
+      return patch_thread_ret; // Something went wrong creating the thread
   }
 
   if( !previous )
@@ -6132,8 +6167,6 @@ int OnModuleStart(SceModule *mod) {
 
   return previous(mod);
 }
-
-#define EMULATOR_DEVCTL__IS_EMULATOR  0x00000003
 
 int module_start(SceSize args UNUSED, void *argp UNUSED) {
   /// create basefolder

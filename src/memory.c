@@ -159,56 +159,140 @@ bool ValidMemAddress(uaddr address) {
 
 #if MEMCHECK
 
-#define CHECKMEMADDR(a, onfail)         \
-  if ( !ValidMemAddress(a) )            \
-  {                                     \
-    MEM_LOG("Invalid addr: 0x%08X", a); \
-    onfail;                             \
-  }                                     \
+#define CHECKMEMADDR(a, type, onfail)                     \
+  if ( !ValidMemAddress(a) || ( a % sizeof(type) ) != 0)  \
+  {                                                       \
+    MEM_LOG("Invalid addr: 0x%08X", a);                   \
+    onfail;                                               \
+  }                                                       \
 
-static const uint32 ReadFailedValue = 0;
+#else
 
-void *ReadMemoryRaw(uaddr address)
+#define CHECKMEMADDR(a, type, onfail)
+
+#endif
+
+static const uint8 ReadFailedValue8       = 0;
+static const uint16 ReadFailedValue16     = 0;
+static const uint32 ReadFailedValue32     = 0;
+static const uint64 ReadFailedValue64     = 0;
+static const float ReadFailedValueFloat32 = 0.0f;
+
+uint8 ReadMemory8(uaddr address)
 {
-  CHECKMEMADDR(address, { return (void*)&ReadFailedValue; });
-  return (void*)(address);
+  CHECKMEMADDR(address, uint8, { return ReadFailedValue8; });
+  return *(volatile uint8*)(address);
+}
+
+uint16 ReadMemory16(uaddr address)
+{
+  CHECKMEMADDR(address, uint16, { return ReadFailedValue16; });
+  return *(volatile uint16*)(address);
+}
+
+uint16 ReadMemory16Unaligned(uaddr address)
+{
+  CHECKMEMADDR(address, uint8, { return ReadFailedValue16; });
+  uint16 return16 = 0;
+  memcpy(&return16, (const void*)(address), sizeof(uint16));
+  return return16;
+}
+
+uint32 ReadMemory32(uaddr address)
+{
+  CHECKMEMADDR(address, uint32, { return ReadFailedValue32; });
+  return *(volatile uint32*)(address);
+}
+
+uint32 ReadMemory32Unaligned(uaddr address)
+{
+  CHECKMEMADDR(address, uint8, { return ReadFailedValue32; });
+  uint32 return32 = 0;
+  memcpy(&return32, (const void*)(address), sizeof(uint32));
+  return return32;
+}
+
+uint64 ReadMemory64(uaddr address)
+{
+  CHECKMEMADDR(address, uint64, { return ReadFailedValue64; });
+  return *(volatile uint64*)(address);
+}
+
+uint64 ReadMemory64Unaligned(uaddr address)
+{
+  CHECKMEMADDR(address, uint8, { return ReadFailedValue64; });
+  uint64 return64 = 0;
+  memcpy(&return64, (const void*)(address), sizeof(uint64));
+  return return64;
+}
+
+float ReadMemoryFloat32(uaddr address)
+{
+  CHECKMEMADDR(address, float, { return ReadFailedValueFloat32; });
+  return *(volatile float*)(address);
+}
+
+float ReadMemoryFloat32Unaligned(uaddr address)
+{
+  CHECKMEMADDR(address, uint8, { return ReadFailedValueFloat32; });
+  float returnFloat32 = 0.0f;
+  memcpy(&returnFloat32, (const void*)(address), sizeof(float));
+  return returnFloat32;
 }
 
 void WriteMemory8(uaddr address, const uint8 value)
 {
-  CHECKMEMADDR(address, return);
-  *(uint8 *)(address) = value;
+  CHECKMEMADDR(address, uint8, return);
+  *(volatile uint8 *)(address) = value;
 }
 
 void WriteMemory16(uaddr address, const uint16 value)
 {
-  CHECKMEMADDR(address, return);
-  *(uint16 *)(address) = value;
+  CHECKMEMADDR(address, uint16, return);
+  *(volatile uint16 *)(address) = value;
+}
+
+void WriteMemory16Unaligned(uaddr address, const uint16 value)
+{
+  CHECKMEMADDR(address, uint8, return);
+  memcpy((void*)(address), &value, sizeof(uint16));
 }
 
 void WriteMemory32(uaddr address, const uint32 value)
 {
-  CHECKMEMADDR(address, return);
-  *(uint32 *)(address) = value;
+  CHECKMEMADDR(address, uint32, return);
+  *(volatile uint32 *)(address) = value;
+}
+
+void WriteMemory32Unaligned(uaddr address, const uint32 value)
+{
+  CHECKMEMADDR(address, uint8, return);
+  memcpy((void*)(address), &value, sizeof(uint32));
 }
 
 void WriteMemory64(uaddr address, const uint64 value)
 {
-  CHECKMEMADDR(address, return);
-  *(uint64 *)(address) = value;
+  CHECKMEMADDR(address, uint64, return);
+  *(volatile uint64 *)(address) = value;
+}
+
+void WriteMemory64Unaligned(uaddr address, const uint64 value)
+{
+  CHECKMEMADDR(address, uint8, return);
+  memcpy((void*)(address), &value, sizeof(uint64));
 }
 
 void WriteMemoryFloat32(uaddr address, const float value)
 {
-  CHECKMEMADDR(address, return);
-  *(float *)(address) = value;
+  CHECKMEMADDR(address, float, return);
+  *(volatile float *)(address) = value;
 }
 
-#else
-
-#define CHECKMEMADDR(a, onfail)
-
-#endif
+void WriteMemoryFloat32Unaligned(uaddr address, const float value)
+{
+  CHECKMEMADDR(address, uint8, return);
+  memcpy((void*)(address), &value, sizeof(float));
+}
 
 bool ReadBit(uaddr address, uint8 pos)
 {
@@ -242,7 +326,7 @@ u8str ReadString(uaddr address, bool unicode)
 {
   static u8char str[MAX_STRING_SIZE]; // string to return
   const uint32 step = 1 + (uint32)unicode; // smart lol
-  CHECKMEMADDR(address, { CLEAR_STR(str); return str; });
+  CHECKMEMADDR(address, u8char, { CLEAR_STR(str); return str; });
   
   uint32 i = 0;
   for (; i < MAX_STRING_SIZE - 1; i++) {

@@ -2101,7 +2101,7 @@ void *empire_owner(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addre
           i++;
       }
       Write(uint32, address, i); // set global var first
-      Write(uint16, (uaddr)&empire_script[0], 0x045F); // set opcode
+      WriteUnaligned(uint16, (uaddr)&empire_script[0], 0x045F); // set opcode
       empire_script[3] = (byte)args.slot; // insert slot
       empire_script[5] = (byte)i; // insert value
       CustomScriptExecute((uaddr)&empire_script); // make game execute it
@@ -2154,7 +2154,7 @@ void *empire_type(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addres
           i++;
       }
       Write(uint32, address, i); // set global var first
-      Write(uint16, (uaddr)&empire_script[0], 0x0460); // set opcode
+      WriteUnaligned(uint16, (uaddr)&empire_script[0], 0x0460); // set opcode
       empire_script[3] = (byte)args.slot; // insert slot
       empire_script[5] = (byte)i; // insert value
       CustomScriptExecute((uaddr)&empire_script); // make game execute it
@@ -2198,7 +2198,7 @@ void *empire_state(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addre
           i++;
       }
       Write(uint32, address, i); // set global var first
-      Write(uint16, (uaddr)&empire_script[0], 0x0464); // set opcode
+      WriteUnaligned(uint16, (uaddr)&empire_script[0], 0x0464); // set opcode
       empire_script[3] = (byte)args.slot; // insert slot
       empire_script[5] = (byte)i; // insert value
       CustomScriptExecute((uaddr)&empire_script); // make game execute it
@@ -2243,7 +2243,7 @@ void *empire_scale(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addre
           i++;
       }
       Write(uint32, address, i); // set global var first
-      Write(uint16, (uaddr)&empire_script[0], 0x0461); // set opcode
+      WriteUnaligned(uint16, (uaddr)&empire_script[0], 0x0461); // set opcode
       empire_script[3] = (byte)args.slot; // insert slot
       empire_script[5] = (byte)i; // insert value
       CustomScriptExecute((uaddr)&empire_script); // make game execute it
@@ -2274,7 +2274,7 @@ void *empire_condition(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr a
           i++;
       }
       Write(uint32, address, i); // set global var first
-      Write(uint16, (uaddr)&empire_script[0], 0x0462); // set opcode
+      WriteUnaligned(uint16, (uaddr)&empire_script[0], 0x0462); // set opcode
       empire_script[3] = (byte)args.slot; // insert slot
       empire_script[5] = (byte)i; // insert value
       CustomScriptExecute((uaddr)&empire_script); // make game execute it

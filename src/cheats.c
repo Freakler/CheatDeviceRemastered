@@ -6046,8 +6046,8 @@ void *mission_select(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
         }; *(byte*)&script_startmission[3] = (byte)i;
 
         if( GameManager.game == GTA_VCS ) {
-          Write(uint16, (uaddr)&script_startmission[0], 0x0289);
-          Write(uint16, (uaddr)&script_startmission[4], 0x0023);
+          WriteUnaligned(uint16, (uaddr)&script_startmission[0], 0x0289);
+          WriteUnaligned(uint16, (uaddr)&script_startmission[4], 0x0023);
         }
 
 
@@ -6338,11 +6338,11 @@ void *menu_mission_selector(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
         CustomScriptAdd(script_swap, ARRAY_SIZE(script_swap);
 
         if( lcs_buildings[i].ide_x != 0.0f && lcs_buildings[i].ide_on != -1 ) {
-          Write(float, &script_swapnearest[3], lcs_buildings[i].ide_x);
-          Write(float, &script_swapnearest[8], lcs_buildings[i].ide_y);
-          Write(float, &script_swapnearest[13], lcs_buildings[i].ide_z);
-          Write(uint16, &script_swapnearest[21], lcs_buildings[i].ide_off);
-          Write(uint16, &script_swapnearest[24], lcs_buildings[i].ide_on);
+          WriteUnaligned(float, &script_swapnearest[3], lcs_buildings[i].ide_x);
+          WriteUnaligned(float, &script_swapnearest[8], lcs_buildings[i].ide_y);
+          WriteUnaligned(float, &script_swapnearest[13], lcs_buildings[i].ide_z);
+          WriteUnaligned(uint16, &script_swapnearest[21], lcs_buildings[i].ide_off);
+          WriteUnaligned(uint16, &script_swapnearest[24], lcs_buildings[i].ide_on);
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
         }
 
@@ -6358,111 +6358,111 @@ void *menu_mission_selector(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
 
         if( lcs_buildings[i].no == 30 ) { //SUBWAY
 
-          Write(float, &script_swapnearest[3], 210.0f);
-          Write(float, &script_swapnearest[8], -65.0f);
-          Write(float, &script_swapnearest[13], -4.35f);
-          Write(uint16, &script_swapnearest[21], 4045); //#SUBWAYSECTION3_NUL
-          Write(uint16, &script_swapnearest[24], 2102); //#SUBWAYSECTION3
+          WriteUnaligned(float, &script_swapnearest[3], 210.0f);
+          WriteUnaligned(float, &script_swapnearest[8], -65.0f);
+          WriteUnaligned(float, &script_swapnearest[13], -4.35f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4045); //#SUBWAYSECTION3_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2102); //#SUBWAYSECTION3
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 271.744f);
-          Write(float, &script_swapnearest[8], -81.072f);
-          Write(float, &script_swapnearest[13], -4.35f);
-          Write(uint16, &script_swapnearest[21], 4050); //#SUBWAYSECTION4_NUL
-          Write(uint16, &script_swapnearest[24], 2157); //#SUBWAYSECTION4
+          WriteUnaligned(float, &script_swapnearest[3], 271.744f);
+          WriteUnaligned(float, &script_swapnearest[8], -81.072f);
+          WriteUnaligned(float, &script_swapnearest[13], -4.35f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4050); //#SUBWAYSECTION4_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2157); //#SUBWAYSECTION4
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 267.143f);
-          Write(float, &script_swapnearest[8], -69.786f);
-          Write(float, &script_swapnearest[13], -4.333f);
-          Write(uint16, &script_swapnearest[21], 4044); //#INTERSECTARCH_NUL
-          Write(uint16, &script_swapnearest[24], 2095); //#INTERSECTARCHSS4
+          WriteUnaligned(float, &script_swapnearest[3], 267.143f);
+          WriteUnaligned(float, &script_swapnearest[8], -69.786f);
+          WriteUnaligned(float, &script_swapnearest[13], -4.333f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4044); //#INTERSECTARCH_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2095); //#INTERSECTARCHSS4
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 330.0f);
-          Write(float, &script_swapnearest[8], -74.737f);
-          Write(float, &script_swapnearest[13], -6.365f);
-          Write(uint16, &script_swapnearest[21], 4046); //#JM_SUBSECTION5_NUL
-          Write(uint16, &script_swapnearest[24], 2163); //#JM_SUBWAYSECTION5
+          WriteUnaligned(float, &script_swapnearest[3], 330.0f);
+          WriteUnaligned(float, &script_swapnearest[8], -74.737f);
+          WriteUnaligned(float, &script_swapnearest[13], -6.365f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4046); //#JM_SUBSECTION5_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2163); //#JM_SUBWAYSECTION5
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 370.0f);
-          Write(float, &script_swapnearest[8], -65.0f);
-          Write(float, &script_swapnearest[13], -4.35f);
-          Write(uint16, &script_swapnearest[21], 4047); //#SUBWAYSECTION6_NUL
-          Write(uint16, &script_swapnearest[24], 2162); //#SUBWAYSECTION6
+          WriteUnaligned(float, &script_swapnearest[3], 370.0f);
+          WriteUnaligned(float, &script_swapnearest[8], -65.0f);
+          WriteUnaligned(float, &script_swapnearest[13], -4.35f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4047); //#SUBWAYSECTION6_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2162); //#SUBWAYSECTION6
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 410.0f);
-          Write(float, &script_swapnearest[8], -65.0f);
-          Write(float, &script_swapnearest[13], -4.35f);
-          Write(uint16, &script_swapnearest[21], 4048); //#SUBWAYSECTION7_NUL
-          Write(uint16, &script_swapnearest[24], 2096); //#SUBWAYSECTION7
+          WriteUnaligned(float, &script_swapnearest[3], 410.0f);
+          WriteUnaligned(float, &script_swapnearest[8], -65.0f);
+          WriteUnaligned(float, &script_swapnearest[13], -4.35f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4048); //#SUBWAYSECTION7_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2096); //#SUBWAYSECTION7
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 321.491f);
-          Write(float, &script_swapnearest[8], -144.571f);
-          Write(float, &script_swapnearest[13], -0.757f);
-          Write(uint16, &script_swapnearest[21], 4043); //#SUBWAYSTATION3_NUL
-          Write(uint16, &script_swapnearest[24], 2099); //#SUBWAYSTATION3
+          WriteUnaligned(float, &script_swapnearest[3], 321.491f);
+          WriteUnaligned(float, &script_swapnearest[8], -144.571f);
+          WriteUnaligned(float, &script_swapnearest[13], -0.757f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4043); //#SUBWAYSTATION3_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2099); //#SUBWAYSTATION3
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 339.57f);
-          Write(float, &script_swapnearest[8], -163.573f);
-          Write(float, &script_swapnearest[13], -1.418f);
-          Write(uint16, &script_swapnearest[21], 4042); //#RUBBLE1_NUL
-          Write(uint16, &script_swapnearest[24], 2100); //#RUBBLE1
+          WriteUnaligned(float, &script_swapnearest[3], 339.57f);
+          WriteUnaligned(float, &script_swapnearest[8], -163.573f);
+          WriteUnaligned(float, &script_swapnearest[13], -1.418f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4042); //#RUBBLE1_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2100); //#RUBBLE1
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 365.205f);
-          Write(float, &script_swapnearest[8], -199.129f);
-          Write(float, &script_swapnearest[13], -4.45f);
-          Write(uint16, &script_swapnearest[21], 4041); //#SUBWAYSECTION2_NUL
-          Write(uint16, &script_swapnearest[24], 2093); //#SUBWAYSECTION2
+          WriteUnaligned(float, &script_swapnearest[3], 365.205f);
+          WriteUnaligned(float, &script_swapnearest[8], -199.129f);
+          WriteUnaligned(float, &script_swapnearest[13], -4.45f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4041); //#SUBWAYSECTION2_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2093); //#SUBWAYSECTION2
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 348.779f);
-          Write(float, &script_swapnearest[8], -250.0f);
-          Write(float, &script_swapnearest[13], -1.596f);
-          Write(uint16, &script_swapnearest[21], 4040); //#SUB_MIDDLE_NUL
-          Write(uint16, &script_swapnearest[24], 2165); //#SUB_MIDDLE
+          WriteUnaligned(float, &script_swapnearest[3], 348.779f);
+          WriteUnaligned(float, &script_swapnearest[8], -250.0f);
+          WriteUnaligned(float, &script_swapnearest[13], -1.596f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4040); //#SUB_MIDDLE_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2165); //#SUB_MIDDLE
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 351.078f);
-          Write(float, &script_swapnearest[8], -306.744f);
-          Write(float, &script_swapnearest[13], -4.45f);
-          Write(uint16, &script_swapnearest[21], 4049); //#SUBWAYSECTION1_NUL
-          Write(uint16, &script_swapnearest[24], 2094); //#SUBWAYSECTION1
+          WriteUnaligned(float, &script_swapnearest[3], 351.078f);
+          WriteUnaligned(float, &script_swapnearest[8], -306.744f);
+          WriteUnaligned(float, &script_swapnearest[13], -4.45f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4049); //#SUBWAYSECTION1_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2094); //#SUBWAYSECTION1
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 278.364f);
-          Write(float, &script_swapnearest[8], -346.425f);
-          Write(float, &script_swapnearest[13], -0.757f);
-          Write(uint16, &script_swapnearest[21], 4039); //#SUBWAYSTATION1_NUL
-          Write(uint16, &script_swapnearest[24], 2098); //#SUBWAYSTATION1
+          WriteUnaligned(float, &script_swapnearest[3], 278.364f);
+          WriteUnaligned(float, &script_swapnearest[8], -346.425f);
+          WriteUnaligned(float, &script_swapnearest[13], -0.757f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4039); //#SUBWAYSTATION1_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2098); //#SUBWAYSTATION1
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
-          Write(float, &script_swapnearest[3], 260.46f);
-          Write(float, &script_swapnearest[8], -355.346f);
-          Write(float, &script_swapnearest[13], -0.861f);
-          Write(uint16, &script_swapnearest[21], 4038); //#RUBBLE2_NUL
-          Write(uint16, &script_swapnearest[24], 2097); //#RUBBLE2
+          WriteUnaligned(float, &script_swapnearest[3], 260.46f);
+          WriteUnaligned(float, &script_swapnearest[8], -355.346f);
+          WriteUnaligned(float, &script_swapnearest[13], -0.861f);
+          WriteUnaligned(uint16, &script_swapnearest[21], 4038); //#RUBBLE2_NUL
+          WriteUnaligned(uint16, &script_swapnearest[24], 2097); //#RUBBLE2
           CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
         }
 
         if( lcs_buildings[i].ide_lod != -1 ) {
-          Write(float, &script_visibility[3], lcs_buildings[i].ide_x);
-          Write(float, &script_visibility[8], lcs_buildings[i].ide_y);
-          Write(float, &script_visibility[13], lcs_buildings[i].ide_z);
-          Write(uint16, &script_visibility[21], lcs_buildings[i].ide_lod);
+          WriteUnaligned(float, &script_visibility[3], lcs_buildings[i].ide_x);
+          WriteUnaligned(float, &script_visibility[8], lcs_buildings[i].ide_y);
+          WriteUnaligned(float, &script_visibility[13], lcs_buildings[i].ide_z);
+          WriteUnaligned(uint16, &script_visibility[21], lcs_buildings[i].ide_lod);
           *(char*)&script_visibility[24] = 0x00; //visibility = 0
           CustomScriptAdd(script_visibility, ARRAY_SIZE(script_visibility);
         }
 
-        Write(float, &script_loadscene[3], lcs_buildings[i].ide_x);
-        Write(float, &script_loadscene[8], lcs_buildings[i].ide_y);
-        Write(float, &script_loadscene[13], lcs_buildings[i].ide_z);
+        WriteUnaligned(float, &script_loadscene[3], lcs_buildings[i].ide_x);
+        WriteUnaligned(float, &script_loadscene[8], lcs_buildings[i].ide_y);
+        WriteUnaligned(float, &script_loadscene[13], lcs_buildings[i].ide_z);
         CustomScriptAdd(script_loadscene, ARRAY_SIZE(script_loadscene);
 
         CustomScriptAdd(script_terminate, ARRAY_SIZE(script_terminate);
@@ -6483,25 +6483,25 @@ void *menu_mission_selector(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
         CustomScriptAdd(script_swap, ARRAY_SIZE(script_swap);
 
 
-        Write(float, &script_swapnearest[3], lcs_buildings[i].ide_x);
-        Write(float, &script_swapnearest[8], lcs_buildings[i].ide_y);
-        Write(float, &script_swapnearest[13], lcs_buildings[i].ide_z);
-        Write(uint16, &script_swapnearest[21], lcs_buildings[i].ide_on);
-        Write(uint16, &script_swapnearest[24], lcs_buildings[i].ide_off);
+        WriteUnaligned(float, &script_swapnearest[3], lcs_buildings[i].ide_x);
+        WriteUnaligned(float, &script_swapnearest[8], lcs_buildings[i].ide_y);
+        WriteUnaligned(float, &script_swapnearest[13], lcs_buildings[i].ide_z);
+        WriteUnaligned(uint16, &script_swapnearest[21], lcs_buildings[i].ide_on);
+        WriteUnaligned(uint16, &script_swapnearest[24], lcs_buildings[i].ide_off);
         CustomScriptAdd(script_swapnearest, ARRAY_SIZE(script_swapnearest);
 
         if( lcs_buildings[i].ide_lod != -1 ) {
-          Write(float, &script_visibility[3], lcs_buildings[i].ide_x);
-          Write(float, &script_visibility[8], lcs_buildings[i].ide_y);
-          Write(float, &script_visibility[13], lcs_buildings[i].ide_z);
+          WriteUnaligned(float, &script_visibility[3], lcs_buildings[i].ide_x);
+          WriteUnaligned(float, &script_visibility[8], lcs_buildings[i].ide_y);
+          WriteUnaligned(float, &script_visibility[13], lcs_buildings[i].ide_z);
           Write(uint16, &script_visibility[21], lcs_buildings[i].ide_lod);
           *(char*)&script_visibility[24] = 0x01; //visibility = 1
           CustomScriptAdd(script_visibility, ARRAY_SIZE(script_visibility);
         }
 
-        Write(float, &script_loadscene[3], lcs_buildings[i].ide_x);
-        Write(float, &script_loadscene[8], lcs_buildings[i].ide_y);
-        Write(float, &script_loadscene[13], lcs_buildings[i].ide_z);
+        WriteUnaligned(float, &script_loadscene[3], lcs_buildings[i].ide_x);
+        WriteUnaligned(float, &script_loadscene[8], lcs_buildings[i].ide_y);
+        WriteUnaligned(float, &script_loadscene[13], lcs_buildings[i].ide_z);
         CustomScriptAdd(script_loadscene, ARRAY_SIZE(script_loadscene);
 
         CustomScriptAdd(script_terminate, ARRAY_SIZE(script_terminate);
@@ -10394,39 +10394,39 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
           };
 
           if( GameManager.game == GTA_VCS ) { // overwrite opcodes
-            Write(uint16, (uaddr)&script_becomevehicle[0], 0x0160);
-            Write(uint16, (uaddr)&script_becomevehicle[5], 0x0228);
-            Write(uint16, (uaddr)&script_becomevehicle[7], 0x0043);
-            Write(uint16, (uaddr)&script_becomevehicle[14], 0x00CE);
-            Write(uint16, (uaddr)&script_becomevehicle[19], 0x01BB);
-            Write(uint16, (uaddr)&script_becomevehicle[25], 0x0048);
-            Write(uint16, (uaddr)&script_becomevehicle[34], 0x00D1);
-            Write(uint16, (uaddr)&script_becomevehicle[38], 0x021C);
-            Write(uint16, (uaddr)&script_becomevehicle[43], 0x0113);
-            Write(uint16, (uaddr)&script_becomevehicle[46], 0x0023);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[0], 0x0160);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[5], 0x0228);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[7], 0x0043);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[14], 0x00CE);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[19], 0x01BB);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[25], 0x0048);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[34], 0x00D1);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[38], 0x021C);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[43], 0x0113);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[46], 0x0023);
 
             /// update $PLAYER_CHAR
-            Write(uint16, (uaddr)&script_becomevehicle[9], 0x0ED0);
-            Write(uint16, (uaddr)&script_becomevehicle[16], 0x0ED0);
-            Write(uint16, (uaddr)&script_becomevehicle[40], 0x0ED0);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[9], 0x0ED0);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[16], 0x0ED0);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[40], 0x0ED0);
           }
 
           if( GameManager.gameEboot == GTA_VCS_ULUS10160_1_01 ) { // fix for ULUS 1.01
             /// update $PLAYER_CHAR (is $759)
-            Write(uint16, (uaddr)&script_becomevehicle[9], 0xF7CF);
-            Write(uint16, (uaddr)&script_becomevehicle[16], 0xF7CF);
-            Write(uint16, (uaddr)&script_becomevehicle[40], 0xF7CF);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[9], 0xF7CF);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[16], 0xF7CF);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[40], 0xF7CF);
           }
 
           if( GameManager.gameEboot == GTA_LCS_ULUS10041_1_02 ) { // fix for ULUS 1.02
             /// update $PLAYER_CHAR (is $534)
-            Write(uint16, (uaddr)&script_becomevehicle[9], 0x16CE);
-            Write(uint16, (uaddr)&script_becomevehicle[16], 0x16CE);
-            Write(uint16, (uaddr)&script_becomevehicle[40], 0x16CE);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[9], 0x16CE);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[16], 0x16CE);
+            WriteUnaligned(uint16, (uaddr)&script_becomevehicle[40], 0x16CE);
           }
 
-          Write(uint16, (uaddr)&script_becomevehicle[3], id); // insert vehicle_id
-          Write(uint16, (uaddr)&script_becomevehicle[28], id); // insert vehicle_id
+          WriteUnaligned(uint16, (uaddr)&script_becomevehicle[3], id); // insert vehicle_id
+          WriteUnaligned(uint16, (uaddr)&script_becomevehicle[28], id); // insert vehicle_id
 
           /// if special vehicles set the IDE type to "BOAT" to make them spawn without crashing
           #ifdef SPECIAL_VEHICLES
@@ -10546,29 +10546,29 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         };
 
         if( GameManager.game == GTA_VCS ) { // overwrite opcodes
-          Write(uint16, (uaddr)&script_spawnvehicle[0], 0x0160);
-          Write(uint16, (uaddr)&script_spawnvehicle[5], 0x0228);
-          Write(uint16, (uaddr)&script_spawnvehicle[7], 0x01BB);
-          Write(uint16, (uaddr)&script_spawnvehicle[25], 0x0048);
-          Write(uint16, (uaddr)&script_spawnvehicle[42], 0x00D1);
-          Write(uint16, (uaddr)&script_spawnvehicle[50], 0x013A);
-          Write(uint16, (uaddr)&script_spawnvehicle[55], 0x0113);
-          Write(uint16, (uaddr)&script_spawnvehicle[58], 0x0162);
-          Write(uint16, (uaddr)&script_spawnvehicle[63], 0x0023);
+          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[0], 0x0160);
+          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[5], 0x0228);
+          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[7], 0x01BB);
+          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[25], 0x0048);
+          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[42], 0x00D1);
+          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[50], 0x013A);
+          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[55], 0x0113);
+          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[58], 0x0162);
+          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[63], 0x0023);
         }
 
-        Write(uint16, (uaddr)&script_spawnvehicle[3], id); // insert vehicle_id
-        Write(uint16, (uaddr)&script_spawnvehicle[28], id); // insert vehicle_id
-        Write(uint16, (uaddr)&script_spawnvehicle[61], id); // insert vehicle_id
+        WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[3], id); // insert vehicle_id
+        WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[28], id); // insert vehicle_id
+        WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[61], id); // insert vehicle_id
 
-        Write(float, (uaddr)&script_spawnvehicle[10], x);
-        Write(float, (uaddr)&script_spawnvehicle[15], y);
-        Write(float, (uaddr)&script_spawnvehicle[20], z);
+        WriteUnaligned(float, (uaddr)&script_spawnvehicle[10], x);
+        WriteUnaligned(float, (uaddr)&script_spawnvehicle[15], y);
+        WriteUnaligned(float, (uaddr)&script_spawnvehicle[20], z);
 
-        Write(float, (uaddr)&script_spawnvehicle[31], x);
-        Write(float, (uaddr)&script_spawnvehicle[36], y);
+        WriteUnaligned(float, (uaddr)&script_spawnvehicle[31], x);
+        WriteUnaligned(float, (uaddr)&script_spawnvehicle[36], y);
 
-        Write(float, (uaddr)&script_spawnvehicle[46], deg);
+        WriteUnaligned(float, (uaddr)&script_spawnvehicle[46], deg);
 
         CustomScriptExecute((uaddr)&script_spawnvehicle); // make game execute it
 
@@ -12191,9 +12191,9 @@ static void test_func() { //for testing only
     0x4E, 0x00
   };
 
-  /* Write(float, &script[3], Read(float, pplayer + 0x30));
-  Write(float, &script[8], Read(float, pplayer + 0x34));
-  Write(float, &script[13], Read(float, pplayer + 0x38)); */
+  /* WriteUnaligned(float, &script[3], Read(float, pplayer + 0x30));
+  WriteUnaligned(float, &script[8], Read(float, pplayer + 0x34));
+  WriteUnaligned(float, &script[13], Read(float, pplayer + 0x38)); */
 
 
   //short id = 130; //vehicle_id

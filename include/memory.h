@@ -79,18 +79,45 @@ extern DeviceMemory pluginMemory;
 extern void GetMemConfig(DeviceMemory *memory);
 extern bool ValidMemAddress(uaddr address);
 
-#if MEMCHECK
+extern uint8  ReadMemory8(uaddr address);
+extern uint16 ReadMemory16(uaddr address);
+extern uint32 ReadMemory32(uaddr address);
+extern uint64 ReadMemory64(uaddr address);
+extern float  ReadMemoryFloat32(uaddr address);
 
-extern void *ReadMemoryRaw(uaddr address);
-
-#define Read(T, address) \
-  (*(T*)(ReadMemoryRaw(address)))
+extern uint16 ReadMemory16Unaligned(uaddr address);
+extern uint32 ReadMemory32Unaligned(uaddr address);
+extern uint64 ReadMemory64Unaligned(uaddr address);
+extern float  ReadMemoryFloat32Unaligned(uaddr address);
 
 extern void WriteMemory8(uaddr address, const uint8 value);
 extern void WriteMemory16(uaddr address, const uint16 value);
 extern void WriteMemory32(uaddr address, const uint32 value);
 extern void WriteMemory64(uaddr address, const uint64 value);
-extern void WriteMemoryFloat32(uaddr address, const float32 value);
+extern void WriteMemoryFloat32(uaddr address, const float value);
+
+extern void WriteMemory16Unaligned(uaddr address, const uint16 value);
+extern void WriteMemory32Unaligned(uaddr address, const uint32 value);
+extern void WriteMemory64Unaligned(uaddr address, const uint64 value);
+extern void WriteMemoryFloat32Unaligned(uaddr address, const float value);
+
+#define Read(T, address)  \
+  (T)(FUNC_BY_TYPESIZE(T, \
+    ReadMemory8,          \
+    ReadMemory16,         \
+    ReadMemory32,         \
+    ReadMemory64,         \
+    ReadMemoryFloat32     \
+  )((address)))
+
+#define ReadUnaligned(T, address) \
+  (T)(FUNC_BY_TYPESIZE(T,         \
+    ReadMemory8,                  \
+    ReadMemory16Unaligned,        \
+    ReadMemory32Unaligned,        \
+    ReadMemory64Unaligned,        \
+    ReadMemoryFloat32Unaligned    \
+  )((address)))
 
 #define Write(T, address, value)  \
   FUNC_BY_TYPESIZE(T,             \
@@ -101,15 +128,14 @@ extern void WriteMemoryFloat32(uaddr address, const float32 value);
     WriteMemoryFloat32            \
   )((address), (value))
 
-#else
-
-#define Read(T, address) \
-  *(T*)(address)
-
-#define Write(T, address, ...) \
-  *(T*)(address) = __VA_ARGS__
-
-#endif
+#define WriteUnaligned(T, address, value) \
+  FUNC_BY_TYPESIZE(T,                     \
+    WriteMemory8,                         \
+    WriteMemory16Unaligned,               \
+    WriteMemory32Unaligned,               \
+    WriteMemory64Unaligned,               \
+    WriteMemoryFloat32Unaligned           \
+  )((address), (value))
 
 extern bool ReadBit(uaddr address, uint8 pos);
 extern uint8 ReadNibble(uaddr address, uint8 nibble);

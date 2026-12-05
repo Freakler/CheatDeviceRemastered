@@ -34,7 +34,7 @@
 // #define PREVIEW  // Preview mode ("Preview" watermark, WIP cheats & custom spawn-teleport etc)
 
 #define LITE      OFF // 'Lite' version with less features for more memory on PSP-1000
-#define LOGGING   OFF  // General Logging (DEBUG, INFO, WARNING, ERROR)
+#define LOGGING   ON  // General Logging (DEBUG, INFO, WARNING, ERROR)
 #define MEMCHECK  ON  // memory bounds check (faster and lighter memory operations if disabled but crash on out-of-bounds access)
 
 #if !LITE
@@ -58,7 +58,7 @@
 #if LOGGING
  #define PATCH_LOGGING       OFF  // debug logging for detected patch locations only
  #define MEMORY_LOGGING      OFF // logging bad memory access to console
- #define USERSCRIPT_LOGGING  ON // debug logging for userscripts only
+ #define USERSCRIPT_LOGGING  OFF // debug logging for userscripts only
  #define GAME_LOGGING        OFF // display developer logs on screen + to console (LCS US v3.00 only)
  #define CONFIG_LOGGING      OFF
 #endif

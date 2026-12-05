@@ -1800,7 +1800,7 @@ void lcs_setVehicleColorStripe(uaddr vehicle_base_adr, uint8 x) {
 }
 
 CRGBA vcs_getVehicleColorBase(uaddr vehicle_base_adr) {
-  if( vehicle_base_adr ) return Read(CRGBA, vehicle_base_adr+0x224);
+  if( vehicle_base_adr ) return COLOR32(Read(uint32, vehicle_base_adr+0x224));
   return COLOR32(0);
 }
 
@@ -1809,7 +1809,7 @@ void vcs_setVehicleColorBase(uaddr vehicle_base_adr, CRGBA color) {
 }
 
 CRGBA vcs_getVehicleColorStripe(uaddr vehicle_base_adr) {
-  if( vehicle_base_adr ) return Read(CRGBA, vehicle_base_adr+0x228);
+  if( vehicle_base_adr ) return COLOR32(Read(uint32, vehicle_base_adr+0x228));
   return COLOR32(0);
 }
 

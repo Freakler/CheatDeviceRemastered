@@ -1134,7 +1134,7 @@ func_stat initTextBlit() {
   usize patched_counter = 0;
 
   for( uaddr offset = 0; offset < GameManager.modInfo.TextSize; offset += sizeof(uaddr) ) {
-    patched_counter += ((GameBlitPatchFuncs[GameManager.game]))(TEXTADDR(offset));
+    patched_counter += (GameBlitPatchFuncs[GameManager.game])(TEXTADDR(offset));
   }
 
   DEBUG_LOG("Success! %u", patched_counter);
