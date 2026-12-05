@@ -120,6 +120,8 @@ static const CRGBA COLOR_FILES        = LIGHTBLUE;
 static const CRGBA COLOR_UIBORDER     = BLACK;
 static const CRGBA COLOR_UIBACKGROUND = ALPHABLACK;
 
+extern uaddr gp_;
+
 
 /// textscales (initial values)
 float SIZE_SMALL  = 1.00f;
@@ -127,8 +129,6 @@ float SIZE_NORMAL = 1.00f;
 float SIZE_BIG    = 1.00f;
 float SIZE_HUGE   = 1.00f;
 float SIZE_HEXEDIT= 1.00f;
-
-register uaddr gp __asm__("gp");
 
 static STMOD_HANDLER previous;
 
@@ -4244,7 +4244,7 @@ static void address_draw() {
   if (tempaddress > GameManager.modInfo.TextAddr)
   {
     boxYScale += 45.0f;
-    if (GameManager.game == GTA_VCS && tempaddress > gp)
+    if (GameManager.game == GTA_VCS && tempaddress > gp_)
       boxYScale += 45.0f;
   }
 
@@ -4276,8 +4276,8 @@ static void address_draw() {
 
   /// draw $gp depending address
   if( GameManager.game == GTA_VCS ) {
-    i = 0, x = 320, y += 45, temp = tempaddress - gp;
-    if (tempaddress > gp)
+    i = 0, x = 320, y += 45, temp = tempaddress - gp_;
+    if (tempaddress > gp_)
     {
       drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, (float)(x-153), (float)y, ORANGE, "To $gp:");
       while( i < 7 ) {
@@ -4294,7 +4294,7 @@ static void address_draw() {
     drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 100.0f, RED, "addresspos = %lu", addresspos);
     drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 140.0f, RED, "phy: 0x%08lX", tempaddress);
     drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 160.0f, RED, "mod: 0x%08lX", FROMTEXTADDR(tempaddress));
-    drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 180.0f, RED, "$gp: 0x%08lX", tempaddress - gp);
+    drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 180.0f, RED, "$gp: 0x%08lX", tempaddress - gp_);
 
 
     /// draw history
@@ -4645,7 +4645,7 @@ static void hexeditor_draw() {
       snprintf(buffer, sizeof(buffer), "0x%08X", FROMTEXTADDR(hex_adr));
       COLOR_TEMP = YELLOW;
     } else if( hex_addressmode == 2 ) {
-      snprintf(buffer, sizeof(buffer), "0x%08X", hex_adr - gp);
+      snprintf(buffer, sizeof(buffer), "0x%08X", hex_adr - gp_);
       COLOR_TEMP = ORANGE;
     } else snprintf(buffer, sizeof(buffer), "0x%08X", hex_adr);
     drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, GameManager.game == GTA_LCS ? 0.675f : SIZE_HEXEDIT, SHADOW_OFF, 8, y-line_spaceing-8, COLOR_TEMP, buffer);
@@ -4669,7 +4669,7 @@ static void hexeditor_draw() {
         if( hex_addressmode == 1 )
           snprintf(buffer, sizeof(buffer), "0x%08X", FROMTEXTADDR((hexeditor_address+(counter*0x10))) ); // display real address "0x%08X" [TextAddr]
         else if( hex_addressmode == 2 )
-          snprintf(buffer, sizeof(buffer), "0x%08X", (hexeditor_address+(counter*0x10)) - gp ); // display real address "0x%08X" [gp register]
+          snprintf(buffer, sizeof(buffer), "0x%08X", (hexeditor_address+(counter*0x10)) - gp_ ); // display real address "0x%08X" [gp register]
         else
           snprintf(buffer, sizeof(buffer), "0x%08X", (hexeditor_address+(counter*0x10)) ); // display physical address "0x%08X"
 

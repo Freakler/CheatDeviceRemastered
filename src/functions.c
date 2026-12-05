@@ -41,7 +41,6 @@
 #include "game.h"
 #include "memory.h"
 
-register uaddr gp __asm__("gp");
 extern uaddr gp_;
 
 /// externs from cheats.c
@@ -1951,11 +1950,11 @@ usize getVehicleActiveObjects(uaddr vehicle_base, usize vehicle_max, usize vehic
 }
 
 float getBmxJumpMultiplier() { // VCS only
-  return Read(float, global_bmxjumpmult+gp);
+  return Read(float, global_bmxjumpmult+gp_);
 }
 
 void setBmxJumpMultiplier(float value) { // VCS only
-  Write(float, global_bmxjumpmult+gp, value);
+  Write(float, global_bmxjumpmult+gp_, value);
 }
 
 /// world objects ///////////
@@ -2157,7 +2156,7 @@ u8str getMapiconNameByID(uint16 id) {
 
   id--; // first ptr in table has id 1
   if( GameManager.game == GTA_LCS ) offset = Read(uaddr, ptr_radarIconList + (id*0x4));
-  else offset = Read(uaddr, Read(uaddr, global_radarblips+gp) + ptr_radarIconList + (id*0x4));
+  else offset = Read(uaddr, Read(uaddr, global_radarblips+gp_) + ptr_radarIconList + (id*0x4));
 
   if( ValidMemAddress(offset) ) {
     snprintf(ret, sizeof(ret), "%s", ReadString(offset + 0x10, false));
@@ -2221,13 +2220,13 @@ void removeMapIcon(uaddr mapicon_base_adr) {
 }
 
 void removeAllMapIcons() {
-  for( uaddr i = 0, j = (GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding)); i < var_radarblipslots; j+=var_radarblipslotsize, i++ ) {
+  for( uaddr i = 0, j = (GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp_)+var_radarblipspadding)); i < var_radarblipslots; j+=var_radarblipslotsize, i++ ) {
     removeMapIcon(j);
   }
 }
 
 void removeAllCustomMapIcons() { // zeroes only the custom created ones!!!
-  for( uaddr i = 0, j = (GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding)); i < var_radarblipslots; j+=var_radarblipslotsize, i++ ) {
+  for( uaddr i = 0, j = (GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp_)+var_radarblipspadding)); i < var_radarblipslots; j+=var_radarblipslotsize, i++ ) {
     // DEBUG_LOG("removeAllCustomMapIcons() loop %i 0x%08X", i, j);
     if( Read(uint8, GTA_ADDR(j, 0x4F, 0x2F)) == 0x01 ) { // my watermark to be a custom
       // DEBUG_LOG("its a custom %X", Read(uint8, GTA_ADDR(j, 0x4F, 0x2F)));
@@ -2237,7 +2236,7 @@ void removeAllCustomMapIcons() { // zeroes only the custom created ones!!!
 }
 
 iaddr createCustomMapIcon(uint8 icon, CRGBA color, bool onlywhenclose, uint8 size, float x, float y, float z) {
-  for( uaddr i = 0, j = (GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding)); i < var_radarblipslots; j+=var_radarblipslotsize, i++ ) {
+  for( uaddr i = 0, j = (GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp_)+var_radarblipspadding)); i < var_radarblipslots; j+=var_radarblipslotsize, i++ ) {
     if( getMapiconIsActive(j) )
       continue;
 
@@ -2403,7 +2402,7 @@ uint8 getClockHours() {
       return Read(uint8, global_clockmultiplier - 0x30);
 
     case GTA_VCS_ULJM05297_1_01:
-      return Read(uint8, global_clockmultiplier + gp - 0x4F);
+      return Read(uint8, global_clockmultiplier + gp_ - 0x4F);
 
     default:
       return Read(uint8, global_clockmultiplier + gp_ + 0x4);
@@ -2419,7 +2418,7 @@ void setClockHours(uint8 hours) {
       break;
 
     case GTA_VCS_ULJM05297_1_01:
-      Write(uint8, global_clockmultiplier + gp - 0x4F, hours);
+      Write(uint8, global_clockmultiplier + gp_ - 0x4F, hours);
       break;
 
     default:
@@ -2435,7 +2434,7 @@ uint8 getClockMinutes() {
       return Read(uint8, global_clockmultiplier - 0x2F);
 
     case GTA_VCS_ULJM05297_1_01:
-      return Read(uint8, global_clockmultiplier + gp - 0x4E);
+      return Read(uint8, global_clockmultiplier + gp_ - 0x4E);
 
     default:
       return Read(uint8, global_clockmultiplier + gp_ + 0x5);
@@ -2464,8 +2463,8 @@ void setClockMultiplier(int16 val) { // actually int (but we use upper bits for 
 
 void setClockFreeze(bool boolean) {
   if( !boolean )
-    Write(uint32, global_clockmultiplier + (GameManager.game == GTA_LCS ? 0x74 : gp+0x4E8), getGametime()); // copy back current gametime to some clock global (fix for time skipping after freeze)
-  Write(uint8, global_clockmultiplier + (GameManager.game == GTA_LCS ? 0x3 : gp+0x3), (boolean) ? 0xFF : 0x00); // set huge clock multiplier value so it basically is frozen
+    Write(uint32, global_clockmultiplier + (GameManager.game == GTA_LCS ? 0x74 : gp_+0x4E8), getGametime()); // copy back current gametime to some clock global (fix for time skipping after freeze)
+  Write(uint8, global_clockmultiplier + (GameManager.game == GTA_LCS ? 0x3 : gp_+0x3), (boolean) ? 0xFF : 0x00); // set huge clock multiplier value so it basically is frozen
 }
 
 void setClockTime(uint8 hours, uint8 minutes, uint8 seconds) {
@@ -2478,9 +2477,9 @@ void setClockTime(uint8 hours, uint8 minutes, uint8 seconds) {
       break;
 
     case GTA_VCS_ULJM05297_1_01:
-      Write(uint8, global_clockmultiplier + gp - 0x4F, hours);
-      Write(uint8, global_clockmultiplier + gp - 0x4E, minutes);
-      Write(uint8, global_clockmultiplier + gp + 0x4, seconds);
+      Write(uint8, global_clockmultiplier + gp_ - 0x4F, hours);
+      Write(uint8, global_clockmultiplier + gp_ - 0x4E, minutes);
+      Write(uint8, global_clockmultiplier + gp_ + 0x4, seconds);
       break;
 
     default:
@@ -2508,15 +2507,15 @@ VCS uses global to address!! (address + 0x13 is radar) (address + 0x18 is HUD)
 ******************************************************/
 void setDisplaySettingsToggleRadar(bool boolean) {
   if( GameManager.game == GTA_LCS ) Write(uint8, global_radarbool, (boolean ? 0x00 : 0x02) ); // set 2 to hide minimap
-  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp)) )
-    Write(uint8, Read(uaddr, global_displaysettings+gp)+0x13, (boolean ? 0x00 : 0x02) ); // set 0 to show minimap
+  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp_)) )
+    Write(uint8, Read(uaddr, global_displaysettings+gp_)+0x13, (boolean ? 0x00 : 0x02) ); // set 0 to show minimap
 }
 
 bool getDisplaySettingsToggleRadar() {
   if( GameManager.game == GTA_LCS ) return !Read(bool, global_radarbool);
 
-  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp)) )
-    return !Read(bool, Read(uaddr, global_displaysettings+gp)+0x13);
+  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp_)) )
+    return !Read(bool, Read(uaddr, global_displaysettings+gp_)+0x13);
 
   return false;
 }
@@ -2524,15 +2523,15 @@ bool getDisplaySettingsToggleRadar() {
 void setDisplaySettingsToggleHUD(bool boolean) {
   if( GameManager.game == GTA_LCS ) Write(bool, global_hudbool, boolean); // set 0 to hide hud
 
-  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp)) )
-    Write(bool, Read(uaddr, global_displaysettings+gp)+0x18, boolean); // set 1 to show hud
+  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp_)) )
+    Write(bool, Read(uaddr, global_displaysettings+gp_)+0x18, boolean); // set 1 to show hud
 }
 
 bool getDisplaySettingsToggleHUD() {
   if( GameManager.game == GTA_LCS ) return Read(bool, global_hudbool);
 
-  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp)))
-    return Read(bool, Read(uaddr, global_displaysettings+gp)+0x18);
+  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp_)))
+    return Read(bool, Read(uaddr, global_displaysettings+gp_)+0x18);
 
   return false;
 }
@@ -2544,15 +2543,15 @@ void setFreezeGame(bool boolean) {
 void setMapLegendToggle(bool boolean) {
   if( GameManager.game == GTA_LCS ) Write(bool, global_maplegendbool, boolean); // set 0 to hide
 
-  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp)) )
-    Write(bool, Read(uaddr, global_displaysettings+gp)+0x10, boolean); // set 1 to show hud
+  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp_)) )
+    Write(bool, Read(uaddr, global_displaysettings+gp_)+0x10, boolean); // set 1 to show hud
 }
 
 bool getMapLegendToggle() {
   if( GameManager.game == GTA_LCS ) return Read(bool, global_maplegendbool);
 
-  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp)) )
-    return Read(bool, Read(uaddr, global_displaysettings+gp)+0x10);
+  else if( ValidMemAddress(Read(uaddr, global_displaysettings+gp_)) )
+    return Read(bool, Read(uaddr, global_displaysettings+gp_)+0x10);
 
   return false;
 }
@@ -2581,8 +2580,8 @@ void setTimedTextbox(u8str sentence, float duration) {
   }
   else {
     if ( global_helpbox == 0 ) return;
-    if ( !ValidMemAddress(global_helpbox+gp) ) return;
-    uaddr helpbox = Read(uaddr, global_helpbox+gp);
+    if ( !ValidMemAddress(global_helpbox+gp_) ) return;
+    uaddr helpbox = Read(uaddr, global_helpbox+gp_);
     if ( helpbox == 0 || !ValidMemAddress(helpbox+0x243C) ) return;
     base = helpbox + 0x243C; // iGp000016d8 + 0x243C
   }
@@ -2597,16 +2596,16 @@ void setTimedTextbox(u8str sentence, float duration) {
     //Write(uint8, global_helpbox_duration, 0xAA);    // set my indicator (to allow custom textbox while in menu and blocked flag) see blockTextBox()
   }
   if( GameManager.game == GTA_VCS ) {
-    Write(uint32, Read(uaddr, global_helpbox+gp) + 0x2A3C, 0);          // reset displaying time
-    Write(bool, Read(uaddr, global_helpbox+gp) + 0x2a44, true);       // display bool + 0x2a44
-    Write(bool, Read(uaddr, global_helpbox+gp) + 0x2a49, false);       // clear permanent box if there is any + 0x2a49
-    Write(float, Read(uaddr, global_helpbox+gp) + 0x2a4C, duration); // set duration
+    Write(uint32, Read(uaddr, global_helpbox+gp_) + 0x2A3C, 0);          // reset displaying time
+    Write(bool, Read(uaddr, global_helpbox+gp_) + 0x2a44, true);       // display bool + 0x2a44
+    Write(bool, Read(uaddr, global_helpbox+gp_) + 0x2a49, false);       // clear permanent box if there is any + 0x2a49
+    Write(float, Read(uaddr, global_helpbox+gp_) + 0x2a4C, duration); // set duration
   }
 }
 
 bool isTextboxShowing() {
   if( GameManager.game == GTA_LCS ) return Read(bool, global_helpbox_displaybool);
-  else return Read(bool, Read(uaddr, global_helpbox+gp) + 0x2a44);
+  else return Read(bool, Read(uaddr, global_helpbox+gp_) + 0x2a44);
 }
 
 void blockTextBox() {
@@ -2615,17 +2614,17 @@ void blockTextBox() {
     //if( Read(uint8, global_helpbox_duration) != 0xAA )  // TODO: WHY DOES THIS NOT WORK?!
       Write(bool, global_helpbox_displaybool, false);
   }
-  else Write(bool, Read(uaddr, global_helpbox+gp) + 0x2a44, false);
+  else Write(bool, Read(uaddr, global_helpbox+gp_) + 0x2a44, false);
 }
 
 bool isDialogShowing() {
   if( GameManager.game == GTA_LCS ) return Read(u8char, global_dialog_string) != '\0';
-  return Read(u8char, Read(uaddr, global_helpbox+gp) + 0x18) != '\0';
+  return Read(u8char, Read(uaddr, global_helpbox+gp_) + 0x18) != '\0';
 }
 
 void blockDialogs() {
   if( GameManager.game == GTA_LCS ) Write(u8char, global_dialog_string, '\0');
-  else Write(u8char, Read(uaddr, global_helpbox+gp) + 0x18, '\0');
+  else Write(u8char, Read(uaddr, global_helpbox+gp_) + 0x18, '\0');
 }
 
 bool isHudDisabledWhileCutsceneCamera() { // returns 1 if HUD is disabled while cutscene is playing
@@ -2656,9 +2655,9 @@ float getWind() {
 }
 
 void setWaterLevel(float level) {
-  uaddr levels = Read(uaddr, Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp)); // number of floats in waterlevel area
-  uaddr waterlevels = Read(uaddr, Read(uaddr, (GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp))+0x4 ); // water level height floats
-  uaddr startofwater = Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp) + 0xC;
+  uaddr levels = Read(uaddr, Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp_)); // number of floats in waterlevel area
+  uaddr waterlevels = Read(uaddr, Read(uaddr, (GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp_))+0x4 ); // water level height floats
+  uaddr startofwater = Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp_) + 0xC;
 
   for( uaddr i = waterlevels, j = 0; j < levels; i += 0x04, j++ )  // set waterlevel(s)
     Write(float, i, level);
@@ -2669,9 +2668,9 @@ void setWaterLevel(float level) {
 }
 
 void resetWaterLevel() {
-  uaddr levels = Read(uaddr, Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp)); // number of floats in waterlevel area
-  uaddr waterlevels = Read(uaddr, Read(uaddr, (GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp))+0x4 ); // water level height floats
-  uaddr startofwater = Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp) + 0xC;
+  uaddr levels = Read(uaddr, Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp_)); // number of floats in waterlevel area
+  uaddr waterlevels = Read(uaddr, Read(uaddr, (GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp_))+0x4 ); // water level height floats
+  uaddr startofwater = Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp_) + 0xC;
 
   for( uaddr i = waterlevels, j = 0; j < levels; i += 0x04, j++ ) { // set waterlevel(s)
     if( GameManager.game == GTA_LCS && j >= 12 && j <= 17 )
@@ -2962,7 +2961,7 @@ u8str getGxtIdentifierForVehicleViaID(uint16 id) { // eg: returns "MAFIACR" for 
 }
 
 u8str vcs_getNameForPedViaID(uint16 id) { // eg: returns "PHCOL" for entered id 0x92 (Phil Collins)
-  uaddr idetable = Read(uaddr, ptr_IDETable+gp);
+  uaddr idetable = Read(uaddr, ptr_IDETable+gp_);
   return ReadString(Read(uaddr, idetable+(id*0x4)) + 0xE4, false); //name is inside IDE
 }
 

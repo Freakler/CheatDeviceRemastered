@@ -36,7 +36,6 @@
 #include "memory.h"
 
 #ifdef EDITORS
-register uaddr gp __asm__("gp");
 
 extern uaddr gp_;
 extern bool multiplayer;
@@ -2465,7 +2464,7 @@ void *editor_mapicons(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
 
     case FUNC_READ_INPUT:
       if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
-        editor_create(EDITOR_MAPICONS, 1, "Mapicons", (GameManager.game == GTA_LCS ? lcs_mapicons_menu : vcs_mapicons_menu), (GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding)), var_radarblipslotsize, var_radarblipslots);
+        editor_create(EDITOR_MAPICONS, 1, "Mapicons", (GameManager.game == GTA_LCS ? lcs_mapicons_menu : vcs_mapicons_menu), (GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp_)+var_radarblipspadding)), var_radarblipslotsize, var_radarblipslots);
       break;
 
     default:
@@ -2518,7 +2517,7 @@ void *editor_empire(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
     case FUNC_READ_INPUT:
       if ( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) )
-        editor_create(EDITOR_EMPIRE, 1, "Empire", vcs_empire_menu, Read(uaddr, global_ScriptSpace + gp) + (373 * 4), 999, 30);
+        editor_create(EDITOR_EMPIRE, 1, "Empire", vcs_empire_menu, Read(uaddr, global_ScriptSpace + gp_) + (373 * 4), 999, 30);
       break;
 
     default:

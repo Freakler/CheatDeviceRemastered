@@ -43,7 +43,6 @@
 #include "main.h"
 #include "memory.h"
 
-register uaddr gp __asm__("gp"); // for VCS
 uaddr gp_ = 0; // helper (also used in configs extern)
 
 /* FUNCTIONS ****************************************************************************/
@@ -2550,7 +2549,7 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
      *  0x0018C220: 0xAF90C1A8 '....' - sw         $s0, -15960($gp)
     *******************************************************************/
     ptr_worldobj =  (int16)_lh(addr+0x90); // WITHOUT GP!!
-    DEBUG_LOG("0x%08X --> ptr_worldobj", ptr_worldobj); // puGpffffc1a8
+    PATCH_LOG("0x%08X --> ptr_worldobj", ptr_worldobj); // puGpffffc1a8
 
     /*******************************************************************
      *  0x0018C24C: 0xAF90C1AC '....' - sw         $s0, -15956($gp)
@@ -3717,8 +3716,14 @@ usize memory_main_free = 0;
 
 SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
 
-  /// Value Getter / Checker //////////////////
-  gp_ = GameManager.game == GTA_LCS ? 0x0 : gp; // helper: zero for LCS, $gp for VCS
+  static bool got_gp = false;
+  static uaddr game_gp = 0;
+  if ( !got_gp )
+  {
+    __asm__ volatile ("move %0, $gp" : "=r"(game_gp));
+    gp_ = GameManager.game == GTA_LCS ? 0x0 : game_gp;
+    got_gp = true;
+  }
 
   SceInt64 cur_micros = sceKernelGetSystemTimeWide();
   if( cur_micros >= (last_micros + usec(0.5f)) ) { // every half second
@@ -3835,7 +3840,7 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
 
   /// Business Objects
 /*if( GameManager.game == GTA_VCS ) {
-    temp = Read(uaddr, ptr_businessobj + gp);
+    temp = Read(uaddr, ptr_businessobj + gp_);
     if( ValidMemAddress(temp) ) {
       businessobjs_base = Read(uaddr, temp);
       businessobjs_max = Read(usize, temp + 0x8);
@@ -3869,7 +3874,7 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
 
   /// pedcols.dat (VCS only) & carcols.dat
   if( GameManager.game == GTA_VCS )  {
-    temp = Read(uaddr, ptr_carcolsDAT + gp);
+    temp = Read(uaddr, ptr_carcolsDAT + gp_);
     if( ValidMemAddress(temp) ) {
       pedcolsDAT_base = Read(uaddr, temp + 0x8);
       carcolsDAT_base = pedcolsDAT_base + (var_carcolsdatslotsize * var_carcolsdatslots); // vcs carcols are right behind pedcols
@@ -3881,7 +3886,7 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
 
   /// Currently used Objects
   pickups_cur   = getPickupsActiveObjects(global_pickups, var_pickupslots, var_pickupslotsize);
-  mapicons_cur  = getMapiconsActiveObjects(GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding), var_radarblipslots, var_radarblipslotsize);
+  mapicons_cur  = getMapiconsActiveObjects(GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp_)+var_radarblipspadding), var_radarblipslots, var_radarblipslotsize);
   vehspawns_cur = getVehicleWorldSpawnSlotActiveObjects(addr_vehiclesworldspawn);
   garage_cur    = getGarageVehicleActiveObjects(global_garagedata);
 
@@ -4581,7 +4586,7 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
           drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 60.0f, WHITE, "DataSize = 0x%08lX", GameManager.modInfo.DataSize);
 
           /// Global Pointer Register
-          drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 80.0f, WHITE, "$gp = 0x%08X (0x%08lX)", gp, FROMTEXTADDR(gp));
+          drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 80.0f, WHITE, "$gp = 0x%08X (0x%08lX)", gp_, FROMTEXTADDR(gp_));
 
           /// Current Platform
           drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 120.0f, WHITE, "Platform: %s", PlatformManager.fullName);
@@ -4602,7 +4607,7 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
           else
           {
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 40.0f, YELLOW, "weather: %i, %i, %i",
-              Read(int16, global_weather + gp), Read(int16, global_weather + 0x8 + gp), Read(int16, global_weather + 0x794 + gp));
+              Read(int16, global_weather + gp_), Read(int16, global_weather + 0x8 + gp_), Read(int16, global_weather + 0x794 + gp_));
           }
 
            /// global_currentisland
@@ -4653,7 +4658,7 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
         } else if( i == 4 ) { // tests
           drawStringNoTVarg(ALIGN_CENTER, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 240.0f, 5.0f, AZURE, "tests");
 
-          //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 120.0f, WHITE, "TESTVAL1 = 0x%08X -> 0x%08X", TESTVAL1, *(int*)(TESTVAL1+gp));
+          //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 120.0f, WHITE, "TESTVAL1 = 0x%08X -> 0x%08X", TESTVAL1, *(int*)(TESTVAL1+gp_));
           //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 120.0f, WHITE, "TESTVAL1 = 0x%08X", TESTVAL1);
           //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 140.0f, WHITE, "TESTVAL2 = 0x%08X", TESTVAL2);
           //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 20.0f, 160.0f, WHITE, "TESTVAL3 = 0x%08X", TESTVAL3);
@@ -6688,7 +6693,7 @@ void *disable_textures(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
 
       /// WRLD textures (from eg: commer.lvz/.img)
       if( GameManager.game == GTA_LCS ) offs = Read(uaddr, Read(uaddr, Read(uaddr, render) + 0x10)) + 0x4;
-      else offs = Read(uaddr, Read(uaddr, Read(uaddr, render+gp) + 0x18)) + 0x4;
+      else offs = Read(uaddr, Read(uaddr, Read(uaddr, render+gp_) + 0x18)) + 0x4;
 
       while( true ) { // missing first ptr but whatever
         offs += (GameManager.game == GTA_LCS ? 0x8 : 0xC); // VCS has additional counter Integer
@@ -9554,10 +9559,10 @@ void *world_time(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
             break;
 
           case GTA_VCS_ULJM05297_1_01:
-            hex_marker_addx(global_clockmultiplier + gp - 0x4F, sizeof(uint8)); // hour value
-            hex_marker_addx(global_clockmultiplier + gp - 0x4E, sizeof(uint8)); // minute value
-            hex_marker_addx(global_clockmultiplier + gp + 0x4, sizeof(uint8));  // second value
-            hexeditor_create(global_clockmultiplier + gp - 0x4F, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> game clock");
+            hex_marker_addx(global_clockmultiplier + gp_ - 0x4F, sizeof(uint8)); // hour value
+            hex_marker_addx(global_clockmultiplier + gp_ - 0x4E, sizeof(uint8)); // minute value
+            hex_marker_addx(global_clockmultiplier + gp_ + 0x4, sizeof(uint8));  // second value
+            hexeditor_create(global_clockmultiplier + gp_ - 0x4F, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> game clock");
             break;
 
           default:
@@ -10607,7 +10612,7 @@ void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
   uint32 i;
   int type;
   uaddr objbase;
-  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding);
+  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp_)+var_radarblipspadding);
   array_uidx slot;
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++ ) {
@@ -10700,7 +10705,7 @@ void *teleport_next(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
 static void teleport_mission() { // gets next mission host location from mapicon
   uint32 i;
-  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding);
+  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp_)+var_radarblipspadding);
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++ ) {
     if( getMapiconIsActive(base) && getMapiconType(base) == 0x05 ) {
@@ -10735,7 +10740,7 @@ void *menu_teleport_mission(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
 /// TODO: get_ground_z_for_3d_coord (opcode: 02D3)
 static void teleport_marker() {
   uint32 i;
-  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding);
+  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp_)+var_radarblipspadding);
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++) {
     if( getMapiconIsActive(base) && getMapiconID(base) == (GameManager.game == GTA_LCS ? 49 : 0x10) ) {
@@ -10772,7 +10777,7 @@ static void kill_all_targets() {
   uint32 i;
   int type;
   uaddr objbase;
-  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding);
+  uaddr base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp_)+var_radarblipspadding);
   array_uidx slot;
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++ ) {
@@ -10836,7 +10841,7 @@ void *menu_kill_all_targets(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
 static void freeze_all_targets() {
   uint32 i;
   int type;
-  uaddr objbase, base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp)+var_radarblipspadding);
+  uaddr objbase, base = GameManager.game == GTA_LCS ? global_radarblips : (Read(uaddr, global_radarblips+gp_)+var_radarblipspadding);
   array_uidx slot;
 
   for( i = 0; i < var_radarblipslots; base+=var_radarblipslotsize, i++ ) {
@@ -10939,10 +10944,10 @@ void buttonApplyOnce(int i) { // apply once on button press
   } else if( i == 5 ) { // toggle fps
     if( pcar ){
       if( Read(uint8, Read(uaddr, (global_custrackarea+gp_)) + 0x8) == (GameManager.game == GTA_LCS ? 0x1 : 0xB) ) { // custom tracks toggle is ON
-        Write(byte, Read(uaddr, (GameManager.game == GTA_LCS ? global_custrackarea : global_custrackarea+gp)) + 0x8, GameManager.game == GTA_LCS ? 0x0 : 0xA); // disable custom tracks toggle
+        Write(byte, Read(uaddr, (GameManager.game == GTA_LCS ? global_custrackarea : global_custrackarea+gp_)) + 0x8, GameManager.game == GTA_LCS ? 0x0 : 0xA); // disable custom tracks toggle
         if( GameManager.game == GTA_VCS ) setRadioStationNow(0); // TODO: re-enable radio playback -> instead of 0 get last radio station played?
       } else {
-        Write(byte, Read(uaddr, (GameManager.game == GTA_LCS ? global_custrackarea : global_custrackarea+gp)) + 0x8, GameManager.game == GTA_LCS ? 0x1 : 0xB); // enable custom tracks toogle
+        Write(byte, Read(uaddr, (GameManager.game == GTA_LCS ? global_custrackarea : global_custrackarea+gp_)) + 0x8, GameManager.game == GTA_LCS ? 0x1 : 0xB); // enable custom tracks toogle
         Write(byte, GTA_ADDR(global_radioarea, 0x350, 0x578), 0x0); // trigger playback
       }
     }
@@ -12121,7 +12126,7 @@ static void test_func() { //for testing only
 
   ///  VCS: Backup water level areas
   /*DEBUG_LOG("Water: ");
-  uaddr startofwater = Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp) + 0xC;
+  uaddr startofwater = Read(uaddr, GameManager.game == GTA_LCS ? global_ptr_water : global_ptr_water+gp_) + 0xC;
   for( uaddr i = startofwater, j = 0; i < startofwater+0x5000; i++, j++ ) //set water everywhere
     if( *(unsigned char*)i == 0x80 )
       DEBUG_LOG("0x%X, ", j);
