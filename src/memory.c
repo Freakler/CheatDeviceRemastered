@@ -33,7 +33,7 @@ static const PspMemConfig pspMemConfigs[] =
   /*  |---------|
    *  |         | PSP-1000
    *  |         | Epinephrine's (Adrenaline v8) High Memory Layout  -> Force Disabled
-   *  |         | ARK-5's (Adrenaline v8) Use Extra Memory          -> Off
+   *  |         | ARK-5's Use Extra Memory                          -> Off
    *  | 32  MiB | PRO CFW's High Memory Layout                      -> OFF
    *  |         | (L)ME 2.3 CFW's High Memory Layout                -> OFF
    *  |         | Adrenaline v7 or earlier's Extra Memory           -> OFF
@@ -43,14 +43,14 @@ static const PspMemConfig pspMemConfigs[] =
 
   /*  |---------|
    *  |         | Epinephrine's (Adrenaline v8) High Memory Layout  -> Force Stable
-   *  | 48  MiB | ARK-5's (Adrenaline v8) Use Extra Memory          -> +16MiB
+   *  | 48  MiB | ARK-5's Use Extra Memory                          -> +16MiB
    *  |         | PPSSPP's plugin.ini memory                        -> 48
    *  |---------| */
   { 0x0B000000, PSP_MEM_48MB },
 
   /*  |---------|
    *  |         | Epinephrine's (Adrenaline v8) High Memory Layout  -> Force Max
-   *  |         | ARK-5's (Adrenaline v8) Use Extra Memory          -> MAX
+   *  |         | ARK-5's Use Extra Memory                          -> MAX
    *  |         | PRO CFW's High Memory Layout                      -> ON
    *  | 64  MiB | (L)ME 2.3 CFW's High Memory Layout                -> ON
    *  |         | Adrenaline v7 or earlier's Extra Memory           -> ON

@@ -101,6 +101,8 @@ extern void WriteMemory32Unaligned(uaddr address, const uint32 value);
 extern void WriteMemory64Unaligned(uaddr address, const uint64 value);
 extern void WriteMemoryFloat32Unaligned(uaddr address, const float value);
 
+#if MEMCHECK
+
 #define Read(T, address)  \
   (T)(FUNC_BY_TYPESIZE(T, \
     ReadMemory8,          \
@@ -108,15 +110,6 @@ extern void WriteMemoryFloat32Unaligned(uaddr address, const float value);
     ReadMemory32,         \
     ReadMemory64,         \
     ReadMemoryFloat32     \
-  )((address)))
-
-#define ReadUnaligned(T, address) \
-  (T)(FUNC_BY_TYPESIZE(T,         \
-    ReadMemory8,                  \
-    ReadMemory16Unaligned,        \
-    ReadMemory32Unaligned,        \
-    ReadMemory64Unaligned,        \
-    ReadMemoryFloat32Unaligned    \
   )((address)))
 
 #define Write(T, address, value)  \
@@ -127,6 +120,27 @@ extern void WriteMemoryFloat32Unaligned(uaddr address, const float value);
     WriteMemory64,                \
     WriteMemoryFloat32            \
   )((address), (value))
+
+#else
+
+#define Read(T, address) \
+  *(T*)(address)
+
+#define Write(T, address, ...) \
+  *(T*)(address) = __VA_ARGS__
+
+#endif
+
+#define ReadUnaligned(T, address) \
+  (T)(FUNC_BY_TYPESIZE(T,         \
+    ReadMemory8,                  \
+    ReadMemory16Unaligned,        \
+    ReadMemory32Unaligned,        \
+    ReadMemory64Unaligned,        \
+    ReadMemoryFloat32Unaligned    \
+  )((address)))
+
+
 
 #define WriteUnaligned(T, address, value) \
   FUNC_BY_TYPESIZE(T,                     \
