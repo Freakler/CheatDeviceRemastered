@@ -488,23 +488,23 @@ void drawLegendMessage(int side, int pos, CRGBA color, u8str str, ...)
 
 #if defined(PREVIEW) || defined(USERSCRIPTS)
 #define META_DESC_SIZE 90  // max length
-#define META_DATE_SIZE 32  // max length
-#define META_CATG_SIZE 32  // max length
-#define META_VERS_SIZE 32  // max length
-#define META_AUTH_SIZE 32  // max length
+#define META_DATE_SIZE 48  // max length
+#define META_CATG_SIZE 48  // max length
+#define META_VERS_SIZE 48  // max length
+#define META_AUTH_SIZE 48  // max length
 
-char meta_author[META_AUTH_SIZE];
-char meta_version[META_VERS_SIZE];
-char meta_category[META_CATG_SIZE];
-char meta_date[META_DATE_SIZE];
-char meta_description[META_DESC_SIZE];
+u8char meta_author[META_AUTH_SIZE];
+u8char meta_version[META_VERS_SIZE];
+u8char meta_category[META_CATG_SIZE];
+u8char meta_date[META_DATE_SIZE];
+u8char meta_description[META_DESC_SIZE];
 
 void resetMeta() {  // clear
-  memset(meta_author,       0, sizeof(meta_author));
-  memset(meta_version,      0, sizeof(meta_version));
-  memset(meta_category,     0, sizeof(meta_category));
-  memset(meta_date,         0, sizeof(meta_date));
-  memset(meta_description,  0, sizeof(meta_description));
+  CLEAR_STR(meta_author);
+  CLEAR_STR(meta_version);
+  CLEAR_STR(meta_category);
+  CLEAR_STR(meta_date);
+  CLEAR_STR(meta_description);
 }
 #endif
 
@@ -1001,19 +1001,16 @@ static bool flag_userscripts = false;
 
 static const float userscript_row_spacing = 15.0f; // pixels between rows
 
-int userscript_toptions;     // top menu lines
-int userscript_options;      // available cheats in txt (set later)
-usize userscript_showoptions;  // the number of value rows that should be displayed at once (0 to 2 possible)
-int userscript_selector;     // cursor in top menu bool
-usize userscript_selected_val; // selected option in values number
-usize userscript_top;          // the values option on top when there are more options than usercheat_showoptions
-bool userscript_draw_lower;   // some have no data in slots -> those can be disabled here
-
-uint32 userscript_waittime = 0;   // for faster scrolling (delay until meta data will be read)
-uint32 userscript_waitdelay = tomsec(0.250f); // 1000 is about 1 sec
-
-bool userscript_readtxtneeded = true; // if 1
-//int userscript_readfolderneeded = 1; // if 1 filename of current txt will be read + total files
+int userscript_toptions;        // top menu lines
+int userscript_options;         // available cheats in txt (set later)
+usize userscript_showoptions;   // the number of value rows that should be displayed at once (0 to 2 possible)
+int userscript_selector;        // cursor in top menu bool
+usize userscript_selected_val;  // selected option in values number
+usize userscript_top;           // the values option on top when there are more options than usercheat_showoptions
+bool userscript_draw_lower;     // some have no data in slots -> those can be disabled here
+uint32 userscript_waittime = 0; // for faster scrolling (delay until meta data will be read)
+uint32 userscript_waitdelay = tomsec(0.250f);
+bool userscript_readtxtneeded = true;
 
 char currentfile[64]; // current txt
 
@@ -1992,6 +1989,12 @@ static void userscript_run(u8str currentfile)
   CustomScriptExecute(addr);
 }
 
+static void userscripts_setreadtxtneeded()
+{
+  userscript_readtxtneeded = true;
+  userscript_waittime = getGametime() + userscript_waitdelay;
+}
+
 void userscripts_create() {
   DEBUG_LOG("%lu: userscript_create()", getGametime());
 
@@ -2005,8 +2008,7 @@ void userscripts_create() {
   userscript_selected_val = 0;
   userscript_top = 0;
 
-  userscript_readtxtneeded = true; // now
-  //userscript_readfolderneeded = 1; // now
+  userscripts_setreadtxtneeded();
 
   snprintf(script_workfldr, sizeof(script_workfldr), PLUGIN_USERSCRIPTS_GAME_PATH "%s%s", BOOLGTA_NAME, script_subfldrs, BOOLSTRCUSTOM(!STR_EMPTY(script_subfldrs), "/", ""));
   userscripts_update_array();
@@ -2140,7 +2142,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
   if( is_file_userscript(currentfile) ) { // check for userscript
 
     /// read in meta data
-    if( userscript_readtxtneeded || (userscript_waittime > 0 && getGametime() > userscript_waittime) ) {
+    if( userscript_readtxtneeded && (userscript_waittime > 0 && getGametime() > userscript_waittime) ) {
 
       resetMeta();
       userscript_waittime = 0;
@@ -2173,23 +2175,23 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
             /// check "Author:" comment
             temphandle = strstr(linehandle, "Author:");
             if( removeNewLineFromString(temphandle) != NULL ) {
-              memcpy(meta_author, temphandle+=7, META_AUTH_SIZE);
-              meta_category[META_AUTH_SIZE-1] = '\0';
+              strncpy(meta_author, temphandle+=7, META_AUTH_SIZE);
+              meta_author[META_AUTH_SIZE-1] = '\0';
               continue;
             }
 
             /// check "Version:" comment
             temphandle = strstr(linehandle, "Version:");
             if( removeNewLineFromString(temphandle) != NULL ) {
-              memcpy(meta_version, temphandle+=8, META_VERS_SIZE);
-              meta_category[META_VERS_SIZE-1] = '\0';
+              strncpy(meta_version, temphandle+=8, META_VERS_SIZE);
+              meta_version[META_VERS_SIZE-1] = '\0';
               continue;
             }
 
             /// check "Category:" comment
             temphandle = strstr(linehandle, "Category:");
             if( removeNewLineFromString(temphandle) != NULL ) {
-              memcpy(meta_category, temphandle+=9, META_CATG_SIZE);
+              strncpy(meta_category, temphandle+=9, META_CATG_SIZE);
               meta_category[META_CATG_SIZE-1] = '\0';
               continue;
             }
@@ -2197,13 +2199,15 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
             /// check "Date:" comment
             temphandle = strstr(linehandle, "Date:");
             if( removeNewLineFromString(temphandle) != NULL ) {
-              memcpy(meta_date, temphandle+=5, META_DATE_SIZE);
+              strncpy(meta_date, temphandle+=5, META_DATE_SIZE);
               meta_date[META_DATE_SIZE-1] = '\0';
               continue;
             }
+
+            /// check "Time:" comment
             temphandle = strstr(linehandle, "Time:");
             if( removeNewLineFromString(temphandle) != NULL ) {
-              memcpy(meta_date, temphandle+=5, META_DATE_SIZE);
+              strncpy(meta_date, temphandle+=5, META_DATE_SIZE);
               meta_date[META_DATE_SIZE-1] = '\0';
               continue;
             }
@@ -2211,7 +2215,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
             /// check "Description:" comment
             temphandle = strstr(linehandle, "Description:");
             if( removeNewLineFromString(temphandle) != NULL ) {
-              memcpy(meta_description, temphandle+=12, META_DESC_SIZE);
+              strncpy(meta_description, temphandle+=12, META_DESC_SIZE);
               meta_description[META_DESC_SIZE-3] = '.';
               meta_description[META_DESC_SIZE-2] = '.';
               meta_description[META_DESC_SIZE-1] = '\0';
@@ -2273,13 +2277,19 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
     //drawStringNoTVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 10.0f, RED, buffer);
     if( FIO_SO_ISREG(userscript_currentdir_scripts[userscript_selected_val].attr) ) { // its a file
       if( is_file_userscript(currentfile) ) { // and its a txt
-        drawLegendMessage(0, 2, COLOR_TEXT, "Author: %s", meta_author); // left side, first row
-        drawLegendMessage(1, 2, COLOR_TEXT, "Version: %s", meta_version); // right side, first row
-        drawLegendMessage(0, 1, COLOR_TEXT, "Category: %s", meta_category); // left side, second row
-        drawLegendMessage(1, 1, COLOR_TEXT, "Date: %s", meta_date); // right side, second row
-        drawLegendMessage(0, 0, COLOR_TEXT, "Description: %s", meta_description); // left side, third row
-
-      } else drawLegendMessageNoVarg(0, 2, COLOR_TEXT, "This is not a valid UserScript file!"); // left side, first row
+        if ( !userscript_readtxtneeded )
+        {
+          drawLegendMessage(0, 2, COLOR_TEXT, "Author: %s", meta_author); // left side, first row
+          drawLegendMessage(1, 2, COLOR_TEXT, "Version: %s", meta_version); // right side, first row
+          drawLegendMessage(0, 1, COLOR_TEXT, "Category: %s", meta_category); // left side, second row
+          drawLegendMessage(1, 1, COLOR_TEXT, "Date: %s", meta_date); // right side, second row
+          drawLegendMessage(0, 0, COLOR_TEXT, "Description: %s", meta_description); // left side, third row
+        } else
+        {
+          drawLegendMessage(0, 2, COLOR_TEXT, "Loading metadata...");
+        }
+      } else
+        drawLegendMessageNoVarg(0, 2, COLOR_TEXT, "This is not a valid UserScript file!"); // left side, first row
 
     } else { //its a folder
       if( currentdir_files_folders_count > 0 ) {
@@ -2304,8 +2314,7 @@ static void userscripts_ctrl() {
         userscript_top--;
     }
 
-    //userscript_readtxtneeded = true; // instant!
-    userscript_waittime = getGametime() + userscript_waitdelay;
+    userscripts_setreadtxtneeded();
     resetMeta();
   }
 
@@ -2336,8 +2345,7 @@ static void userscripts_ctrl() {
       }
     }
 
-    // userscript_readtxtneeded = true;
-    userscript_waittime = getGametime() + userscript_waitdelay; // about 0.5 sec
+    userscripts_setreadtxtneeded();
     resetMeta();
   }
 

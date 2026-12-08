@@ -361,7 +361,7 @@ u8str removeNewLineFromString(u8str in)
 
   usize inlen = strlen(in);
   while (inlen > 0 && (in[inlen - 1] == '\n' || in[inlen - 1] == '\r'))
-    in[--inlen] = ' '; // using \0 can get buggy sometimes (idk why)
+    in[--inlen] = '\0';
 
   return in;
 }
@@ -369,6 +369,8 @@ u8str removeNewLineFromString(u8str in)
 // TODO: no c standard function for this??? really???
 usize sized2_wcslen(const wstr s)
 {
+  if ( STR_NULL(s) ) return 0;
+  
   wstr p = (wstr)s;
   while ( *p ) p++;
   return (usize)(p - s);
