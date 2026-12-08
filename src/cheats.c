@@ -3726,10 +3726,10 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
   }
 
   SceInt64 cur_micros = sceKernelGetSystemTimeWide();
-  if( cur_micros >= (last_micros + usec(0.5f)) ) { // every half second
+  if( cur_micros >= (last_micros + tousec(0.5f)) ) { // every half second
     delta_micros = cur_micros - last_micros;
     last_micros = cur_micros;
-    fps = (frames / (float)delta_micros) * (float)usec(1.0f);
+    fps = (frames / (float)delta_micros) * (float)tousec(1.0f);
     fps_deltaTime = 1.0f / fps;
     frames = 0;
   } frames++;
@@ -7941,12 +7941,12 @@ void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
         /// hovering animation #could be smoother
         if( speed < 0.05 ) {
           if( hovermation == 1 ) { // animation up
-            if( gametimer >= hovermation_time + msec(1) ) { // 1 sec
+            if( gametimer >= hovermation_time + tomsec(1) ) { // 1 sec
                hovermation_time = gametimer;
                hovermation = 2;
             } else Write(float, GTA_ADDR(pcar, 0x98, 0x148), Read(float, GTA_ADDR(pcar, 0x98, 0x148))+0.001);
           } else if( hovermation == 2 ) { // animation down
-            if( gametimer >= hovermation_time + msec(1) ) { // 1 sec
+            if( gametimer >= hovermation_time + tomsec(1) ) { // 1 sec
                hovermation_time = gametimer;
                hovermation = 1;
             } else Write(float, GTA_ADDR(pcar, 0x98, 0x148), Read(float, GTA_ADDR(pcar, 0x98, 0x148))-0.001);

@@ -57,7 +57,7 @@
 PSP_MODULE_INFO(PLUGIN_NAME, PSP_MODULE_USER, PLUGIN_VERSION_MAJOR, PLUGIN_VERSION_MINOR);
 
 /// settings
-const uint32 menuopendelay        = msec(2);  // wait ~2 seconds before showing menu & applying after spawning
+const uint32 menuopendelay        = tomsec(2);  // wait ~2 seconds before showing menu & applying after spawning
 uint16 showoptions                = 12;    // the number of options / lines that should be displayed at once
 static const float row_spacing    = 15.0f; // pixels between rows
 
@@ -1010,7 +1010,7 @@ usize userscript_top;          // the values option on top when there are more o
 bool userscript_draw_lower;   // some have no data in slots -> those can be disabled here
 
 uint32 userscript_waittime = 0;   // for faster scrolling (delay until meta data will be read)
-uint32 userscript_waitdelay = 400; // 1000 is about 1 sec
+uint32 userscript_waitdelay = tomsec(0.250f); // 1000 is about 1 sec
 
 bool userscript_readtxtneeded = true; // if 1
 //int userscript_readfolderneeded = 1; // if 1 filename of current txt will be read + total files
@@ -4455,7 +4455,7 @@ static bool flag_hexeditor = false;
 
 /// settings
 static const usize hexeditor_maxlines   = 14;      // the maximum number of lines that can be displayed - considering max text possible by the game is 512 we are pretty maxed out already
-static const usize hexeditor_colordelay = usec(3); // delay for changed value color (3 seconds)
+static const usize hexeditor_colordelay = tousec(3); // delay for changed value color (3 seconds)
 
 /// set & used by functions
 static uint8 hexeditor_mode;      // 0 = use full memory location, 1 = start from 0x00000000 ( = lower bound)
@@ -5925,7 +5925,7 @@ int name_resolver(SceSize args UNUSED, void *argp UNUSED) {
 
       last_hash = hash_to_check;
     }
-    sceKernelDelayThread(msec(100)); // 100ms
+    sceKernelDelayThread(tomsec(100)); // 100ms
   }
   name_resolver_status = false;
   sceKernelExitDeleteThread(0);
@@ -6054,7 +6054,7 @@ static func_stat patch() {
   return FUNC_OK; //success
 }
 
-static const uint32 gamePatchingThreadWait = usec(1); // 1 second
+static const uint32 gamePatchingThreadWait = tousec(1); // 1 second
 static int GamePatchingThread(SceSize args, void *argp)
 {
   DEBUG_LOG("Waiting some time before staring patch...");
@@ -6193,7 +6193,7 @@ int module_start(SceSize args UNUSED, void *argp UNUSED) {
   /// check PPSSPP
   if ( PlatformManager.Platform.type == PLTF_PPSSPP )
   {
-    sceKernelDelayThread(msec(10)); // 10ms (bad fix for invalid memory crash with lite version?!)
+    sceKernelDelayThread(tomsec(10)); // 10ms (bad fix for invalid memory crash with lite version?!)
   }
 
   /// check available memory (high memory layout)

@@ -27,9 +27,9 @@
 #include "mctypes.h"
 
 #define msecond (1000)
-#define msec(x) (usize)((x) * msecond)
+#define tomsec(x) (usize)((x) * msecond)
 #define usecond (msecond * msecond)
-#define usec(x) (usize)((x) * usecond)
+#define tousec(x) (usize)((x) * usecond)
 
 #define minsec          (60)
 #define hourmin         (60)
@@ -37,8 +37,8 @@
 #define minutes(x)      (x * minsec)
 #define hours(x)        (x * hoursec)
 #define stime(h, m, s)  (hours(h) + minutes(m) + s)
-#define mstime(h, m, s) (msec(hours(h) + minutes(m) + s))
-#define ustime(h, m, s) (usec(hours(h) + minutes(m) + s))
+#define mstime(h, m, s) (tomsec(hours(h) + minutes(m) + s))
+#define ustime(h, m, s) (tousec(hours(h) + minutes(m) + s))
 
 #define ABS(x) ( (x) >= 0 ? (x) : -(x) )
 #define FABS(x) ( (x) >= 0.0f ? (x) : -(x) )
