@@ -220,10 +220,12 @@ static const u8str PlatformNames[PLTF_TYPES_NUMBER] =
 
 static PlatformType GetPlatformType()
 {
-  if ( PPSSPP_IsEmulator() ) return PLTF_PPSSPP;
+  if ( PPSSPP_IsEmulator() )
+    return PLTF_PPSSPP;
 
   // Find Adrenaline config file
-  if ( doesFileExist("flash1:/config.adrenaline") ) return PLTF_PSVITA;
+  if ( doesFileExist("flash1:/config.adrenaline") || doesFileExist("flash1:/config.epi") )
+    return PLTF_PSVITA;
 
   return PLTF_PSP;
 }
