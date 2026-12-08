@@ -172,70 +172,64 @@ bool ValidMemAddress(uaddr address) {
 
 #endif
 
-static const uint8 ReadFailedValue8       = 0;
-static const uint16 ReadFailedValue16     = 0;
-static const uint32 ReadFailedValue32     = 0;
-static const uint64 ReadFailedValue64     = 0;
-static const float ReadFailedValueFloat32 = 0.0f;
-
 uint8 ReadMemory8(uaddr address)
 {
-  CHECKMEMADDR(address, uint8, { return ReadFailedValue8; });
+  CHECKMEMADDR(address, uint8, { return 0; });
   return *(volatile uint8*)(address);
 }
 
 uint16 ReadMemory16(uaddr address)
 {
-  CHECKMEMADDR(address, uint16, { return ReadFailedValue16; });
+  CHECKMEMADDR(address, uint16, { return 0; });
   return *(volatile uint16*)(address);
 }
 
 uint16 ReadMemory16Unaligned(uaddr address)
 {
-  CHECKMEMADDR(address, uint8, { return ReadFailedValue16; });
   uint16 return16 = 0;
+  CHECKMEMADDR(address, uint8, { return return16; });
   memcpy(&return16, (const void*)(address), sizeof(uint16));
   return return16;
 }
 
 uint32 ReadMemory32(uaddr address)
 {
-  CHECKMEMADDR(address, uint32, { return ReadFailedValue32; });
+  CHECKMEMADDR(address, uint32, { return 0; });
   return *(volatile uint32*)(address);
 }
 
 uint32 ReadMemory32Unaligned(uaddr address)
 {
-  CHECKMEMADDR(address, uint8, { return ReadFailedValue32; });
   uint32 return32 = 0;
+  CHECKMEMADDR(address, uint8, { return return32; });
   memcpy(&return32, (const void*)(address), sizeof(uint32));
   return return32;
 }
 
 uint64 ReadMemory64(uaddr address)
 {
-  CHECKMEMADDR(address, uint64, { return ReadFailedValue64; });
+  CHECKMEMADDR(address, uint64, { return 0; });
   return *(volatile uint64*)(address);
 }
 
 uint64 ReadMemory64Unaligned(uaddr address)
 {
-  CHECKMEMADDR(address, uint8, { return ReadFailedValue64; });
   uint64 return64 = 0;
+  CHECKMEMADDR(address, uint8, { return return64; });
   memcpy(&return64, (const void*)(address), sizeof(uint64));
   return return64;
 }
 
 float ReadMemoryFloat32(uaddr address)
 {
-  CHECKMEMADDR(address, float, { return ReadFailedValueFloat32; });
+  CHECKMEMADDR(address, float, { return 0.0f; });
   return *(volatile float*)(address);
 }
 
 float ReadMemoryFloat32Unaligned(uaddr address)
 {
-  CHECKMEMADDR(address, uint8, { return ReadFailedValueFloat32; });
   float returnFloat32 = 0.0f;
+  CHECKMEMADDR(address, uint8, { return returnFloat32; });
   memcpy(&returnFloat32, (const void*)(address), sizeof(float));
   return returnFloat32;
 }

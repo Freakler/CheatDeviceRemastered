@@ -1038,6 +1038,12 @@ static usize currentdir_files_folders_count = 0;  // Files & Folders count on cu
 static const u8str userscript_valid_extensions[] = { ".txt", ".sc" }; // Valid extensions for userscripts
 static const array_size userscript_valid_extensions_num = ARRAY_SIZE(userscript_valid_extensions);
 
+static void userscripts_setreadtxtneeded()
+{
+  userscript_readtxtneeded = true;
+  userscript_waittime = getGametime() + userscript_waitdelay;
+}
+
 // Checks file extension to see if it is a valid userscript file
 static bool is_file_userscript(const u8str path)
 {
@@ -1129,6 +1135,9 @@ static void userscripts_update_array()
   }
 
   sceIoDclose(dir);
+
+  userscripts_setreadtxtneeded();
+  resetMeta();
 }
 
 extern int isdigit(int x);
@@ -1989,12 +1998,6 @@ static void userscript_run(u8str currentfile)
   CustomScriptExecute(addr);
 }
 
-static void userscripts_setreadtxtneeded()
-{
-  userscript_readtxtneeded = true;
-  userscript_waittime = getGametime() + userscript_waitdelay;
-}
-
 void userscripts_create() {
   DEBUG_LOG("%lu: userscript_create()", getGametime());
 
@@ -2306,16 +2309,16 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
 
 static void userscripts_ctrl() {
   if( Control.MenuDirectionalBeingHeld(INPUT_UP) ) {
-    if( userscript_selected_val <= 0 ) {
-    } else userscript_selected_val--;
+    if( userscript_selected_val > 0 ) {
+      userscript_selected_val--;
+      userscripts_setreadtxtneeded();
+      resetMeta();
+    }
 
     if( userscript_top > 1 ) { // scroll
       if( userscript_selected_val == 1 )
         userscript_top--;
     }
-
-    userscripts_setreadtxtneeded();
-    resetMeta();
   }
 
   else if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) ) {
@@ -2323,7 +2326,11 @@ static void userscripts_ctrl() {
       if( userscript_selected_val >= userscript_cd_scripts_count-1 )
         userscript_selected_val = userscript_cd_scripts_count-1; // selection = 0;
       else
+      {
         userscript_selected_val++;
+        userscripts_setreadtxtneeded();
+        resetMeta();
+      }
 
       userscript_top = userscript_selected_val;
 
@@ -2333,6 +2340,8 @@ static void userscripts_ctrl() {
 
       else {
         userscript_selected_val++;
+        userscripts_setreadtxtneeded();
+        resetMeta();
 
         if( userscript_top + userscript_showoptions < userscript_cd_scripts_count ) { // scroll
           if( userscript_selected_val >= userscript_top + userscript_showoptions-1 )
@@ -2344,9 +2353,6 @@ static void userscripts_ctrl() {
           userscript_top++;
       }
     }
-
-    userscripts_setreadtxtneeded();
-    resetMeta();
   }
 
   if( Control.WasPressedThisFrame(Control.config.controlsUserScripts.ExitCurrentDirectory) ) {

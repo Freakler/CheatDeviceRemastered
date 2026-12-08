@@ -28,10 +28,10 @@
 #include <string.h>
 #include <pspiofilemgr.h>
 #include <pspsysmem.h>
+#include <malloc.h>
 
 #include "main.h"
 #include "lang.h"
-#include <malloc.h>
 #include "putils.h"
 #include "logs.h"
 #include "minIni.h"
@@ -40,11 +40,9 @@
 #ifdef LANG
 static LangHashTable *langTableCreate()
 {
-  LangHashTable *ht = (LangHashTable *)malloc(sizeof(LangHashTable));
+  LangHashTable *ht = (LangHashTable *)calloc(1, sizeof(LangHashTable));
   if ( !ht ) return NULL;
 
-  // Initialize table to NULL
-  memset(ht->table, 0, sizeof(ht->table));
   return ht;
 }
 
@@ -54,19 +52,15 @@ static func_stat langTableInsert(LangHashTable *ht, const u8str original_string,
 
   uint32_t index = hash(original_string, strlen(original_string), MURMURMASH_3_SEED) % TABLE_SIZE;
 
-  string_lang *new_kv = (string_lang *)malloc(sizeof(string_lang));
+  string_lang *new_kv = (string_lang *)calloc(1, sizeof(string_lang));
   if ( !new_kv ) return FUNC_ERROR;
 
   new_kv->original_string = strdup(original_string);
-  if ( !new_kv->original_string )
-  {
-    free(new_kv);
-    return FUNC_ERROR;
-  }
-
   new_kv->trans_string = strdup(trans_string);
-  if ( !new_kv->trans_string )
+
+  if ( STR_NULL(new_kv->original_string) || STR_NULL(new_kv->trans_string) )
   {
+    free(new_kv->trans_string);
     free(new_kv->original_string);
     free(new_kv);
     return FUNC_ERROR;
@@ -107,12 +101,16 @@ void langTableFree(LangHashTable *ht)
     while (current)
     {
       string_lang *tmp = current;
-      current = current->next;
-      free(tmp->original_string);
-      free(tmp->trans_string);
-      free(tmp);
+      if (tmp->original_string) free(tmp->original_string);
+      if (tmp->trans_string) free(tmp->trans_string);
+      if (tmp)
+      {
+        current = current->next;
+        free(tmp);
+      }
     }
   }
+  
   free(ht);
   ht = NULL;
 
@@ -127,10 +125,9 @@ LangFileTable *main_file_table = NULL;
 // Initialize the LangFileTable
 static LangFileTable *langFileTableInit()
 {
-  LangFileTable *table = (LangFileTable *)malloc(sizeof(LangFileTable));
+  LangFileTable *table = (LangFileTable *)calloc(1, sizeof(LangFileTable));
   if ( !table ) return NULL;
 
-  memset(table, 0, sizeof(LangFileTable));
   return table;
 }
 
@@ -141,38 +138,18 @@ static void langFileTableAppend(LangFileTable *table, const u8str version, const
 {
   if ( !table || !filename || table->size >= LANG_FILES_LIMIT ) return;
 
-  LanguageFile *new_lf = NULL;
-
-  new_lf = (LanguageFile *)malloc(sizeof(LanguageFile));
+  LanguageFile *new_lf = (LanguageFile *)calloc(1, sizeof(LanguageFile));
   if ( !new_lf ) return;
 
   new_lf->version = strdup(version);
-  if ( !new_lf->version )
-  {
-    free(new_lf);
-    return;
-  }
-
   new_lf->author_name = strdup(author);
-  if ( !new_lf->author_name )
-  {
-    free(new_lf->version);
-    free(new_lf);
-    return;
-  }
-
   new_lf->lang_name = strdup(language);
-  if ( !new_lf->lang_name )
-  {
-    free(new_lf->author_name);
-    free(new_lf->version);
-    free(new_lf);
-    return;
-  }
-
   new_lf->path = strdup(filename);
-  if ( !new_lf->path )
+
+  if (  STR_NULL(new_lf->version)   || STR_NULL(new_lf->author_name) || 
+        STR_NULL(new_lf->lang_name) || STR_NULL(new_lf->path) )
   {
+    free(new_lf->path);
     free(new_lf->lang_name);
     free(new_lf->author_name);
     free(new_lf->version);
@@ -197,10 +174,10 @@ void langFileTableFree(LangFileTable *table)
     LanguageFile *currLangFile = table->lang_files[i];
     if ( !currLangFile ) continue;
 
-    free(currLangFile->author_name);
-    free(currLangFile->lang_name);
-    free(currLangFile->path);
-    free(currLangFile->version);
+    if (currLangFile->author_name) free(currLangFile->author_name);
+    if (currLangFile->lang_name) free(currLangFile->lang_name);
+    if (currLangFile->path) free(currLangFile->path);
+    if (currLangFile->version) free(currLangFile->version);
     free(currLangFile);
   }
 
@@ -360,7 +337,7 @@ void langTableSetup(LangID langID)
 u8str _t(const u8str string)
 {
   #ifdef LANG
-  if ( currLanguageID != 0 ) return langTableSearch(main_lang_table, string);
+  if ( currLanguageID != LANG_ENGLISH ) return langTableSearch(main_lang_table, string);
   #endif
 
   return (u8str)string;
