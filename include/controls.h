@@ -124,7 +124,7 @@ typedef struct
   float x, y;
   float deadzone;
   uint8 originalX, originalY;
-  bool  enabled;
+  byte padding[2];
 } ControlStick;
 
 typedef struct
@@ -205,8 +205,6 @@ struct ControlMgr
 
   CDRControls config;
 
-  bool      Initialised;
-  void      (*Initialise)();
   void      (*Terminate)();
   void      (*Update)();
   bool      (*WasPressedThisFrame)(Input32 input);

@@ -136,21 +136,15 @@ static void UpdateSticksInput(SceCtrlData *pad)
 {
   if ( !pad ) return;
 
-  // Only read stick if enabled
-  if (Control.LeftStick.enabled)
-  {
-    Control.LeftStick.originalX = pad->Lx;
-    Control.LeftStick.originalY = pad->Ly;
-    SetStickAxis(&Control.LeftStick.x, pad->Lx, Control.LeftStick.deadzone);
-    SetStickAxis(&Control.LeftStick.y, pad->Ly, Control.LeftStick.deadzone);
-  }
-  if (Control.RightStick.enabled)
-  {
-    Control.RightStick.originalX = pad->Rx;
-    Control.RightStick.originalY = pad->Ry;
-    SetStickAxis(&Control.RightStick.x, pad->Rx, Control.RightStick.deadzone);
-    SetStickAxis(&Control.RightStick.y, pad->Ry, Control.RightStick.deadzone);
-  }
+  Control.LeftStick.originalX = pad->Lx;
+  Control.LeftStick.originalY = pad->Ly;
+  SetStickAxis(&Control.LeftStick.x, pad->Lx, Control.LeftStick.deadzone);
+  SetStickAxis(&Control.LeftStick.y, pad->Ly, Control.LeftStick.deadzone);
+
+  Control.RightStick.originalX = pad->Rx;
+  Control.RightStick.originalY = pad->Ry;
+  SetStickAxis(&Control.RightStick.x, pad->Rx, Control.RightStick.deadzone);
+  SetStickAxis(&Control.RightStick.y, pad->Ry, Control.RightStick.deadzone);
 }
 
 static void ClearSticksInput()
@@ -163,8 +157,6 @@ static void ClearSticksInput()
 
 static void Update()
 {
-  if ( !Control.Initialised ) return;
-
   if ( sceCtrlPeekBufferPositive(&Control.rawCtrlData, 1) < 0 ) // Failure obtaining pad data!
   {
     ClearController();
@@ -263,51 +255,18 @@ static u8str InputToString(Input32 input, u8str out, usize outSize)
   return out;
 }
 
-static void Initialise()
-{
-  if ( Control.Initialised ) return; // Already initialised!
-
-  // Detect if platform is compatible with Right Stick
-  switch (PlatformManager.Platform.type)
-  {
-    case PLTF_PSVITA:
-    case PLTF_PPSSPP:
-    {
-      Control.RightStick.enabled = true;
-      break;
-    }
-
-    default: // TODO: There are PSPs with Right Joystick mods, also you can have a PSP GO with a DualShock 3 (Bluetooth)
-    {
-      Control.RightStick.enabled = false;
-      break;
-    }
-  }
-
-  Control.Initialised = true;
-}
-
 static void Terminate()
 {
-  if ( !Control.Initialised ) return;
-
   ClearController();
   ClearSticksInput();
-
-  Control.Initialised = false;
 }
 
 struct ControlMgr Control =
 {
-  .LeftStick.enabled        = true,
-  .RightStick.enabled       = false, // Could be enabled depending on platform
-
   // Default deadzone
   .LeftStick.deadzone       = 0.10f,
   .RightStick.deadzone      = 0.10f,
 
-  .Initialised              = false,
-  .Initialise               = Initialise,
   .Terminate                = Terminate,
   .Update                   = Update,
   .WasPressedThisFrame      = WasPressedThisFrame,

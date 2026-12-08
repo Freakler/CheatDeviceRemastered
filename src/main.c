@@ -4008,8 +4008,6 @@ static void freecam_draw() {
   azimuth = atanf(cam_coord_y1 / cam_coord_x1); // phi
   freecam_ctrl(); // TODO: not a good place for this to be
 
-  azimuth     -= Control.RightStick.x * turnspeed;
-  inclination += Control.RightStick.y * turnspeed;
   if( inclination < 0.20f ) inclination = 0.20f; // set bound
   else if( inclination > 3.00f ) inclination = 3.00f; // set bound
 
@@ -4107,7 +4105,7 @@ static void freecam_draw() {
       drawLegendBox(3, COLOR_BACKGROUND);
       drawLegendMessage(0, 2, COLOR_TEXT, "%s: Move Camera position", INPUTSTR(INPUT_DIRECTIONAL)); // left side, first row
       drawLegendMessage(1, 2, COLOR_TEXT, "%s: Show/Hide text", INPUTSTR(Control.config.controlsFreeCamera.ToggleHUD)); // right side, first row
-      drawLegendMessage(0, 1, COLOR_TEXT, "%s + %s: Turn Camera", INPUTSTR(Control.config.controlsFreeCamera.ActivateTurningMode), INPUTSTR(INPUT_DIRECTIONAL)); // left side, second row
+      drawLegendMessage(0, 1, COLOR_TEXT, "%s + %s / %s: Turn Camera", INPUTSTR(Control.config.controlsFreeCamera.ActivateTurningMode), INPUTSTR(INPUT_DIRECTIONAL), INPUTSTR(INPUT_RSTICK)); // left side, second row
       drawLegendMessage(1, 1, COLOR_TEXT, "%s (+ %s): Adjust Speed(s)", INPUTSTR(Control.config.controlsFreeCamera.DecreaseCameraSpeed | Control.config.controlsFreeCamera.IncreaseCameraSpeed), INPUTSTR(Control.config.controlsFreeCamera.ChangeCameraTurnSpeedMode)); // right side, second row
       drawLegendMessage(0, 0, COLOR_TEXT, "%s + %s: Height & FOV", INPUTSTR(Control.config.controlsFreeCamera.ActivateHeightFOVMode), INPUTSTR(INPUT_DIRECTIONAL)); // left side, third row
       drawLegendMessage(1, 0, COLOR_TEXT, "%s: Teleport player to camera", INPUTSTR(Control.config.controlsFreeCamera.TeleportPlayerToCamera)); // right side, third row
@@ -4171,6 +4169,10 @@ static void freecam_ctrl()
       if( fov >= 0.5f ) fov -= 0.5f; // zoom in
     }
   }
+
+  // Check Right Sitck as well
+  azimuth     -= Control.RightStick.x * turnspeed;
+  inclination += Control.RightStick.y * turnspeed;
 
   if( Control.BeingPressed(Control.config.controlsFreeCamera.DecreaseCameraSpeed) ) { // adjust movement speed
     if( Control.BeingPressed(Control.config.controlsFreeCamera.ChangeCameraTurnSpeedMode) ) {
@@ -6187,9 +6189,6 @@ int module_start(SceSize args UNUSED, void *argp UNUSED) {
 
   PlatformManager.Initialise();
   INFO_LOG("Running on %s", PlatformManager.fullName);
-
-  Control.Initialise();
-  INFO_LOG("Right analog stick available: %s", BOOLSTR(Control.RightStick.enabled));
 
   /// check PPSSPP
   if ( PlatformManager.Platform.type == PLTF_PPSSPP )
