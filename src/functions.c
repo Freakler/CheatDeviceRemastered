@@ -1820,7 +1820,7 @@ void vcs_setVehicleColorStripe(uaddr vehicle_base_adr, CRGBA color) {
 void setVehicleHealth(uaddr vehicle_base_adr, float value) {
   if( GameManager.gameEboot == GTA_VCS_ULUS10160_1_01 ) { // ULUS v1.01
     Write(float, vehicle_base_adr + 0x29C, value);
-	return;
+  return;
   }
   Write(float, GTA_ADDR(vehicle_base_adr, 0x268, 0x27C), value);
 }
@@ -2897,8 +2897,6 @@ iaddr getAddressOfHandlingSlotForID(array_uidx id) { // via IDE-table
 
   if( GameManager.game == GTA_VCS ) return Read(iaddr, Read(uaddr, idetable+(id*0x4))+0x38); // VCS has direct pointer to address in ide
   else return Read(iaddr, ptr_handlingCFG) + 0x20 + (Read(uint8, Read(uaddr, idetable+(id*0x4))+0x42) * 0xF0); // 0x20 is some padding
-
-  return FUNC_ERROR; // error
 }
 
 u8str getModelNameViaHash(uint32 hash, uint32 time) {
@@ -2944,7 +2942,7 @@ u8str getModelNameViaID(uint32 id, uint32 time) {
 u8str getGxtTranslation(u8str identifier) { // entering "MAFIACR" returns "Leone Sentinel"
   static u8char finalGXTTranslation[32] = { 0 };
   u8str gxt = ReadString((uaddr)CText_Get((void*)Read(uaddr, ptr_gxtloadadr + gp_), identifier), true); // mode 1 -> wide char
-  
+
   if ( GameManager.gameEboot == GTA_VCS_ULJM05297_1_01 )
     return convertVCSJPStrToStr(gxt, finalGXTTranslation, sizeof(finalGXTTranslation));
 
@@ -3136,7 +3134,7 @@ void CustomScriptExecute(uaddr address) {
 }
 
 int getScriptGlobalValue(uint32 var) {
-	return Read(int, Read(uaddr, global_ScriptSpace + gp_) + (var * 4));
+  return Read(int, Read(uaddr, global_ScriptSpace + gp_) + (var * 4));
 }
 
 void setRandomPedCheat(int8 id) {

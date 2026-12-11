@@ -114,7 +114,7 @@ static const struct EbootModInfo GTAEbootModInfos[GTA_EBOOTS_NUMBER] =
   { .game = GTA_LCS, .TextSize = 0x0031F854, .DataSize = 0x0002DEC8  }, // ULUX-80146 v0.02
   { .game = GTA_LCS, .TextSize = 0x0033205C, .DataSize = 0x0002E1E0  }, // ULUX-80146 v0.03
 
-  
+
   // VCS //////////////////////////////////////////////////////////////
   // North America ////////////////////////////////////////////////////
   { .game = GTA_VCS, .TextSize = 0x00377D30, .DataSize = 0x00020E34  }, // ULUS-10160 v1.01
@@ -143,7 +143,7 @@ static GTAEbootID GetCurrentEbootID()
   {
     if (
       GameManager.modInfo.TextSize == GTAEbootModInfos[i].TextSize &&
-      GameManager.modInfo.DataSize == GTAEbootModInfos[i].DataSize 
+      GameManager.modInfo.DataSize == GTAEbootModInfos[i].DataSize
     )
       return (GTAEbootID)i;
   }

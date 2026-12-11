@@ -82,7 +82,7 @@ usize countFilesInFolder(const u8str path) {
     }
     sceIoDclose(fd);
   } else return fd;
-  
+
   return file_count;
 }
 
@@ -370,7 +370,7 @@ u8str removeNewLineFromString(u8str in)
 usize sized2_wcslen(const wstr s)
 {
   if ( STR_NULL(s) ) return 0;
-  
+
   wstr p = (wstr)s;
   while ( *p ) p++;
   return (usize)(p - s);

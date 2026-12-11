@@ -111,7 +111,7 @@ void (*CSprite2d_DrawRect_2)(const CRect *r, const CRGBA *col, bool screenUnits)
 
 static menu_blit_text main_blit_texts[MAX_TEXTS]  = {0};
 
-DataPool main_blit_text_pool = 
+DataPool main_blit_text_pool =
 {
   .data = &(wchar[TEXT_POOL_SIZE]){ 0 },
   .size = sizeof(wchar[TEXT_POOL_SIZE]),

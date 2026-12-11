@@ -55,7 +55,7 @@ void Log(LogLevel level, const char *fileName, uint32 lineNumber, u8str message,
   snprintf(formattedMessage, sizeof(formattedMessage), "[" PLUGIN_NAME "] [%s:%lu, %s]: %s\n", fileName, lineNumber, LogTypeToString[level], finalMessage);
 
   SceUID stdoutFileno = (level == LOG_ERROR) ? sceKernelStderr() : sceKernelStdout();
-	sceIoWrite(stdoutFileno, formattedMessage, strlen(formattedMessage));
+  sceIoWrite(stdoutFileno, formattedMessage, strlen(formattedMessage));
 }
 
 #endif

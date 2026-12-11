@@ -227,7 +227,7 @@ func_stat save_config() {
     SceUID thid = sceKernelCreateThread("save_thread", save_thread, 0x18, 0x1000, PSP_THREAD_ATTR_USER, NULL);
     if( thid < 0 ) {
       ERROR_LOG("Could not create thread 0x%08X", thid);
-	  // 0x80020190 = nomemory (for stackSize 0x10000)
+    // 0x80020190 = nomemory (for stackSize 0x10000)
       //sceKernelSleepThread(); // TODO: ?
       return thid;
     }

@@ -321,7 +321,7 @@ u8str ReadString(uaddr address, bool unicode)
   static u8char str[MAX_STRING_SIZE]; // string to return
   const uint32 step = 1 + (uint32)unicode; // smart lol
   CHECKMEMADDR(address, u8char, { CLEAR_STR(str); return str; });
-  
+
   uint32 i = 0;
   for (; i < MAX_STRING_SIZE - 1; i++) {
     u8char c = *(const u8str)(address + i * step);

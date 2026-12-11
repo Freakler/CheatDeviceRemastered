@@ -110,7 +110,7 @@ void langTableFree(LangHashTable *ht)
       }
     }
   }
-  
+
   free(ht);
   ht = NULL;
 
@@ -146,7 +146,7 @@ static void langFileTableAppend(LangFileTable *table, const u8str version, const
   new_lf->lang_name = strdup(language);
   new_lf->path = strdup(filename);
 
-  if (  STR_NULL(new_lf->version)   || STR_NULL(new_lf->author_name) || 
+  if (  STR_NULL(new_lf->version)   || STR_NULL(new_lf->author_name) ||
         STR_NULL(new_lf->lang_name) || STR_NULL(new_lf->path) )
   {
     free(new_lf->path);

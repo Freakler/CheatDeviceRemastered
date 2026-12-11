@@ -39,7 +39,7 @@ static float GetTimeHeld(Input32 input)
 
   // Check every button that user can press in a combination
   for (array_uidx i = 0; i < mainButtonTimerMapSize; i++)
-  {  
+  {
     // If user is pressing 2 buttons or more, we'll return the hold time of the button with the lowest hold time
     if ( input & mainButtonTimerMap[i].input )
     {
@@ -57,7 +57,7 @@ static float GetTimeHeld(Input32 input)
 static void DecreaseTimeHeld(Input32 input, float dec)
 {
   for (array_uidx i = 0; i < mainButtonTimerMapSize; i++)
-  {  
+  {
     if ( input & mainButtonTimerMap[i].input )
       *mainButtonTimerMap[i].holdTimer -= dec;
   }

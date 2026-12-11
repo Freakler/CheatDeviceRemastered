@@ -2859,7 +2859,7 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     /// set "isUncut" flag to 0x1    [$s0 holds 0x1]
     //if( _lh(addr+0x7A) == 0xA380 ) _sh(0xA390, addr+0x2A); // one of these makes
     //if( _lh(addr+0xAE) == 0xA380 ) _sh(0xA390, addr+0xAE); // PauseMenu crash???
-    
+
     if( _lh(addr + (jp ? 0x252 : 0x2B6) ) == 0xA380 ) _sh(0xA390, addr + (jp ? 0x252 : 0x2B6)); // but works with this alone, so..
 
     return true;
@@ -3199,7 +3199,7 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     HIJACK_FUNCTION(addr, CText_GetPatched, CText_Get);
     return true;
   }
-  
+
   if ( !ptr_gxtloadadr && _lw(addr - 0x8) == 0x02209025 && _lw(addr + 0x24) == 0x240AFFFF ) { // 0x00070F80
     /*******************************************************************
      *  00070f80 e8 d9 84 8f     lw         param_1,-0x2618(gp)
@@ -4276,7 +4276,7 @@ void *user_cheats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
         usercheats_create();
       }
       break;
-    
+
     default:
       break;
   }
@@ -4390,7 +4390,7 @@ void *freecam(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
         #endif
       }
       break;
-    
+
     default:
       break;
   }
@@ -4411,11 +4411,11 @@ void *fps_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         flag_draw_FPS = status = !status;
       } break;
-    
+
     case FUNC_SET:
       flag_draw_FPS = status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -4438,7 +4438,7 @@ void *mem_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
     case FUNC_SET:
       flag_draw_MEM = status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -4462,7 +4462,7 @@ void *coords_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
     case FUNC_SET:
       flag_draw_COORDS = status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -4514,7 +4514,7 @@ void *speedometer_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
       if( defaultValue >= 0 && defaultValue < 2 ) unit = (uint8)defaultValue;
       else unit = 0; // mp/h
       break;
-    
+
     default:
       break;
   }
@@ -4541,7 +4541,7 @@ void *debug_vars(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
     case FUNC_SET:
       status = flag_draw_DBGVALS = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -4695,7 +4695,7 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       if( defaultValue >= 0 && defaultValue < list_size )
         i = defaultValue;
       break;
-    
+
     default:
       break;
   }
@@ -4718,7 +4718,7 @@ void *update_lang_strings(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
     default:
       break;
   }
-  
+
   return NULL;
 }
 #endif
@@ -4763,7 +4763,7 @@ void *cdr_freezegameinmenu(MenuItemFuncCallInfo callInfo, bool defaultStatus, in
       if(status && flag_menu_running ) goto freezegame_enable;
       else if(status && flag_menu_running ) goto freezegame_disable;
       break;
-    
+
     default:
       break;
   }
@@ -4784,7 +4784,7 @@ void *cdr_allowuiblocking(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
     case FUNC_SET:
       flag_ui_blocking = status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -4809,7 +4809,7 @@ void *cdr_uselegend(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       flag_use_legend = !status;
       showoptions = !status ? 13 : 15;
       break;
-    
+
     default:
       break;
   }
@@ -4829,7 +4829,7 @@ void *cdr_alternativefont(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
     case FUNC_SET:
       flag_use_cataltfont = status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -4847,7 +4847,7 @@ void *cdr_swapacceleration(MenuItemFuncCallInfo callInfo, bool defaultStatus, in
     case FUNC_SET:
       Control.config.controlsOthers.AccelerateVehicle = defaultStatus ? INPUT_R : INPUT_CROSS;
       break;
-    
+
     default:
       break;
   }
@@ -4872,7 +4872,7 @@ void *cdr_swapinteractbutton(MenuItemFuncCallInfo callInfo, bool defaultStatus, 
       status = defaultStatus;
       goto SETCONTROLFROMSTATUS;
       break;
-    
+
     default:
       break;
   }
@@ -4893,7 +4893,7 @@ void *cdr_liveconfig(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
     case FUNC_SET:
       flag_use_liveconfig = status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -4914,7 +4914,7 @@ void *cdr_showpopular(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
     case FUNC_SET:
       category_index[CAT_ALIAS] = status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -4940,7 +4940,7 @@ void *cdr_collapsecats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
       flag_coll_cats = status = defaultStatus;
       if( !status ) goto collapsecats_disable;
       break;
-    
+
     default:
       break;
   }
@@ -4960,7 +4960,7 @@ void *cdr_autostartmenu(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
     case FUNC_SET:
       flag_menu_start = status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -5017,7 +5017,7 @@ void *cdr_changelang(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
         status = (currLanguageID == langID);
       }
 
-	    else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) {
+      else if ( Control.WasPressedThisFrame(Control.config.controlsMenu.DisableItem) ) {
         langID = LANG_ENGLISH;
         langTableUpdate(langID);
         status = true;
@@ -5034,7 +5034,7 @@ void *cdr_changelang(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
       currLanguageID = langID;
       status = true;
       break;
-    
+
     default:
       break;
   }
@@ -5086,7 +5086,7 @@ void *menu_save_config(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
     default:
       break;
   }
-  
+
   return NULL;
 }
 
@@ -5101,7 +5101,7 @@ void *menu_load_config(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
     default:
       break;
   }
-  
+
   return NULL;
 }
 #endif
@@ -5128,7 +5128,7 @@ void *menu_exit_game(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
     default:
       break;
   }
-  
+
   return NULL;
 }
 
@@ -5463,7 +5463,7 @@ void *bttncht_randomplayer(MenuItemFuncCallInfo callInfo, bool defaultStatus, in
         setRandomPedCheat(model);
       } else model = -1;
       break;
-    
+
     default:
       break;
   }
@@ -5657,7 +5657,7 @@ void *gamespeed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
         speed = (float)defaultValue / 10.0f;
       } else speed = 1.0f;
       break;
-    
+
     default:
       break;
   }
@@ -5734,7 +5734,7 @@ void *fps_cap(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
       }
 
       break;
-    
+
     default:
       break;
   }
@@ -5801,7 +5801,7 @@ void *neverfalloffbike(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
       if( status ) goto neverfalloffbike_enable; // TODO: change this
       else goto neverfalloffbike_disable; // TODO: change this
       break;
-    
+
     default:
       break;
   }
@@ -5858,7 +5858,7 @@ void *teleporter(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
         i = GameManager.game == GTA_LCS ? 26 : 27; // default teleport location in list
 
       break;
-    
+
     default:
       break;
   }
@@ -6078,7 +6078,7 @@ void *mission_select(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
         i = 0;
 
       break;
-    
+
     default:
       break;
   }
@@ -6537,7 +6537,7 @@ void *menu_mission_selector(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
         i = 0;
 
       break;
-    
+
     default:
       break;
   }
@@ -6570,9 +6570,9 @@ void *skip_intros(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
         MAKE_DUMMY_FUNCTION(addr_skipIntroMovie, 0);
         ClearICache(addr_skipIntroMovie);
         ClearICache(addr_skipIntroMovie+0x4);
-	  }
+    }
       break;
-    
+
     default:
       break;
   }
@@ -6604,7 +6604,7 @@ void *debug_loadscreens(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -6635,7 +6635,7 @@ void *random_loadscreens(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -6739,7 +6739,7 @@ void *disable_textures(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -6785,7 +6785,7 @@ void *godmode(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -6839,7 +6839,7 @@ void *powerjump(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -6881,7 +6881,7 @@ void *invisible(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -6924,7 +6924,7 @@ void *ignored(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -6969,7 +6969,7 @@ void *warp_out_water(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7006,7 +7006,7 @@ void *warp_out_water_veh(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7064,7 +7064,7 @@ void *unlimited_ammo(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7142,7 +7142,7 @@ void *heavy_player(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       if( !status )
         goto heavyplayer_disable; // TODO: change this
       break;
-    
+
     default:
       break;
   }
@@ -7199,7 +7199,7 @@ void *heavy_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7241,7 +7241,7 @@ void *powerbrake(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7323,7 +7323,7 @@ void *nitro(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValu
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7397,7 +7397,7 @@ void *rocketboost(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
       else // fix for bad config value
         boost = 0;
       break;
-    
+
     default:
       break;
   }
@@ -7459,7 +7459,7 @@ void *rocketboost(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
       else // fix for bad config value
         boost = 0;
       break;
-    
+
     default:
       break;
   }
@@ -7561,7 +7561,7 @@ void *untouchable(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7607,7 +7607,7 @@ void *tank(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7643,7 +7643,7 @@ void *driveonwater(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7692,7 +7692,7 @@ void *automaticflipover(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7762,7 +7762,7 @@ void *indestr_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -7819,7 +7819,7 @@ void *lockdoors(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -8040,7 +8040,7 @@ void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
         lastcar = 0;
       }
       break;
-    
+
     default:
       break;
   }
@@ -8083,7 +8083,7 @@ void *aim_of_death(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -8242,7 +8242,7 @@ void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
         status = false;
       }
       break;
-    
+
     default:
       break;
   }
@@ -8295,7 +8295,7 @@ void *driveonwalls(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -8368,7 +8368,7 @@ void *vehicle_base_color(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
           lcs_setVehicleColorBase(pcar, lcs_color);
         }
         break;
-      
+
     default:
       break;
     }
@@ -8430,7 +8430,7 @@ void *vehicle_stripe_color(MenuItemFuncCallInfo callInfo, bool defaultStatus, in
           lcs_setVehicleColorStripe(pcar, lcs_color);
         }
         break;
-      
+
     default:
       break;
     }
@@ -8501,7 +8501,7 @@ void *world_weather(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       if( !status && pplayer ) // check pplayer so that inital FUNC_SET on boot doesn't call function
         CWeather_ReleaseWeather(); // otherwise crashes VCS US on boot! but US only????
       break;
-    
+
     default:
       break;
   }
@@ -8548,7 +8548,7 @@ void *traffic_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
       if(!status && pplayer) // check if game in playable state
         goto trafficdensity_disable;
       break;
-    
+
     default:
       break;
   }
@@ -8603,7 +8603,7 @@ void *traffic_freeze(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -8651,7 +8651,7 @@ void *peds_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       if( !status && pplayer )
         goto peddensity_disable;
       break;
-    
+
     default:
       break;
   }
@@ -8731,7 +8731,7 @@ void *onmission(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
       status = defaultStatus;
       option = defaultValue;
       break;
-    
+
     default:
       break;
   }
@@ -8778,7 +8778,7 @@ void *freeze_timers(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       if( !status && global_freezetimers )
         goto freezetimers_disable;
       break;
-    
+
     default:
       break;
   }
@@ -8841,7 +8841,7 @@ void *peds_killaiming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -8893,7 +8893,7 @@ void *peds_freeze(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -8955,7 +8955,7 @@ void *peds_freeze(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -9008,7 +9008,7 @@ void *max_health(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
         #endif
       }
       break;
-    
+
     default:
       break;
   }
@@ -9057,7 +9057,7 @@ void *max_armor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
         #endif
       }
       break;
-    
+
     default:
       break;
   }
@@ -9122,7 +9122,7 @@ void *unlimited_sprinting(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
       if( pplayer && !status ) // check if game in playable state
         goto unlimsprint_disable;
       break;
-    
+
     default:
       break;
   }
@@ -9179,7 +9179,7 @@ void *unlimited_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
       if( pplayer && !status )// check if game in playable state
         goto unlimswim_disable;
       break;
-    
+
     default:
       break;
   }
@@ -9236,7 +9236,7 @@ void *fireproof_cheat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
       if( pplayer && !status )// check if game in playable state
         goto fireproof_disable;
       break;
-    
+
     default:
       break;
   }
@@ -9277,7 +9277,7 @@ void *wanted_level(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
         status = false;
         break;
       }
-      
+
       SetWantedLevel(pplayer, stars);
       oldWantedLevel = stars;
       break;
@@ -9325,7 +9325,7 @@ void *wanted_level(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
         SetMaxWantedLevel(6);
 
       break;
-    
+
     default:
       break;
   }
@@ -9423,7 +9423,7 @@ void *walking_speed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
         walkspd_mult = (float)((float)(defaultValue)/100.0f);
       } else walkspd_mult = 1.0f;
       break;
-    
+
     default:
       break;
   }
@@ -9474,7 +9474,7 @@ void *pedwalking_speed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
         pedwalkspd_mult = (float)((float)(defaultValue)/100.0f);
       } else pedwalkspd_mult = 1.0f;
       break;
-    
+
     default:
       break;
   }
@@ -9581,7 +9581,7 @@ void *world_time(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
         if( status ) goto worldtime_enable; // TODO: change this
         else goto worldtime_disable; // TODO: change this
       } break;
-    
+
     default:
       break;
   }
@@ -9660,7 +9660,7 @@ void *world_liftcontrol(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -9721,7 +9721,7 @@ void *world_realtimeclock(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
           goto realtime_enable;
         else goto realtime_disable;
       } break;
-    
+
     default:
       break;
   }
@@ -9769,7 +9769,7 @@ void *no_cheating_warning(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
         #endif
       } break;
 
-    
+
     default:
       break;
   }
@@ -9832,7 +9832,7 @@ void *traffic_radiostation(MenuItemFuncCallInfo callInfo, bool defaultStatus, in
       if( i > var_radios )
         i = var_radios; // fix for bad config value
       break;
-    
+
     default:
       break;
   }
@@ -9923,7 +9923,7 @@ void *world_waterlevel(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
           resetWaterLevel();
       }
       break;
-    
+
     default:
       break;
   }
@@ -10006,7 +10006,7 @@ void *world_waveheight(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
         level = (float)((float)(defaultValue-1000)/100.0f);
       }
       break;
-    
+
     default:
       break;
   }
@@ -10069,7 +10069,7 @@ void *pickup_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
       if( i > (GameManager.game == GTA_LCS ? lcs_pickupsize : vcs_pickupsize) )
         i = 0; // fix for bad config value
       break;
-    
+
     default:
       break;
   }
@@ -10222,7 +10222,7 @@ void *player_model(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       if( i > (GameManager.game == GTA_LCS ? list_size : 0xA7) )
         i = 0; // fix for bad config value
       break;
-    
+
     default:
       break;
   }
@@ -10256,8 +10256,8 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
   /// reset to original type after spawn - If not you can no longer enter trains in LCS for example
   static uint8 typebackup = 0;
   if( typebackup != 0 ) {
-	  Write(int, GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54), typebackup); // set original type
-	  typebackup = 0;
+    Write(int, GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54), typebackup); // set original type
+    typebackup = 0;
   }
   #endif
 
@@ -10583,7 +10583,7 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         id = 172;
 
       break;
-    
+
     default:
       break;
   }
@@ -10695,7 +10695,7 @@ void *teleport_next(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       teleport_next_sub(FUNC_NONE, false, 0);
       break;
 
-    
+
     default:
       break;
   }
@@ -11116,7 +11116,7 @@ void *up_button(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
       if( defaultValue >= 0 && defaultValue <= list_size )
         i = defaultValue;
       break;
-    
+
     default:
       break;
   }
@@ -11167,7 +11167,7 @@ void *down_button(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
       if( defaultValue >= 0 && defaultValue <= list_size )
         i = defaultValue;
       break;
-    
+
     default:
       break;
   }
@@ -11261,7 +11261,7 @@ void *touch_pedestrian(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
       if( defaultValue >= 0 && defaultValue <= list_size )
         i = defaultValue;
       break;
-    
+
     default:
       break;
   }
@@ -11389,7 +11389,7 @@ void *touch_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       if( defaultValue >= 0 && defaultValue <= list_size )
         i = defaultValue;
       break;
-    
+
     default:
       break;
   }
@@ -11455,7 +11455,7 @@ void *touch_object(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       if( defaultValue >= 0 && defaultValue < (list_size - 1) )
         i = defaultValue;
       break;
-    
+
     default:
       break;
   }
@@ -11565,7 +11565,7 @@ void *markonmap(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
       if( defaultValue >= 0 && defaultValue <= 1 ) // TODO: something < value check
         j = defaultValue;
       break;
-    
+
     default:
       break;
   }
@@ -11609,7 +11609,7 @@ void *camera_centered(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -11680,7 +11680,7 @@ void *fieldofview(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
         fov = (float)defaultValue;
       } else fov = 70.0f;
       break;
-    
+
     default:
       break;
   }
@@ -11726,7 +11726,7 @@ void *camera_topdown(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -11780,7 +11780,7 @@ void *dev_flag(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultV
         }
       //}
       break;
-    
+
     default:
       break;
   }
@@ -11858,7 +11858,7 @@ void *gather_spell(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -11941,7 +11941,7 @@ void *bmxjumpheight(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       if( mult == 1.0f )
         status = false;
       break;
-    
+
     default:
       break;
   }
@@ -12031,7 +12031,7 @@ void *policechaseheli(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         status = false;
       break;
 
-    
+
     default:
       break;
   }
@@ -12081,7 +12081,7 @@ void *fake_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       status = defaultStatus;
       break;
 
-    
+
     default:
       break;
   }
@@ -12432,7 +12432,7 @@ void *test_switch(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }
@@ -12495,7 +12495,7 @@ void *mp_test(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
     case FUNC_SET:
       status = defaultStatus;
       break;
-    
+
     default:
       break;
   }

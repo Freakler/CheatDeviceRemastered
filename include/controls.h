@@ -219,7 +219,7 @@ struct ControlMgr
   bool blockMainGameControls;
 };
 
-extern struct ControlMgr Control; 
+extern struct ControlMgr Control;
 
 #define INPUTSTR(input) Control.InputToString(input, (u8char[32]){ 0 }, 32)
 

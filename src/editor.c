@@ -1159,7 +1159,7 @@ void *vehicle_enginetype(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr
       if(i >= 0)
         Write(uint8, address, list_val[i]);
       break;
-    
+
     default:
       break;
   }
@@ -2051,31 +2051,31 @@ static byte empire_script[] = {
 
 u8str empire_owner_name(int16 val) {
 /* switch(val) {
-	case -1: return "None";
-	case 0: return "Umbertos Guys"; // PR_GAN1
-	case 1: return "Cholos"; // PR_GAN2
-	case 2: return "Sharks"; // ..
-	case 3: return "Army";
-	case 4: return "Security";
-	case 5: return "Bikers";
-	case 6: return "Martys / Vance (poor)"; // if $645 gang_wars_config == 0 then: PR_GA10 , else: PR_GAN7 + " (poor)" (concat or string "Vance (poor)")
-	case 7: return "Golfers";
-	case 8: return "Vance (rich)";
-	default: return "Unknown";
+  case -1: return "None";
+  case 0: return "Umbertos Guys"; // PR_GAN1
+  case 1: return "Cholos"; // PR_GAN2
+  case 2: return "Sharks"; // ..
+  case 3: return "Army";
+  case 4: return "Security";
+  case 5: return "Bikers";
+  case 6: return "Martys / Vance (poor)"; // if $645 gang_wars_config == 0 then: PR_GA10 , else: PR_GAN7 + " (poor)" (concat or string "Vance (poor)")
+  case 7: return "Golfers";
+  case 8: return "Vance (rich)";
+  default: return "Unknown";
   } */
   static char buf[16];
   if( val == -1 ) {
     return getGxtTranslation("PR_NONE");
   } else if( val == 6 ) { // special case
-	if( getScriptGlobalValue(645) == 0 ) { // $645 gang_wars_config
-	  return getGxtTranslation("PR_GA10"); // "Marty's"
+  if( getScriptGlobalValue(645) == 0 ) { // $645 gang_wars_config
+    return getGxtTranslation("PR_GA10"); // "Marty's"
     } else {
       snprintf(buf, sizeof(buf), "%s %s", getGxtTranslation("PR_GAN7"), _t("(poor)")); // "Vance"
-	  return buf;
+    return buf;
     }
   } else if( val == 8 ) { // special case
     snprintf(buf, sizeof(buf), "%s %s", getGxtTranslation("PR_GAN9"), _t("(rich)")); // "Vance"
-	return buf;
+  return buf;
   } else if( val >= 0 && val <= 8 ) {
     snprintf(buf, sizeof(buf), "PR_GAN%i", val+1);
     return getGxtTranslation(buf);
@@ -2116,15 +2116,15 @@ void *empire_owner(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addre
 
 u8str empire_type_name(int16 val) {
 /* switch(val) {
-	case -1: return "Random";
-	case 0: return "Un-Developed"; // PROP_T1
-	case 1: return "Protection Racket"; // PROP_T2
-	case 2: return "Loan Shark";
-	case 3: return "Prostitution";
-	case 4: return "Drugs";
-	case 5: return "Smuggling";
-	case 6: return "Robbery"; // PROP_T7
-	default: return "Unknown";
+  case -1: return "Random";
+  case 0: return "Un-Developed"; // PROP_T1
+  case 1: return "Protection Racket"; // PROP_T2
+  case 2: return "Loan Shark";
+  case 3: return "Prostitution";
+  case 4: return "Drugs";
+  case 5: return "Smuggling";
+  case 6: return "Robbery"; // PROP_T7
+  default: return "Unknown";
   } */
   static char buf[16];
   if( val == -1 ) { // not selectable in editor though
@@ -2212,10 +2212,10 @@ void *empire_state(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addre
 
 u8str empire_scale_name(int16 val) {
 /*switch(val) {
-	case 1: return "Small-time";
-	case 2: return "Medium Venture";
-	case 3: return "High-Roller";
-	default: return "Unknown";
+  case 1: return "Small-time";
+  case 2: return "Medium Venture";
+  case 3: return "High-Roller";
+  default: return "Unknown";
   }*/
   static char buf[32];
   if( val >= 1 && val <= 3 ) {
@@ -2341,7 +2341,7 @@ void *editor_pedobj(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
     default:
       break;
   }
-  
+
   return NULL;
 }
 
