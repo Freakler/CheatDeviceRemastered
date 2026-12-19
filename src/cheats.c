@@ -2292,7 +2292,7 @@ void FUN_test_patched() {
   SetColor(&textcolor);
   //SetScale_VCS(0.6f); // crashes when fontscale[i] and with different scales
   SetTextOriginPoint(0x0); // top left
-  wchar_t wbuf[128];
+  wchar wbuf[128];
   AsciiToUnicode("Hello World! Lorem Ipsum", wbuf);
   PrintString_VCS(wbuf, (int)25.0f, (int)80.0f);
 
@@ -2310,7 +2310,7 @@ void FUN_test_patched() {
   SetColor(&textcolor2);
   //SetScale_VCS(0.6f); // crashes when fontscale[i] and with different scales
   SetTextOriginPoint(0x0); // top left
-  wchar_t wbuf2[128];
+  wchar wbuf2[128];
   AsciiToUnicode("osidjv pijdf iojhs0iopsf", wbuf2);
   PrintString_VCS(wbuf2, (int)25.0f, (int)40.0f);
 
@@ -7854,7 +7854,7 @@ void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
   static float wheels; // for backup
   static int hovermation = 2;
   static uint32 hovermation_time = 0;
-  static const wchar_t *delo = L"Delorean";
+  static const wchar *delo = L"Delorean";
 
   switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
@@ -10962,7 +10962,7 @@ void buttonApplyOnce(int i) { // apply once on button press
     camera_topdown(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
 
   } else if( i == 9 ) { // crouch
-    if( !pcar && !isPedInAir(pplayer) && ((Control.BeingPressed(INPUT_R)) == 0) ) { // R-Trigger is fix for manual aiming
+    if( !pcar && !isPedInAir(pplayer) && !Control.BeingPressed(INPUT_R) ) { // R-Trigger is fix for manual aiming
       if( isPedCrouching(pplayer) )
         TaskUnDuck(pplayer, 0x1);
       else TaskDuck();
@@ -12094,9 +12094,9 @@ void *fake_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 /// TESTS /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /
 
 /*char *teststring = "Hello WOrld!";
-wchar_t wide[256];
+wchar wide[256];
 
-void AsciiToUni(const char* in, wchar_t* out) {
+void AsciiToUni(const char* in, wchar* out) {
   while ( *in != '\0' ) {
     *out++ = *in++;
   } *out = '\0';

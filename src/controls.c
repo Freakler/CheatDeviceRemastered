@@ -327,7 +327,7 @@ struct ControlMgr Control =
 
     .controlsEditors =
     {
-      .RunFunction          = INPUT_SELECT,
+      .RunFunction                = INPUT_SELECT,
       .TeleportToXYZ              = INPUT_SQUARE,
     },
 

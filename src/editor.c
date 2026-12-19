@@ -2553,7 +2553,7 @@ void *editor_ide(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
   return NULL;
 }
 
-extern int editor_buildingsIPL_current;
+extern array_uidx editor_buildingsIPL_current;
 void *editor_buildingsipl(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   switch ( callInfo.callType )
   {

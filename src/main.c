@@ -5930,7 +5930,7 @@ int name_resolver(SceSize args UNUSED, void *argp UNUSED) {
 
   while( true ) {
     if( hash_to_check != last_hash ) {
-      snprintf(hashstr, sizeof(hexeditor_infobuffer), "0x%08lX", hash_to_check); //0x%08X
+      snprintf(hashstr, sizeof(hashstr), "0x%08lX", hash_to_check); //0x%08X
       snprintf(buffer, sizeof(buffer), PLUGIN_NAMES_GAME_FILE, BOOLGTA_NAME); //ini file
 
       ini_gets(BOOLSTRCUSTOM(GameManager.game == GTA_LCS, "NAMES_LCS", "NAMES_VCS"), hashstr, "unknown", hashbuffer, 32, buffer); //

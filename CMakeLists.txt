@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.11)
 
+set(CMAKE_AR     "$ENV{PSPDEV}/bin/psp-gcc-ar")
+set(CMAKE_RANLIB "$ENV{PSPDEV}/bin/psp-gcc-ranlib")
+set(CMAKE_NM     "$ENV{PSPDEV}/bin/psp-gcc-nm")
+
 project(
   CheatDeviceRemastered
   VERSION 1.8.4 # v1.0h4
@@ -16,18 +20,46 @@ set(PROJECT_AUTHOR "Freakler")
 # Versioning stuff
 set(PROJECT_VERSION "v1.0h4")
 
+set(CMAKE_C_FLAGS_RELEASE     "")
+set(CMAKE_C_FLAGS_MINSIZEREL  "")
+set(CMAKE_C_FLAGS_DEBUG       "")
+
+add_compile_options(
+  -Os
+  -G0
+  
+  -mtune=mips32r2
+  
+  -ffunction-sections
+  -fdata-sections
+  
+  -flto=auto
+  -ffat-lto-objects
+  
+  -msingle-float
+  -mno-check-zero-division
+  
+  -fshort-wchar
+  -fsingle-precision-constant
+  -fno-pic
+  -fno-asynchronous-unwind-tables
+  -fno-unwind-tables
+  -fno-stack-protector
+  -fno-math-errno
+)
+
+add_definitions(-DNDEBUG -DINI_READONLY -DINI_ANSIONLY -DINI_REAL=float)
+
+add_subdirectory(lib/minIni-PSP)
+add_subdirectory(lib/StoriesRWSDK)
+add_subdirectory(src)
+
 # Get version info from cmake to project
 configure_file(
   src/versioning.h.in
   ${CMAKE_CURRENT_BINARY_DIR}/versioning.h
   @ONLY # Only replace vars with this "@syntax@"
 )
-
-add_definitions(-DNDEBUG -DINI_READONLY -DNANOPRINTF_USE_FLOAT_SINGLE_PRECISION=1)
-
-add_subdirectory(lib/minIni-PSP)
-add_subdirectory(lib/StoriesRWSDK)
-add_subdirectory(src)
 
 add_prx_module(${PROJECT_NAME} ${MAIN_SOURCES})
 
@@ -45,33 +77,21 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE
-  -Os
-  -fno-pic
-  -G0
-  -fno-math-errno
-  -mpreferred-stack-boundary=4
-  -fshort-wchar
-  -mno-check-zero-division
-  -mtune=mips32r2
+  -mpreferred-stack-boundary=4 # fix annoying unaligned crashes with gta
 
   -Wall
   -Wextra
   -Werror
-
   -Wno-unused-function
   -Wno-unused-const-variable
   -Wno-unused-parameter
   -Wno-unused-variable
-  -fno-unwind-tables
-  -fno-asynchronous-unwind-tables
-  -fno-stack-protector
-  -fsingle-precision-constant
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+  ansic
   minIni
   StoriesRWSDK
-  ansic
   pspsystemctrl_user
   pspctrl
   pspmalloc

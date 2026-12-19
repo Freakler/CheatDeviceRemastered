@@ -166,26 +166,34 @@ u8str _fgets(u8str s, usize size, SceUID stream) {
   return s;
 }
 
-// recursively create path
+// create all directories that make up the path
 void makedirs(const u8str path)
 {
-  u8str sep = strrchr(path, '/');
+  if ( STR_NULL(path) || STR_EMPTY(path) ) return;
 
-  if( sep != NULL )
+  // copy to separate buffer as it modifies the original string
+  // which for all we know could be in ".rodata" or some read-only area!
+  // (yes this is a possible issue, thanks claude for diagnosing it)
+  u8char pathBuf[256];
+  strncpy(pathBuf, path, sizeof(pathBuf) - 1); // copy path
+  pathBuf[sizeof(pathBuf) - 1] = '\0';
+
+  for ( u8str p = pathBuf + 1; *p; p++ )
   {
-    *sep = '\0';
-    makedirs(path);
-    *sep = '/';
+    if (*p == '/') {
+      *p = '\0'; // end string here (temporarily)
+
+      // ignore "ms0:", "ef0:"
+      if ( pathBuf[3] != ':' && !doesDirExist(pathBuf) )
+        sceIoMkdir(pathBuf, 0777);
+
+      *p = '/'; // refill string back
+    }
   }
 
-  // already exists or is volume root
-  if ( doesDirExist(path) || !strcmp(path, "ms0:") )
-    return;
-
-  if( sceIoMkdir(path, 0777) < 0 )
-  {
-    ERROR_LOG("Unable to create '%s'", path);
-  }
+  // in case the path doesn't have a trailing '/'
+  if ( !doesDirExist(pathBuf) )
+    sceIoMkdir(pathBuf, 0777);
 }
 
 /*void FillVRAM(u32 color){
