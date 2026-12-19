@@ -96,6 +96,90 @@ enum {
   WEAPON_CAMERA
 };
 
+typedef enum : uint32 {
+	LCS_PED_NONE,
+	LCS_PED_IDLE,
+	LCS_PED_LOOK_ENTITY,
+	LCS_PED_LOOK_HEADING,
+	LCS_PED_WANDER_RANGE,
+	LCS_PED_WANDER_PATH,
+	LCS_PED_SEEK_POS,
+	LCS_PED_SEEK_ENTITY,
+	LCS_PED_FLEE_POS,
+	LCS_PED_FLEE_ENTITY,
+	LCS_PED_PURSUE,
+	LCS_PED_FOLLOW_PATH,
+	LCS_PED_SNIPER_MODE,
+	LCS_PED_ROCKET_MODE,
+	LCS_PED_DUMMY,
+	LCS_PED_PAUSE,
+	LCS_PED_ATTACK,
+	LCS_PED_FIGHT,
+	LCS_PED_FACE_PHONE,
+	LCS_PED_MAKE_CALL,
+	LCS_PED_CHAT,
+	LCS_PED_MUG,
+	LCS_PED_AIM_GUN,
+	LCS_PED_AI_CONTROL,
+	LCS_PED_SEEK_CAR,
+	LCS_PED_SEEK_IN_BOAT,
+	LCS_PED_FOLLOW_ROUTE,
+	LCS_PED_CPR,
+	LCS_PED_SOLICIT,
+	LCS_PED_BUY_ICECREAM,
+	LCS_PED_INVESTIGATE,
+	LCS_PED_STEP_AWAY,
+	LCS_PED_ON_FIRE,
+	LCS_PED_SUN_BATHE,
+	LCS_PED_FLASH,
+	LCS_PED_JOG,
+	LCS_PED_ANSWER_MOBILE,
+
+	LCS_PED_UNKNOWN,	// Same with IDLE, but also infects up to 5 peds with same pedType and WANDER_PATH, so they become stone too. HANG_OUT in Fire_Head's idb
+
+	LCS_PED_STATES_NO_AI,
+
+	LCS_PED_ABSEIL,
+	LCS_PED_SIT,
+	LCS_PED_JUMP,
+	LCS_PED_FALL,
+	LCS_PED_GETUP,
+	LCS_PED_STAGGER,
+	LCS_PED_DIVE_AWAY,
+
+	LCS_PED_STATES_NO_ST,
+	LCS_PED_ENTER_TRAIN,
+	LCS_PED_EXIT_TRAIN,
+	LCS_PED_ARREST_PLAYER,
+
+	LCS_PED_DRIVING,
+	LCS_PED_PASSENGER,
+	LCS_PED_TAXI_PASSENGER,
+	LCS_PED_OPEN_DOOR,
+	LCS_PED_DIE,
+	LCS_PED_DEAD,
+	LCS_PED_CARJACK,
+	LCS_PED_DRAG_FROM_CAR,
+	LCS_PED_ENTER_CAR,
+	LCS_PED_STEAL_CAR,
+	LCS_PED_EXIT_CAR,
+	LCS_PED_HANDS_UP,
+	LCS_PED_ARRESTED,
+	LCS_PED_DEPLOY_STINGER,
+	LCS_PED_STATE64
+} PedStateLCS;
+
+// TODO: complete enumerator
+typedef enum : uint32 {
+	VCS_PED_NONE,
+	VCS_PED_IDLE,
+
+	VCS_PED_FALL 	= 45,
+	VCS_PED_GETUP	= 46
+} PedStateVCS;
+
+typedef uint32 PedState;
+
 ////////////////////////////////////
 
 extern void (* SetActorSkinTo)(int ped_obj, const char *name); // name must be lower case!!
@@ -159,6 +243,9 @@ extern bool getPedObjectIsActive(uaddr ped_base_adr);
 extern usize getPedActiveObjects(uaddr peds_base, usize peds_max, usize peds_size);
 extern bool checkPedIsInWater(uaddr ped_base_adr);
 extern bool getPedDrowning(uaddr ped_base_adr);
+
+extern PedState getPedState(uaddr ped_base_addr);
+extern bool isPedKnockedDown(uaddr ped_base_addr);
 
 /// Vehicle
 extern uint8 lcs_getVehicleColorBase(uaddr vehicle_base_adr);

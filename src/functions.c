@@ -3038,16 +3038,27 @@ bool isPedCrouching(uaddr ped_base_addr) {
   return Read(uint32, GTA_ADDR(ped_base_addr, 0x198, 0x1CC)) & (GameManager.game == GTA_LCS ? 0x10 : 0x2000);
 }
 
+PedState getPedState(uaddr ped_base_addr) {
+  return Read(PedState, GTA_ADDR(ped_base_addr, 0x34C, 0x8B4));
+}
+
+bool isPedKnockedDown(uaddr ped_base_addr)
+{
+  if ( GameManager.game == GTA_LCS )
+    return getPedState(pplayer) == LCS_PED_FALL || getPedState(pplayer) == LCS_PED_GETUP;
+
+  return getPedState(pplayer) == VCS_PED_FALL || getPedState(pplayer) == VCS_PED_GETUP;
+}
+
 void TaskDuck() {
-  if( GameManager.game == GTA_LCS ) {
-    // *(uint32 *)(pplayer + 0x198) = *(uint32 *)(pplayer + 0x198) | 8;
+  if( GameManager.game == GTA_LCS )
+  {
     Write(uint32, pplayer + 0x198, Read(uint32, pplayer + 0x198) | 8);
     TaskDuckLCS(pplayer); //duck
-  } else {
-    //if( GameManager.game == GTA_VCS ) {
-    // *(uint32 *)(pplayer + 0x1cc) = *(uint32 *)(pplayer + 0x1cc) | 0x1000;
+  } else
+  {
     Write(uint32, pplayer + 0x1cc, Read(uint32, pplayer + 0x1cc) | 0x1000);
-    TaskDuckVCS(pplayer, -1, 1); // duck (duration -1 for forever)
+    TaskDuckVCS(pplayer, -1, 1); // duck (duration -1 means forever)
   }
 }
 

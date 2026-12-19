@@ -4637,6 +4637,7 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 120.0f, CYAN, "facing = %.2f", getPedFacingDirectionInDegree(pplayer));
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 140.0f, CYAN, "drowning = %s", BOOLSTR(getPedDrowning(pplayer)));
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 160.0f, CYAN, "isPedInAir = %s", BOOLSTR(isPedInAir(pplayer)));
+            drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 180.0f, CYAN, "pplayer PedState = %u", getPedState(pplayer));
           }
 
 
@@ -10962,7 +10963,7 @@ void buttonApplyOnce(int i) { // apply once on button press
     camera_topdown(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
 
   } else if( i == 9 ) { // crouch
-    if( !pcar && !isPedInAir(pplayer) && !Control.BeingPressed(INPUT_R) ) { // R-Trigger is fix for manual aiming
+    if( !pcar && !isPedInAir(pplayer) && !isPedKnockedDown(pplayer) && !Control.BeingPressed(INPUT_R) ) { // R-Trigger is fix for manual aiming
       if( isPedCrouching(pplayer) )
         TaskUnDuck(pplayer, 0x1);
       else TaskDuck();
