@@ -164,7 +164,7 @@ const CDRMenuItem main_menu[] = {
 
   #ifdef DEBUG
   {"Debug Monitor:"                    , CAT_DEBUG   , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1F00 , OFF , debug_monitor         , NULL                                                                                                                                                                         , NULL },
-  {"Display vars"                      , CAT_DEBUG   , MENU_SWITCH      , true  , true  , true  , true  , 0x1F01 , ON  , debug_vars            , NULL                                                                                                                                                                         , NULL },
+  {"Display vars"                      , CAT_DEBUG   , MENU_SWITCH      , true  , true  , true  , true  , 0x1F01 , OFF , debug_vars            , NULL                                                                                                                                                                         , NULL },
   #ifdef LANG
   {"Update Language Strings"           , CAT_DEBUG   , MENU_FUNCTION    , true  , true  , true  , true  , 0x1F02 , -1  , update_lang_strings   , ICMDS( ICMDCFG(InteractItem, "Reset") )                                                                                                                                      , "Update Menu Language" },
   #endif
@@ -5018,15 +5018,21 @@ static void showRadar() { // only show if it was enabled before
 void draw() { // called by hijacked game function
   flag_menu_show = true; // menu is allowed
 
+  float watermarkTextY = 0.0f;
   /// add 'watermark'
-  #ifdef DEBUG
-  drawStringNoTVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 478.0f, 0.0f, RED, "DEBUG");
-  #endif
+  // #ifdef PREVIEW
+  drawStringNoTVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 478.0f, watermarkTextY, WHITE, "PREVIEW");
+  // #endif
 
   /// add 'watermark'
-  //#ifdef PREVIEW
-  drawStringNoTVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 478.0f, 0.0f, WHITE, "PREVIEW");
-  //#endif
+  #ifdef DEBUG
+  // #ifdef PREVIEW
+  watermarkTextY += 9.5f;
+  // #endif
+  drawStringNoTVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 478.0f, watermarkTextY, RED, "DEBUG");
+  #endif
+
+  
 
   /// draw welcome message in textbox (only when menu autostart is disabled!)
   if( flag_draw_welcomsg ) {
