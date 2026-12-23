@@ -9692,13 +9692,14 @@ void *world_realtimeclock(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           realtime_disable:
+          status = false;
           setClockMultiplier(1000); // default
           setClockFreeze(OFF); // fix (copies back gametimer)
         } else {
+          status = true;
           realtime_enable:
           setClockMultiplier(60000); // real time
         }
-        status = !status;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) { // SQUARE
         /// Set PSP SystemTime as Gametime
@@ -11755,12 +11756,13 @@ void *dev_flag(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultV
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         if( status ) {
           devflag_disable:
-          Write(bool, global_developerflag + gp_, false);
+          status = false;
+          Write(bool, global_developerflag + gp_, status);
         } else {
           devflag_enable:
+          status = true;
           Write(bool, global_developerflag + gp_, true);
         }
-        status = !status;
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         #ifdef HEXEDITOR
         hex_marker_clear();
