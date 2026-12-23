@@ -23,9 +23,6 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <pspctrl.h>
-#include <limits.h>
-#include <psptypes.h>
 
 #include "main.h"
 #include "editor.h"

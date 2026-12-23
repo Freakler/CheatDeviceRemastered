@@ -26,7 +26,6 @@
 
 #include <pspctrl.h>
 
-#include "putils.h"
 #include "mctypes.h"
 
 typedef uint32 Input32;

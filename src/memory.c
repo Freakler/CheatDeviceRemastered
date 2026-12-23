@@ -22,6 +22,7 @@
  */
 
 #include <pspuser.h>
+#include <string.h>
 
 #include "memory.h"
 #include "putils.h"

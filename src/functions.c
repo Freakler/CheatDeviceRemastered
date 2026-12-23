@@ -22,14 +22,9 @@
  */
 
 #include <systemctrl.h>
-#include <pspctrl.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-
-#ifdef NAMERESOLV
-#include "minIni.h"
-#endif
 
 #include "main.h" // MEMCHECK, NAMERESOLV etc
 #include "putils.h"

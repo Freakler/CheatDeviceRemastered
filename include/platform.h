@@ -24,8 +24,6 @@
 #ifndef PLATFORM_H_
 #define PLATFORM_H_
 
-#include <pspiofilemgr.h>
-
 #include "mctypes.h"
 
 typedef enum : uint8

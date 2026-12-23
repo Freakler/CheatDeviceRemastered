@@ -141,4 +141,11 @@ typedef struct {
 extern void *DataPool_InsertData(DataPool *pool, const void *data, usize dataSize);
 extern void DataPool_ResetPtr(DataPool *pool);
 
+// TODO: Remove this (it's here cause of newlib shit -_-)
+// For now, don't take this off, otherwise linker brings non-used nids (sceIoInet and Mutex stuff)
+extern int errno;
+extern int *__errno (void);
+#define ENOSYS 88
+typedef uint32_t socklen_t;
+
 #endif /* __PUTILS_H__ */

@@ -27,7 +27,6 @@
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
-#include <stdarg.h>
 #include <psprtc.h>
 
 #include "putils.h"
@@ -410,8 +409,8 @@ void DataPool_ResetPtr(DataPool *pool)
 
 // TODO: Remove this (it's here cause of newlib math -_-)
 // Don't take this off, otherwise plugin bloats by like 20KB (annoying linker)
-static int errno;
-static int *__errno (void)
+int errno;
+int *__errno (void)
 {
   return &errno;
 }

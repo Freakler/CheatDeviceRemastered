@@ -10,6 +10,7 @@
  */
 
 #include <pspctrl.h>
+#include <string.h>
 
 #include "controls.h"
 #include "platform.h"

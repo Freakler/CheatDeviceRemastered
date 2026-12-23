@@ -24,10 +24,6 @@
 #ifndef LOGS_H_
 #define LOGS_H_
 
-#include <stdlib.h>
-#include <string.h>
-#include <stdarg.h>
-
 #include "main.h"
 
 #define LOG_MESSAGE_MAX_LENGTH  1024

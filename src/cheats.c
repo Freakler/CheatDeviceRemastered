@@ -24,11 +24,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <pspctrl.h>
 #include <systemctrl.h>
 #include <math.h>
 #include <psprtc.h>
 #include <controls.h>
+#include <stdarg.h>
 
 #include "config.h"
 #include "cheats.h"
