@@ -159,7 +159,8 @@ typedef struct
 {
   Input32 callTypeInput;
   MenuItemFuncCallType callType;
-  bool getConfigValue;
+  bool toggleItemManually;
+  int8 AlternativeExecID;
   MenuItemCategory category;
 } MenuItemFuncCallInfo;
 

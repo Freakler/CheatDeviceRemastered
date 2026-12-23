@@ -215,7 +215,6 @@ extern void *pickup_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
 extern void *player_model(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *teleport_next(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
-extern void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *menu_teleport_marker(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *menu_teleport_mission(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *menu_kill_all_targets(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);

@@ -1521,9 +1521,15 @@ void SetPlayerPositionFixForVehicle() { // teleporting with vehicle behaviour fi
 
 /// Pedestrian ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-float getPedFacingDirectionInDegree(uaddr ped_base_adr) {
-  return ((180.0f / M_PI) * Read(float, GTA_ADDR(ped_base_adr, 0x4E0, 0x8D0)) + ((Read(float, GTA_ADDR(ped_base_adr, 0x4E0, 0x8D0)) < 0.00f) ?  360.0f : 0.0f) ); //rad -pi through 0 to +pi !!!!!   -> degree
+float getPedHeadingRad(uaddr ped_base_addr) { return Read(float, GTA_ADDR(ped_base_addr, 0x4E0, 0x8D0)); }
+float getPedHeadingDeg(uaddr ped_base_addr)
+{
+  float radHeading = getPedHeadingRad(ped_base_addr);
+  float degOffset = (radHeading < 0.0f) ? 360.0f : 0.0f;
+  return DEG(radHeading) + degOffset;
 }
+
+void setPedHeading(uaddr ped_base_addr, float rad) { Write(float, GTA_ADDR(ped_base_addr, 0x4E0, 0x8D0), rad); }
 
 uint8 getMaxHealthMultiplier() {
   return Read(uint8, global_maxhealthmult);
@@ -1763,6 +1769,17 @@ bool getPedDrowning(uaddr ped_base_adr) { // not in car!
     return Read(uint32, ped_base_adr + 0x8b4) == 0x44; // 0x3A if drowned ?!
 }
 
+uaddr getPedVehicle(uaddr ped_base_addr)
+{
+  if ( GameManager.game == GTA_LCS && !Read(bool, ped_base_addr + 0x538) ) return 0;
+  return Read(uaddr, GTA_ADDR(ped_base_addr, 0x25C, 0x480));
+}
+
+bool isPedInVehicle(uaddr ped_base_addr)
+{
+  return getPedVehicle(ped_base_addr) != 0;
+}
+
 /// Vehicles ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 uint16 getVehicleID(uaddr vehicle_base_adr) {
@@ -1820,7 +1837,7 @@ void vcs_setVehicleColorStripe(uaddr vehicle_base_adr, CRGBA color) {
 void setVehicleHealth(uaddr vehicle_base_adr, float value) {
   if( GameManager.gameEboot == GTA_VCS_ULUS10160_1_01 ) { // ULUS v1.01
     Write(float, vehicle_base_adr + 0x29C, value);
-  return;
+    return;
   }
   Write(float, GTA_ADDR(vehicle_base_adr, 0x268, 0x27C), value);
 }
@@ -1837,13 +1854,22 @@ void setVehicleNoPhysicalDamage(uaddr vehicle_base_adr) {
 }
 
 void makeVehicleExplode(uaddr vehicle_base_adr) {
-  void (*makeVehExplode)(int vehicle_obj, int player_or_zero, int vcs_only); // if pplayer: it counts for stats
-  makeVehExplode = (void*)( Read(uaddr, Read(uaddr, vehicle_base_adr + 0x5c) + GTA_ADDR(Read(uaddr, vehicle_base_adr + 0x5c), 0x11c, 0x14C)));
-  makeVehExplode(vehicle_base_adr, 0 /*or pplayer*/, 0);
-
   // ghidra code (game uses different functions for different vehicle types)
+  // this is a virtual method, and, internally, it's defined like this:
+  //
+  // vtable:
+  // 0x00-0x02: this
+  // 0x02-0x04: index
+  // 0x04-0x08: func
+  //
   // LCS: (**(code **)(*(int *)(addr + 0x5c) + 0x11c)) (addr + *(short *)(*(int *)(addr + 0x5c) + 0x118),0);
   // VCS: (**(code **)(*(int *)(addr + 0x5c) + 0x14c)) (addr + *(short *)(*(int *)(addr + 0x5c) + 0x148),0,0);
+  
+  uaddr vtableEntry = GTA_ADDR(Read(uaddr, vehicle_base_adr + 0x5c), 0x118, 0x148);
+  ushort vtableThis = Read(ushort, vtableEntry); // read "this"
+  
+  void (*CVehicle_BlowUpCar)(uaddr vehicleBase, int culprit, int vcs_only) = Read(void*, vtableEntry + 4); // read "func"
+  if (CVehicle_BlowUpCar) CVehicle_BlowUpCar(vehicle_base_adr + vtableThis, 0, 0);
 }
 
 void setVehicleRadioStation(uaddr vehicle_base_adr, uint8 id) {
@@ -1873,7 +1899,11 @@ float getVehicleWheelCamber(uaddr vehicle_base_adr) {
 
 float getVehicleSpeed() {
   //return Read(float, GTA_ADDR(vehicle_base_adr, 0x124, 0x108)); // calculated by game (up/down counts too) (has some weird multiplier?! (probably gamespeed) Which is also different for LCS vs VCS?!?! its ALSO not consistent and is calculated wrong with higher speeds sometimes...)
-  return sqrtf((Read(float, GTA_ADDR(pcar, 0x70, 0x140)) * Read(float, GTA_ADDR(pcar, 0x70, 0x140))) + (Read(float, GTA_ADDR(pcar, 0x74, 0x144)) * Read(float, GTA_ADDR(pcar, 0x74, 0x144))) + (Read(float, GTA_ADDR(pcar, 0x78, 0x148)) * Read(float, GTA_ADDR(pcar, 0x78, 0x148)))); // doing it myself then!! sqrtf( x^2 + y^2 + z^2 )
+  const float VelX = Read(float, GTA_ADDR(pcar, 0x70, 0x140));
+  const float VelY = Read(float, GTA_ADDR(pcar, 0x74, 0x144));
+  const float VelZ = Read(float, GTA_ADDR(pcar, 0x78, 0x148));
+  
+  return sqrtf((VelX * VelX) + (VelY * VelY) + (VelZ * VelZ)); // doing it myself then!! sqrtf( x^2 + y^2 + z^2 )
 }
 
 uint8 getVehicleCurrentGear(uaddr vehicle_base_adr) {
@@ -1917,10 +1947,12 @@ void setVehicleRepairTyres(uint16 vehicle_type) {
 
 void setPedExitVehicleNow(uaddr ped_base_adr) {
   if( GameManager.game == GTA_LCS )
-    if( Read(bool, ped_base_adr+0x538) ) // is in vehicle bool
+  {
+    if ( isPedInVehicle(ped_base_adr) )
       Write(uint8, ped_base_adr+0x250, 0x10); // trigger exiting
+  }
 
-  if( GameManager.game == GTA_VCS )
+  else
     Write(uint8, ped_base_adr+0x894, 0x10); // trigger exiting
 }
 
@@ -1929,7 +1961,7 @@ bool isVehicleInWater(uaddr vehicle_base_adr) {
 }
 
 bool isVehicleInAir(uaddr vehicle_base_adr) {
-  return !Read(bool, vehicle_base_adr + (GameManager.game == GTA_LCS ? 0x10A : 0x136));
+  return !Read(bool, GTA_ADDR(vehicle_base_adr, 0x10A, 0x136));
 }
 
 bool isVehicleUpsideDown(uaddr vehicle_base_adr UNUSED) {
@@ -3158,4 +3190,148 @@ void setRandomPedCheat(int8 id) {
     Write(uint8, addr_randompedcheat + 0x3, 0x34);
   }
   ClearICache(addr_randompedcheat);
+}
+
+void SpawnVehicle(float x, float y, float z, float heading, uint16 vehicleID)
+{
+  /*** LCS ****************************************************
+  024C: request_model 162
+  0390: load_all_models_now
+  02D3: get_ground_z_for_3d_coord X Y Z store_to 0@
+  00A5: create_car 162 at X Y 0@ store_to 1@
+  017A: set_car_heading 1@ to DEG
+  020F: lock_car_doors 1@ mode 1
+  > 01C8: mark_car_as_no_longer_needed 1@
+  024E: mark_model_as_no_longer_needed 162
+  004E: terminate_this_script
+  ************************************************************/
+
+  /*** VCS ****************************************************
+  0160: request_model 162
+  0228: load_all_models_now
+  01BB: get_ground_z_for_3d_coord X Y Z store_to 0@
+  0048: create_car 162 at X Y 0@ store_to 1@
+  00D1: set_car_heading 1@ to DEG
+  013A: lock_car_doors 1@ mode 1
+  > 0113: mark_car_as_no_longer_needed 1@
+  0162: mark_model_as_no_longer_needed 162
+  0023: terminate_this_script
+  ************************************************************/
+
+  static byte script_spawnvehicle[] = { // must be static for CustomScriptExecut()!
+    /// request_model
+    0x4C, 0x02,
+    0x08,     // type = short
+    0x00, 0x00, // vehicle_id
+
+    /// load_all_models_now
+    0x90, 0x03,  // Opcode: 0390
+
+    /// get_ground_z_for_3d_coord
+    0xD3, 0x02,
+    0x09,
+    0x00, 0x00, 0x00, 0x00, // for x
+    0x09,
+    0x00, 0x00, 0x00, 0x00, // for y
+    0x09,
+    0x00, 0x00, 0x00, 0x00, // for z
+    0x0C, // 0@ (store_to)
+
+    /// create_car
+    0xA5, 0x00,
+    0x08, // type =
+    0x00, 0x00, // vehicle_id
+    0x09,
+    0x00, 0x00, 0x00, 0x00, // for x
+    0x09,
+    0x00, 0x00, 0x00, 0x00, // for y
+    0x0C, // 0@
+    0x0D, // 1@ (store_to)
+
+    /// set_car_heading
+    0x7A, 0x01,
+    0x0D, // 1@
+    0x09,
+    0x00, 0x00, 0x00, 0x00, // deg
+
+    /// lock_car_doors (mode 1)
+    0x0F, 0x02,
+    0x0D, // 1@
+    0x07, 0x01, // mode 1
+
+    /// mark_car_as_no_longer_needed
+    0xC8, 0x01,
+    0x0D, // 1@
+
+    /// mark_model_as_no_longer_needed
+    0x4E, 0x02,
+    0x08, // type = short
+    0x00, 0x00, // vehicle id
+
+    /// terminate_this_script
+    0x4E, 0x00 // Opcode: 004E
+  };
+
+  if( GameManager.game == GTA_VCS ) { // overwrite opcodes
+    WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[0], 0x0160);
+    WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[5], 0x0228);
+    WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[7], 0x01BB);
+    WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[25], 0x0048);
+    WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[42], 0x00D1);
+    WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[50], 0x013A);
+    WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[55], 0x0113);
+    WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[58], 0x0162);
+    WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[63], 0x0023);
+  }
+
+  WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[3], vehicleID); // insert vehicleID
+  WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[28], vehicleID); // insert vehicleID
+  WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[61], vehicleID); // insert vehicleID
+
+  WriteUnaligned(float, (uaddr)&script_spawnvehicle[10], x);
+  WriteUnaligned(float, (uaddr)&script_spawnvehicle[15], y);
+  WriteUnaligned(float, (uaddr)&script_spawnvehicle[20], z);
+
+  WriteUnaligned(float, (uaddr)&script_spawnvehicle[31], x);
+  WriteUnaligned(float, (uaddr)&script_spawnvehicle[36], y);
+
+  WriteUnaligned(float, (uaddr)&script_spawnvehicle[46], heading);
+
+  CustomScriptExecute((uaddr)&script_spawnvehicle); // make game execute it
+}
+
+void GetOffsetFrontOfPed(uaddr ped_base_addr, float distance, float *outX, float *outY)
+{
+  if ( !outX || !outY ) return;
+
+  *outX = cosf( getPedHeadingRad(pplayer) + (M_PI/2) ) * distance;
+  *outY = sinf( getPedHeadingRad(pplayer) + (M_PI/2) ) * distance;
+}
+
+void SpawnVehicleInFrontOfPlayer(uint16 vehicleID)
+{
+  /// calculate coordinate in front of player
+  float vehicleX = 0.0f, vehicleY = 0.0f;
+  float vehicleZ = Read(float, pplayer+0x38); // z will be calculated by game though (via find ground)
+  GetOffsetFrontOfPed(pplayer, (pcar ? 6.0f : 4.0f), &vehicleX, &vehicleY); // more distance when in vehicle
+
+  vehicleX += Read(float, pplayer+0x30);
+  vehicleY += Read(float, pplayer+0x34);
+
+  /// calc degree (with driver door facing player!)
+  float vehicleDeg = getPedHeadingDeg(pplayer);
+  vehicleDeg += 90.0f;
+  if( vehicleDeg > 360.0f )
+    vehicleDeg -= 360.0f;
+
+  SpawnVehicle(vehicleX, vehicleY, vehicleZ, vehicleDeg, vehicleID);
+}
+
+void AddOffsetToPedPosition(uaddr ped_base_addr, float offsetX, float offsetY, float offsetZ)
+{
+  uaddr entityAddr = isPedInVehicle(ped_base_addr) ? getPedVehicle(ped_base_addr) : ped_base_addr;
+
+  Write(float, entityAddr + 0x30, Read(float, entityAddr + 0x30) + offsetX);
+  Write(float, entityAddr + 0x34, Read(float, entityAddr + 0x34) + offsetY);
+  Write(float, entityAddr + 0x38, Read(float, entityAddr + 0x38) + offsetZ);
 }

@@ -4408,7 +4408,7 @@ void *fps_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
       return (int*)status;
 
     case FUNC_READ_INPUT:
-      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) || callInfo.toggleItemManually ) { // CROSS
         flag_draw_FPS = status = !status;
       } break;
 
@@ -4634,7 +4634,7 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 60.0f, CYAN, "animation: 0x%0X", Read(byte, GTA_ADDR(pplayer, 0x250, 0x894)));
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 80.0f, CYAN, "health = %.2f", getPedHealth(pplayer));
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 100.0f, CYAN, "armor = %.2f", getPedArmor(pplayer));
-            drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 120.0f, CYAN, "facing = %.2f", getPedFacingDirectionInDegree(pplayer));
+            drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 120.0f, CYAN, "facing = %.2f", getPedHeadingDeg(pplayer));
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 140.0f, CYAN, "drowning = %s", BOOLSTR(getPedDrowning(pplayer)));
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 160.0f, CYAN, "isPedInAir = %s", BOOLSTR(isPedInAir(pplayer)));
             drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 10.0f, 180.0f, CYAN, "pplayer PedState = %u", getPedState(pplayer));
@@ -5657,6 +5657,7 @@ void *gamespeed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
       if( defaultValue > 0 && defaultValue <= 40 ) {
         speed = (float)defaultValue / 10.0f;
       } else speed = 1.0f;
+      setGamespeed(speed);
       break;
 
     default:
@@ -6827,7 +6828,7 @@ void *powerjump(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
           Write(float, GTA_ADDR(pplayer, 0x88, 0x78), -0.02f * Control.LeftStick.x);
 
           /// set rolling after landing animation in the current direction
-          Write(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0), Read(float, GTA_ADDR(pplayer, 0x4E4, 0x8D4))); // continuously setting current dir
+          setPedHeading(pplayer, Read(float, GTA_ADDR(pplayer, 0x4E4, 0x8D4))); // continuously setting current dir
         }
       }
       break;
@@ -8018,7 +8019,7 @@ void *hover_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
       break;
 
     case FUNC_READ_INPUT:
-      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) || callInfo.toggleItemManually ) {
         if( status ) {
           if( pcar && (pcar_type == VEHICLE_CAR || pcar_type == VEHICLE_BIKE) ) {
             setVehicleGravityApplies(pcar, true); // restore gravity for vehicle
@@ -8104,9 +8105,11 @@ void *stepthroughwall(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
   switch (callInfo.callType)
   {
     case FUNC_READ_INPUT:
-      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) && pplayer ) {
-        Write(float, pobj+0x30, Read(float, pplayer+0x30) + ( cosf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 1.2f ) );
-        Write(float, pobj+0x34, Read(float, pplayer+0x34) + ( sinf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 1.2f ) );
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) && pplayer )
+      {
+        float xOffset = 0.0f, yOffset = 0.0f;
+        GetOffsetFrontOfPed(pplayer, 1.2f, &xOffset, &yOffset);
+        AddOffsetToPedPosition(pplayer, xOffset, yOffset, 0.0f);
       }
 
     default:
@@ -8147,7 +8150,7 @@ void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
   switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
-      if( callInfo.getConfigValue ) return (int*)gravity_reverse; // for config
+      if( callInfo.AlternativeExecID == 1 ) return (int*)gravity_reverse; // for config
       else return (int*)status; // for cheat status
 
     case FUNC_GET_VALUE: // for config
@@ -8213,7 +8216,7 @@ void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
           status = false; // disable on default value
       }
 
-      if( callInfo.getConfigValue ) // for buttonApply() alternate gravity reverse solution
+      if( callInfo.toggleItemManually ) // for buttonApply() alternate gravity reverse solution
         status = true;
 
       break;
@@ -10046,8 +10049,9 @@ void *pickup_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) || Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
 
         /// calculate coordinate in front of player
-        x = Read(float, pplayer+0x30) + ( cosf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 2 );
-        y = Read(float, pplayer+0x34) + ( sinf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 2 );
+        GetOffsetFrontOfPed(pplayer, 2.0f, &x, &y);
+        x += Read(float, pplayer+0x30);
+        y += Read(float, pplayer+0x34);
         z = Read(float, pplayer+0x38);
 
         char type = 0x3; // (GameManager.game == GTA_LCS ? lcs_pickups[i].type : vcs_pickups[i].type);
@@ -10446,7 +10450,6 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         }
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
-
         /// if special vehicles set the IDE type to "BOAT" to make them spawn without crashing
         #ifdef SPECIAL_VEHICLES
         for( i = 0; i < (GameManager.game == GTA_LCS ? blacklist_lcs_size : blacklist_vcs_size); i++ ) {
@@ -10457,129 +10460,13 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         } // HAS to be reset after spawn
         #endif
 
-        /// calculate coordinate in front of player
-        x = Read(float, pplayer+0x30) + ( cosf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * (pcar ? 6 : 4) ); // 4 adjusts distance
-        y = Read(float, pplayer+0x34) + ( sinf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * (pcar ? 6 : 4) ); // more disctance when in vehicle
-        z = Read(float, pplayer+0x38); // z will be calculated by game though (via find ground)
-
-        /// calc degree (with driver door facing player!)
-        deg = (180.0f / M_PI) * Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + ((Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) < 0.00f) ?  360.0f : 0.0f);
-        deg += 90.0f;
-        if( deg > 360.0f )
-          deg -= 360.0f;
-
-        /*** LCS ****************************************************
-        024C: request_model 162
-        0390: load_all_models_now
-        02D3: get_ground_z_for_3d_coord X Y Z store_to 0@
-        00A5: create_car 162 at X Y 0@ store_to 1@
-        017A: set_car_heading 1@ to DEG
-        020F: lock_car_doors 1@ mode 1
-        > 01C8: mark_car_as_no_longer_needed 1@
-        024E: mark_model_as_no_longer_needed 162
-        004E: terminate_this_script
-        ************************************************************/
-
-        /*** VCS ****************************************************
-        0160: request_model 162
-        0228: load_all_models_now
-        01BB: get_ground_z_for_3d_coord X Y Z store_to 0@
-        0048: create_car 162 at X Y 0@ store_to 1@
-        00D1: set_car_heading 1@ to DEG
-        013A: lock_car_doors 1@ mode 1
-        > 0113: mark_car_as_no_longer_needed 1@
-        0162: mark_model_as_no_longer_needed 162
-        0023: terminate_this_script
-        ************************************************************/
-
-        static byte script_spawnvehicle[] = { // must be static for CustomScriptExecut()!
-          /// request_model
-          0x4C, 0x02,
-          0x08,     // type = short
-          0x00, 0x00, // vehicle_id
-
-          /// load_all_models_now
-          0x90, 0x03,  // Opcode: 0390
-
-
-          /// get_ground_z_for_3d_coord
-          0xD3, 0x02,
-          0x09,
-          0x00, 0x00, 0x00, 0x00, // for x
-          0x09,
-          0x00, 0x00, 0x00, 0x00, // for y
-          0x09,
-          0x00, 0x00, 0x00, 0x00, // for z
-          0x0C, // 0@ (store_to)
-
-          /// create_car
-          0xA5, 0x00,
-          0x08, // type =
-          0x00, 0x00, // vehicle_id
-          0x09,
-          0x00, 0x00, 0x00, 0x00, // for x
-          0x09,
-          0x00, 0x00, 0x00, 0x00, // for y
-          0x0C, // 0@
-          0x0D, // 1@ (store_to)
-
-          /// set_car_heading
-          0x7A, 0x01,
-          0x0D, // 1@
-          0x09,
-          0x00, 0x00, 0x00, 0x00, // deg
-
-          /// lock_car_doors (mode 1)
-          0x0F, 0x02,
-          0x0D, // 1@
-          0x07, 0x01, // mode 1
-
-          /// mark_car_as_no_longer_needed
-          0xC8, 0x01,
-          0x0D, // 1@
-
-          /// mark_model_as_no_longer_needed
-          0x4E, 0x02,
-          0x08, // type = short
-          0x00, 0x00, // vehicle id
-
-          /// terminate_this_script
-          0x4E, 0x00 // Opcode: 004E
-        };
-
-        if( GameManager.game == GTA_VCS ) { // overwrite opcodes
-          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[0], 0x0160);
-          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[5], 0x0228);
-          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[7], 0x01BB);
-          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[25], 0x0048);
-          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[42], 0x00D1);
-          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[50], 0x013A);
-          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[55], 0x0113);
-          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[58], 0x0162);
-          WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[63], 0x0023);
-        }
-
-        WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[3], id); // insert vehicle_id
-        WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[28], id); // insert vehicle_id
-        WriteUnaligned(uint16, (uaddr)&script_spawnvehicle[61], id); // insert vehicle_id
-
-        WriteUnaligned(float, (uaddr)&script_spawnvehicle[10], x);
-        WriteUnaligned(float, (uaddr)&script_spawnvehicle[15], y);
-        WriteUnaligned(float, (uaddr)&script_spawnvehicle[20], z);
-
-        WriteUnaligned(float, (uaddr)&script_spawnvehicle[31], x);
-        WriteUnaligned(float, (uaddr)&script_spawnvehicle[36], y);
-
-        WriteUnaligned(float, (uaddr)&script_spawnvehicle[46], deg);
-
-        CustomScriptExecute((uaddr)&script_spawnvehicle); // make game execute it
-
+        SpawnVehicleInFrontOfPlayer(id);
       }
       break;
 
     case FUNC_SET:
       status = defaultStatus;
-      if( defaultValue >= getFirstIdeOfType(MODELINFO_VEHICLE) && defaultValue <= getLastIdeOfType(MODELINFO_VEHICLE))
+      if( defaultValue >= getFirstIdeOfType(MODELINFO_VEHICLE) && defaultValue <= getLastIdeOfType(MODELINFO_VEHICLE) )
         id = (uint16)defaultValue;
       else
         id = 172;
@@ -10610,7 +10497,8 @@ if( no destination icons && pay'n'spray icon is global map visible bool )  ?
 /// in VCS icon might say ped although vehicle is mean where ped is passenger for example!
 /// vcs races: blue arrows over other cars before destination sphere
 
-void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
+static void teleport_next_sub()
+{
   uint32 i;
   int type;
   uaddr objbase;
@@ -10637,7 +10525,7 @@ void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
               } else { // teleport player on top of vehicle
                 SetPlayerPosition(Read(float, objbase+0x30), Read(float, objbase+0x34), Read(float, objbase+0x38)+2.0f);
               }
-              return NULL;
+              return;
             } else continue;
           }
           break;
@@ -10647,7 +10535,7 @@ void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
             objbase = peds_base + (var_pedobjsize * slot);
             if( getPedObjectIsActive(objbase) ) {
               SetPlayerPosition(Read(float, objbase+0x30), Read(float, objbase+0x34), Read(float, objbase+0x38));
-              return NULL;
+              return;
             } else continue;
           }
           break;
@@ -10657,7 +10545,7 @@ void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
             objbase = worldobjs_base + (var_wldobjsize * slot);
             if( getWorldObjectIsActive(objbase) ) {
               SetPlayerPosition(Read(float, objbase+0x30), Read(float, objbase+0x34), Read(float, objbase+0x38)+0.5f);
-              return NULL;
+              return;
             } else continue;
           }
           break;
@@ -10666,15 +10554,12 @@ void *teleport_next_sub(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
         default: // use coordinates in blip slot
           if( Read(float, GTA_ADDR(base, 0x14, 0x18)) != 0.0f ) { // z coordinate must be != 0
             SetPlayerPosition(Read(float, GTA_ADDR(base, 0xC, 0x10)), Read(float, GTA_ADDR(base, 0x10, 0x14)), Read(float, GTA_ADDR(base, 0x14, 0x18)) + 1.00f);
-            return NULL;
+            return;
           }
-
+          break;
       }
-
     }
   }
-
-  return NULL;
 }
 
 void *teleport_next(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
@@ -10694,7 +10579,7 @@ void *teleport_next(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
     case FUNC_APPLY:
       status = false; // apply once
-      teleport_next_sub(FUNC_NONE, false, 0);
+      teleport_next_sub();
       break;
 
 
@@ -10920,21 +10805,20 @@ extern bool alt_gravity_button_pressed; // ugly solution for Reverse Gravity
 void buttonApply(int i) { // apply when button hold
   if( i == 10 ) { // Reverse Gravity
     alt_gravity_button_pressed = true;
-    world_gravity(FUNC_CI(FUNC_READ_INPUT, .getConfigValue = true), false, 0); // enable cheat
+    world_gravity(FUNC_CI(FUNC_READ_INPUT, .toggleItemManually = true), false, 0); // enable cheat
   }
 }
 
 void buttonApplyOnce(int i) { // apply once on button press
   if( i == 0 ) { // spawn selected vehicle
-    vehicle_spawner(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
-    //testfunc(9);
+    int currentSpawnerVehicleID = (int)vehicle_spawner(FUNC_CT(FUNC_GET_VALUE), false, 0);
+    SpawnVehicleInFrontOfPlayer(currentSpawnerVehicleID);
 
   } else if( i == 1 ) { // toggle hover bike & car
-    hover_vehicle(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
+    hover_vehicle(FUNC_CI(FUNC_READ_INPUT, .toggleItemManually = true), false, 0);
 
   } else if( i == 2 ) { // teleport dest
-    //teleport_next(FUNC_APPLY, 0);
-    teleport_next_sub(FUNC_NONE, false, 0);
+    teleport_next_sub();
 
   } else if( i == 3 ) { // kill targets
     kill_all_targets();
@@ -10955,13 +10839,15 @@ void buttonApplyOnce(int i) { // apply once on button press
     }
 
   } else if( i == 6 ) { // FPS toggle
-    fps_toggle(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
+    fps_toggle(FUNC_CI(FUNC_READ_INPUT, .toggleItemManually = true), false, 0);
 
   } else if( i == 7 ) { // step through wall
-    stepthroughwall(FUNC_NONE, false, 0);
+    float xOffset = 0.0f, yOffset = 0.0f;
+    GetOffsetFrontOfPed(pplayer, 1.2f, &xOffset, &yOffset);
+    AddOffsetToPedPosition(pplayer, xOffset, yOffset, 0.0f);
 
   } else if( i == 8 ) { // camera topdown
-    camera_topdown(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
+    camera_topdown(FUNC_CI(FUNC_READ_INPUT, .toggleItemManually = true), false, 0);
 
   } else if( i == 9 ) { // crouch
     if( !pcar && !isPedInAir(pplayer) && !isPedKnockedDown(pplayer) && !Control.BeingPressed(INPUT_R) ) { // R-Trigger is fix for manual aiming
@@ -10974,13 +10860,13 @@ void buttonApplyOnce(int i) { // apply once on button press
     ///handled in buttonApply() !!!
 
   } else if( i == 11 ) { // Toggle GatherSpell
-    gather_spell(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
+    gather_spell(FUNC_CI(FUNC_READ_INPUT, .toggleItemManually = true), false, 0);
 
   } else if( i == 12 ) {
-    if( gamespeed(FUNC_CT(FUNC_GET_STATUS), false, 0) == 0 ) {
-      gamespeed(FUNC_CI(FUNC_SET, .callTypeInput = Control.config.controlsMenu.InteractItem), true, 3);
+    if( !gamespeed(FUNC_CT(FUNC_GET_STATUS), false, 0) ) {
+      gamespeed(FUNC_CT(FUNC_SET), true, 3);
     } else {
-      gamespeed(FUNC_CI(FUNC_READ_INPUT, .callTypeInput = Control.config.controlsMenu.InteractItem), false, 0);
+      gamespeed(FUNC_CT(FUNC_SET), false, 10);
     }
 
   } else if( i == 13 ) { // Impulse
@@ -11014,26 +10900,29 @@ void buttonApplyOnce(int i) { // apply once on button press
     }
   }
 
-  /// Pedestrians (needs 2 loops currently, or double press) :/
-    /*base = peds_base;
-    for( j = 0; j < peds_max; j++, base += var_pedobjsize ) {
-      if( getPedObjectIsActive(base) && base != pplayer ) { // ignore player
-        float x2 = Read(float, base+0x30);
-    float y2 = Read(float, base+0x34);
-    float z2 = Read(float, base+0x38);
-    if( checkCoordinateInsideArea(x1, y1, z1, x2, y2, z2, radius) ) { // is in radius
-      float distance = distanceBetweenCoordinates3d(x1, y1, z1, x2, y2, z2);
-      float forcemult = distance * 30.0f / radius; // the lower the faster
-      float x_obj = (x2 - x1) / forcemult;
-      float y_obj = (y2 - y1) / forcemult;
-      //float z_obj = (z2 - z1) / forcemult;
-      Write(float, GTA_ADDR(base, 0x70, 0x140), Read(float, GTA_ADDR(base, 0x70, 0x140)) + x_obj);
-      Write(float, GTA_ADDR(base, 0x74, 0x144), Read(float, GTA_ADDR(base, 0x74, 0x144)) + y_obj);
-      //Write(float, GTA_ADDR(base, 0x78, 0x148), Read(float, GTA_ADDR(base, 0x74, 0x144)) + 0.2f);
-      Write(float, GTA_ADDR(base, 0x78, 0x148), 0.2f);
+  /// Peds
+  base = peds_base;
+  for( uint32 j = 0; j < peds_max; j++, base += var_pedobjsize ) {
+    if ( getPedObjectIsActive(base) && base != pplayer ) { // ignore player
+      float x2 = Read(float, base+0x30);
+      float y2 = Read(float, base+0x34);
+      float z2 = Read(float, base+0x38);
+      if( checkCoordinateInsideArea(x1, y1, z1, x2, y2, z2, radius) ) { // is in radius
+        /// set vectors
+        float distance = distanceBetweenCoordinates3d(x1, y1, z1, x2, y2, z2);
+        float forcemult = distance * 100.0f / radius; // the lower the faster
+        float x_obj = ((x2 - x1) / forcemult) * 1.5f;
+        float y_obj = ((y2 - y1) / forcemult) * 1.5f;
+
+        if (GameManager.game == GTA_LCS) WriteBit(base+0x194, false, 0); // bIsStanding set to false
+        else Write(uint16, base+0x1c8, 0x1020); // Get player off ground
+
+        Write(float, GTA_ADDR(base, 0x70, 0x140), Read(float, GTA_ADDR(base, 0x70, 0x140)) + x_obj);
+        Write(float, GTA_ADDR(base, 0x74, 0x144), Read(float, GTA_ADDR(base, 0x74, 0x144)) + y_obj);
+        Write(float, GTA_ADDR(base, 0x78, 0x148), Read(float, GTA_ADDR(base, 0x78, 0x148)) + 0.25f);
+      }
     }
-    }
-  }*/
+  }
 
   /// World Objects
     /*base = worldobjs_base;
@@ -11091,10 +10980,10 @@ void *up_button(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
       return (void *)_t(buttonCheatNames[i]);
 
     case FUNC_APPLY:
-      if( (Control.WasPressedThisFrame(INPUT_UP)) && ((Control.BeingPressed(INPUT_L)) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
+      if( Control.WasPressedThisFrame(INPUT_UP) && !Control.BeingPressed(INPUT_L) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
         buttonApplyOnce(i); // pressed button (apply ONCE!)
       }
-      if( (Control.BeingPressed(INPUT_UP)) && ((Control.BeingPressed(INPUT_L)) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
+      if( Control.BeingPressed(INPUT_UP) && !Control.BeingPressed(INPUT_L) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
         buttonApply(i); // pressed button
       }
       break;
@@ -11142,10 +11031,10 @@ void *down_button(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
       return (void *)buttonCheatNames[i];
 
     case FUNC_APPLY:
-      if( (Control.WasPressedThisFrame(INPUT_DOWN)) && ((Control.BeingPressed(INPUT_L)) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
+      if( Control.WasPressedThisFrame(INPUT_DOWN) && !Control.BeingPressed(INPUT_L) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
         buttonApplyOnce(i);
       }
-      if( (Control.BeingPressed(INPUT_DOWN)) && ((Control.BeingPressed(INPUT_L)) == 0) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
+      if( Control.BeingPressed(INPUT_DOWN) && !Control.BeingPressed(INPUT_L) && !flag_menu_running && flag_menu_show == 1 ) { // flag_menu_stop will prevent going up in menu trigger it
         buttonApply(i);
       }
       break;
@@ -11710,7 +11599,7 @@ void *camera_topdown(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
       } break;
 
     case FUNC_READ_INPUT:
-      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) || callInfo.toggleItemManually ) {
         status = !status;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
@@ -11826,8 +11715,9 @@ void *gather_spell(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
 
     case FUNC_APPLY:
       /// calculate position to gather too
-      x = Read(float, pobj+0x30) + ( cosf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 20);
-      y = Read(float, pobj+0x34) + ( sinf( Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + (M_PI/2) ) * 20);
+      GetOffsetFrontOfPed(pobj, 20.0f, &x, &y);
+      x += Read(float, pobj+0x30);
+      y += Read(float, pobj+0x34);
       z = Read(float, pobj+0x38) + 6.00f;
 
       /// Vehicles
@@ -11853,7 +11743,7 @@ void *gather_spell(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
       break;
 
     case FUNC_READ_INPUT:
-      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
+      if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) || callInfo.toggleItemManually ) {
         status = !status;
       }
       break;

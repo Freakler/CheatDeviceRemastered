@@ -209,7 +209,9 @@ extern void setUnlimitedSwimStatus(bool value);
 extern bool getFireproofStatus();
 extern void setFireproofStatus(bool value);
 
-extern float getPedFacingDirectionInDegree(uaddr ped_base_adr);
+extern float getPedHeadingRad(uaddr ped_base_addr);
+extern float getPedHeadingDeg(uaddr ped_base_addr);
+extern void setPedHeading(uaddr ped_base_addr, float rad);
 
 extern uaddr getObjectsTouchedObjectAddress(uaddr base_adr);
 extern uint8 getTypeFromAddress(uaddr address);
@@ -378,6 +380,12 @@ extern bool isPedCrouching(uaddr ped_base_addr);
 extern void TaskDuck();
 
 extern void setRandomPedCheat(int8 id);
+
+extern void SpawnVehicle(float x, float y, float z, float heading, uint16 vehicleID);
+extern void SpawnVehicleInFrontOfPlayer(uint16 vehicleID);
+
+extern void AddOffsetToPedPosition(uaddr ped_base_addr, float offsetX, float offsetY, float offsetZ);
+extern void GetOffsetFrontOfPed(uaddr ped_base_addr, float distance, float *outX, float *outY);
 
 /// Parked Vehicle Spawns
 extern bool getVehicleWorldSpawnSlotIsActive(uaddr base);

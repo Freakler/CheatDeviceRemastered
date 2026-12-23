@@ -284,7 +284,7 @@ int workBlock(SceUID file, int identifier, int mode) {
             writeBool(file, main_menu[i].conf_id, category_index[main_menu[i].cat]); // get category bools directly from array
 
           } else // everything else
-            writeBool(file, main_menu[i].conf_id, (int)((MenuItemFunc)main_menu[i].function)(FUNC_CI(FUNC_GET_STATUS, .getConfigValue = true), false, 0)); // some cheats like "world_gravity" return a different value than the normal status to store (thus 42 as identifier for that)
+            writeBool(file, main_menu[i].conf_id, (int)(main_menu[i].function)(FUNC_CI(FUNC_GET_STATUS, .AlternativeExecID = 1), false, 0)); // some cheats like "world_gravity" return a different value than the normal status to store (thus 42 as identifier for that)
         }
 
         counter++;

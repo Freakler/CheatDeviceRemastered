@@ -63,7 +63,7 @@ static const float row_spacing    = 15.0f; // pixels between rows
 
 /// flags (shouldn't be set here)
 uint8 flag_menu_start    = 0;     // menu will be started automatically like the original (2 for don't-eat-keys mode)
-bool flag_menu_show      = false; // menu is allowed to be openend / shown boolean (don't set here)
+bool flag_menu_show      = false; // menu is allowed to be opened / shown boolean (don't set here)
 bool flag_menu_running   = false; // menu is currently running boolean (don't set here)
 bool flag_coll_cats      = false; // makes categories become collapseable
 bool flag_ui_blocking    = false; // block UI elements like map & hud for a cleaner look when menu is displayed
@@ -3335,7 +3335,7 @@ static void editor_ctrl() {
 
       if( editor_menumode == EDITOR_VEHWORLDSPAWNS ) {
         if( pcar )
-          createParkedVehicleSpawnViaSlot( editor_block_current, pcar_id, Read(float, pcar+0x30), Read(float, pcar+0x34), Read(float, pcar+0x38), (180.0f / M_PI) * Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) + ((Read(float, GTA_ADDR(pplayer, 0x4E0, 0x8D0)) < 0.00f) ?  360.0f : 0.0f),  lcs_getVehicleColorBase(pcar), lcs_getVehicleColorStripe(pcar), 0, 0);
+          createParkedVehicleSpawnViaSlot( editor_block_current, pcar_id, Read(float, pcar+0x30), Read(float, pcar+0x34), Read(float, pcar+0x38), getPedHeadingDeg(pplayer), lcs_getVehicleColorBase(pcar), lcs_getVehicleColorStripe(pcar), 0, 0);
       }
       //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
     }
@@ -5221,7 +5221,7 @@ void draw() { // called by hijacked game function
       drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 117.0f, GREEN, "%.2f", Read(float, pplayer+0x30));
       drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 131.0f, GREEN, "%.2f", Read(float, pplayer+0x34));
       drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 144.0f, GREEN, "%.2f", Read(float, pplayer+0x38));
-      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 170.0f, GREEN, "%.0f", getPedFacingDirectionInDegree(pplayer));
+      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 170.0f, GREEN, "%.0f", getPedHeadingDeg(pplayer));
 
    /* if( pcar ) { // beacause og CD
         drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 470.0f, 190.0f, COLOR_VALUE, "%.0f", getVehicleSpeed(pcar) * 100);
@@ -5340,7 +5340,7 @@ void buttonInput() // called by hijacked game function
 
   } else { // menu is closed
 
-    if( flag_menu_show ) { // menu is allowed to be openend at this point
+    if( flag_menu_show ) { // menu is allowed to be opened at this point
 
       /// Normal Mode ( L + UP )
       if( flag_menu_start == 1 || Control.WasPressedThisFrame(Control.config.controlsMain.OpenMenu) ) { //) && (pressed_buttons &
