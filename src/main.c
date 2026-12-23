@@ -330,8 +330,8 @@ const CDRMenuItem main_menu[] = {
   {"Vehicle Spawner:"                  , CAT_MISC    , MENU_VALUE       , true  , true  , true  , false , 0x18FF , OFF , vehicle_spawner       , ICMDS( ICMDCFG(InteractItem, "Spawn Vehicle"), ICMDCFG(RunAlternativeItemFunction, "Spawn and Enter Vehicle"), ICMD(INPUT_LEFT_RIGHT, "Adjust") )                            , "Spawns selected Vehicle in front of you." },
   {"Reset Button Cheats history"       , CAT_MISC    , MENU_VALUE       , true  , true  , true  , false , 0      , -1  , no_cheating_warning   , ICMDS( ICMDCFG(InteractItem, "Reset") )                                                                                                                                      , "Remove all evidence of stock Cheats ever being used. Safe saving!" },
   {"Vehicle Speedometer:"              , CAT_MISC    , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1507 , OFF , speedometer_toggle    , ICMDS( ICMDCFG(InteractItem, "Toggle Speedometer"), ICMDCFG(RunAlternativeItemFunction, "Switch calculation") )                                                              , "Display a Speed'O'Meter when inside a Vehicle to monitor speed." },
-  {"Display FPS"                       , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x179A , OFF , fps_toggle            , ICMDS( ICMDCFG(InteractItem, "Toggle Display") )                                                                                                                             , "Display the Games' Frames Per Second" },
-  {"Display Memory Usage"              , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x179B , OFF , mem_toggle            , ICMDS( ICMDCFG(InteractItem, "Toggle Display") )                                                                                                                             , "Display the Games' free main memory" },
+  {"Display FPS"                       , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x179A , OFF , fps_toggle            , ICMDS( ICMDCFG(InteractItem, "Toggle Display") )                                                                                                                             , "Display the game's Frames Per Second" },
+  {"Display Memory Usage"              , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x179B , OFF , mem_toggle            , ICMDS( ICMDCFG(InteractItem, "Toggle Display") )                                                                                                                             , "Display the game's free main memory" },
   {"Display Coordinates"               , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x1814 , OFF , coords_toggle         , ICMDS( ICMDCFG(InteractItem, "Toggle Coordinates") )                                                                                                                         , "Display your current xyz coordinates in the world." },
   {"Gather Spell"                      , CAT_MISC    , MENU_SWITCH      , true  , true  , true  , true  , 0x1E35 , OFF , gather_spell          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Gather everything!! (There will be LAG.. but its worth it!)" },
   {""                                  , CAT_DUMMY   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                         , NULL },
@@ -349,7 +349,7 @@ const CDRMenuItem main_menu[] = {
   {"Debug Messages on Loadscreen"      , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x184C , OFF , debug_loadscreens     , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Re-enable some of Rockstars debug messages on the Loadscreen." },
   {"Random Loadscreens"                , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x18D3 , OFF , random_loadscreens    , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Real random Loadscreens including Multiplayer ones!" },
   {"Disable World Textures"            , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x17CF , OFF , disable_textures      , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Stop World Textures from being applied to models." },
-  {"Limit FPS to:"                     , CAT_GAME    , MENU_VALSWITCH   , true  , true  , true  , true  , 0x16F0 , OFF , fps_cap               , ICMDS( ICMDCFG(InteractItem, "Toggle FPS Limit") )                                                                                                                           , "Limit the Games' Frames Per Second and enable 60 FPS!" },
+  {"Limit FPS to:"                     , CAT_GAME    , MENU_VALSWITCH   , true  , true  , true  , true  , 0x16F0 , OFF , fps_cap               , ICMDS( ICMDCFG(InteractItem, "Toggle FPS Limit") )                                                                                                                           , "Limit the game's Frames Per Second and enable 60 FPS!" },
   {""                                  , CAT_GAME    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                         , NULL },
 
   {"CheatDevice Options"               , CAT_CHDEV   , MENU_CATEGORY    , true  , true  , true  , true  , 0x285E , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
@@ -359,7 +359,7 @@ const CDRMenuItem main_menu[] = {
   #endif
   {"Collapsible Categories"            , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x365A , ON  , cdr_collapsecats      , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Choose between collapsible or always expanded categories." },
   {"Show popular cheats on top"        , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3C42 , ON  , cdr_showpopular       , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Enabling will show a preset selection of popular Cheats on top." },
-  {"Hide some UserInterfaces in Menu"  , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3881 , ON  , cdr_allowuiblocking   , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Allow Games's UserInterface elements to be blocked in some menus etc" },
+  {"Hide some UserInterfaces in Menu"  , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3881 , ON  , cdr_allowuiblocking   , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Allow game's UserInterface elements to be blocked in some menus etc" },
   {"Freeze Game when in Menu"          , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , false , 0x3F9E , OFF , cdr_freezegameinmenu  , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Freeze the Game when the CheatDevice Menu is in use." },
   {"Hide Button Legend & Info"         , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x365B , OFF , cdr_uselegend         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Hide the button legend allowing for more space and menu displayed!" },
   {"Alternative font for Categories"   , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3846 , OFF , cdr_alternativefont   , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Use an alternative font for categories just like the main menu does." },
@@ -5216,18 +5216,17 @@ void draw() { // called by hijacked game function
       !flag_draw_DEBUG ) {
 
     if( pplayer ) {
-      drawStringNoVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 470.0f, 95.0f, WHITE, "Coordinates");
-      drawUiBox(385.0f, 115.0f, 85.0f, 75.0f, 2.0f, BLACK, ALPHABLACK);
+      drawUiBox(384.0f, 115.0f, 85.0f, 75.0f, 2.0f, BLACK, ALPHABLACK);
 
-      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 390.0f, 117.0f, WHITE, "X");
-      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 390.0f, 131.0f, WHITE, "Y");
-      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 390.0f, 144.0f, WHITE, "Z");
-      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 390.0f, 170.0f, WHITE, "R");
+      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 389.0f, 117.0f, WHITE, "X");
+      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 389.0f, 131.0f, WHITE, "Y");
+      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 389.0f, 144.0f, WHITE, "Z");
+      drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 389.0f, 170.0f, WHITE, "R");
 
-      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 117.0f, GREEN, "%.2f", Read(float, pplayer+0x30));
-      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 131.0f, GREEN, "%.2f", Read(float, pplayer+0x34));
-      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 144.0f, GREEN, "%.2f", Read(float, pplayer+0x38));
-      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 465.0f, 170.0f, GREEN, "%.0f", getPedHeadingDeg(pplayer));
+      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 464.0f, 117.0f, GREEN, "%.2f", Read(float, pplayer+0x30));
+      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 464.0f, 131.0f, GREEN, "%.2f", Read(float, pplayer+0x34));
+      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 464.0f, 144.0f, GREEN, "%.2f", Read(float, pplayer+0x38));
+      drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 464.0f, 170.0f, GREEN, "%.0f", getPedHeadingDeg(pplayer));
 
    /* if( pcar ) { // beacause og CD
         drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 470.0f, 190.0f, COLOR_VALUE, "%.0f", getVehicleSpeed(pcar) * 100);
@@ -5564,7 +5563,6 @@ void menu_draw() {
   u8str val;
   static CRGBA color;
   static float x, y;
-  void *(* surrent_get)(int, int);
 
   /// title
   #if LITE
@@ -5576,12 +5574,17 @@ void menu_draw() {
   /// GameID & version
   //drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 8.0f, 15.0f, LGREY, "%s v%s", buf_titleid, buf_version);
 
-  /// fps counter (in menu)
-  #ifdef DEBUG
-  if( flag_draw_FPS ) {
-    drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 420.0f, 85.0f, WHITE, "FPS: %.0f", fps);
+  /// free memory (in menu)
+  if( flag_draw_MEM ) {
+    drawStringNoVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 395.0f, 80.0f, WHITE, "MEM:");
+    drawStringNoTVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 469.f, 80.0f, memory_main_free < MiB(4) ? (memory_main_free < KiB(150) ? (memory_main_free < KiB(100) ? (memory_main_free < KiB(50) ? RED : ORANGE) : YELLOW) : GREEN) : CYAN, SIZESTR(memory_main_free));
   }
-  #endif
+
+  /// fps counter (in menu)
+  if( flag_draw_FPS ) {
+    drawStringNoVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 449.f, (80.0f + ( flag_draw_MEM ? row_spacing : 0.0f )), WHITE, "FPS:");
+    drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 469.f, (80.0f + ( flag_draw_MEM ? row_spacing : 0.0f )), fps < 57.0f ? (fps < 27.0f ? (fps < 20.0f ? (fps < 15.0f ? RED : ORANGE) : YELLOW) : GREEN) : CYAN, "%.0f", fps);
+  }
 
   /// menu
   x = 65.0f; // horizontal menu draw start
