@@ -2050,19 +2050,26 @@ static byte empire_script[] = {
 };
 
 u8str empire_owner_name(int16 val) {
-/* switch(val) {
-  case -1: return "None";
-  case 0: return "Umbertos Guys"; // PR_GAN1
-  case 1: return "Cholos"; // PR_GAN2
-  case 2: return "Sharks"; // ..
-  case 3: return "Army";
-  case 4: return "Security";
-  case 5: return "Bikers";
-  case 6: return "Martys / Vance (poor)"; // if $645 gang_wars_config == 0 then: PR_GA10 , else: PR_GAN7 + " (poor)" (concat or string "Vance (poor)")
-  case 7: return "Golfers";
-  case 8: return "Vance (rich)";
-  default: return "Unknown";
-  } */
+
+  // For the JP versions, I think the GXT translations are in Japanese
+  // which CDR doesn't support displaying (and, in this case, shouldn't anyways)
+  if ( GameManager.IsJapanese() )
+  {
+    switch(val) {
+      case -1:  return "None";
+      case 0:   return "Umbertos Guys"; // PR_GAN1
+      case 1:   return "Cholos";        // PR_GAN2
+      case 2:   return "Sharks";        // ...
+      case 3:   return "Army";
+      case 4:   return "Security";
+      case 5:   return "Bikers";
+      case 6:   return "Martys / Vance (poor)"; // if $645 gang_wars_config == 0 then: PR_GA10 , else: PR_GAN7 + " (poor)" (concat or string "Vance (poor)")
+      case 7:   return "Golfers";
+      case 8:   return "Vance (rich)";
+      default:  return "Unknown";
+    }
+  }
+
   static char buf[16];
   if( val == -1 ) {
     return getGxtTranslation("PR_NONE");
@@ -2115,17 +2122,24 @@ void *empire_owner(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addre
 
 
 u8str empire_type_name(int16 val) {
-/* switch(val) {
-  case -1: return "Random";
-  case 0: return "Un-Developed"; // PROP_T1
-  case 1: return "Protection Racket"; // PROP_T2
-  case 2: return "Loan Shark";
-  case 3: return "Prostitution";
-  case 4: return "Drugs";
-  case 5: return "Smuggling";
-  case 6: return "Robbery"; // PROP_T7
-  default: return "Unknown";
-  } */
+
+  // For the JP versions, I think the GXT translations are in Japanese
+  // which CDR doesn't support displaying (and, in this case, shouldn't anyways)
+  if ( GameManager.IsJapanese() )
+  {
+    switch(val) {
+      case -1:  return "Random";
+      case 0:   return "Un-Developed";      // PROP_T1
+      case 1:   return "Protection Racket"; // PROP_T2
+      case 2:   return "Loan Shark";        // ...
+      case 3:   return "Prostitution";
+      case 4:   return "Drugs";
+      case 5:   return "Smuggling";
+      case 6:   return "Robbery";
+      default:  return "Unknown";
+    }
+  }
+
   static char buf[16];
   if( val == -1 ) { // not selectable in editor though
     return "Random";
@@ -2168,11 +2182,14 @@ void *empire_type(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addres
 
 
 u8str empire_state_name(int16 val) {
- switch(val) {
-    case 0: return getGxtTranslation("PROPST1"); // "Normal";
-    case 1: return getGxtTranslation("PROPST2"); // "For Sale"
+
+  // For the JP versions, I think the GXT translations are in Japanese
+  // which CDR doesn't support displaying (and, in this case, shouldn't anyways)
+  switch(val) {
+    case 0: return GameManager.IsJapanese() ? "Normal" : getGxtTranslation("PROPST1");    // "Normal";
+    case 1: return GameManager.IsJapanese() ? "For Sale" : getGxtTranslation("PROPST2");  // "For Sale"
     case 2: return "?"; // getGxtTranslation("PROPST3"); // "Damaged"
-    case 3: return getGxtTranslation("PROPST4"); // "Under Attack"
+    case 3: return GameManager.IsJapanese() ? "Under Attack" : getGxtTranslation("PROPST4"); // "Under Attack"
     case 4: return "Locked Type";
     case 5: return "Under Construction";
     default: return "Unknown";
@@ -2211,12 +2228,18 @@ void *empire_state(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addre
 }
 
 u8str empire_scale_name(int16 val) {
-/*switch(val) {
-  case 1: return "Small-time";
-  case 2: return "Medium Venture";
-  case 3: return "High-Roller";
-  default: return "Unknown";
-  }*/
+  // For the JP versions, I think the GXT translations are in Japanese
+  // which CDR doesn't support displaying (and, in this case, shouldn't anyways)
+  if ( GameManager.IsJapanese() )
+  {
+    switch(val) {
+      case 1:   return "Small-time";      // PROP_S1
+      case 2:   return "Medium Venture";  // PROP_S2
+      case 3:   return "High-Roller";     // PROP_S3
+      default:  return "Unknown";
+    }
+  }
+  
   static char buf[32];
   if( val >= 1 && val <= 3 ) {
     snprintf(buf, sizeof(buf), "PROP_S%i", val);

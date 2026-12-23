@@ -1458,7 +1458,7 @@ static void userscript_run(u8str currentfile)
                   if( curr_string[0] == token[0] && curr_string[1] == token[1] ) // first because faster
                   {
                     //DEBUG_LOG("'%s' vs '%s'", token, getString(address, 0));
-                    if( !strcmp(token, ReadString(address, false)) )
+                    if( !strcmp(token, (u8str)address) )
                     {
                       USERSCRIPT_LOG("string '%s' found @ 0x%08X in mainscript", token, address - script_space);
 

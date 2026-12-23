@@ -2191,7 +2191,7 @@ u8str getMapiconNameByID(uint16 id) {
   else offset = Read(uaddr, Read(uaddr, global_radarblips+gp_) + ptr_radarIconList + (id*0x4));
 
   if( ValidMemAddress(offset) ) {
-    snprintf(ret, sizeof(ret), "%s", ReadString(offset + 0x10, false));
+    snprintf(ret, sizeof(ret), "%s", (u8str)(offset + 0x10));
   } else snprintf(ret, sizeof(ret), "%i", ++id); // print id instead - no pointer in table here
 
   return ret;
@@ -2987,12 +2987,12 @@ u8str getRealVehicleNameViaID(uint16 id) { // 0x82 "Deimos", 0x83 "Landstalker" 
 
 u8str getGxtIdentifierForVehicleViaID(uint16 id) { // eg: returns "MAFIACR" for entered id 172 (Leone Sentinel)
   uaddr idetable = Read(uaddr, ptr_IDETable+gp_);
-  return ReadString(Read(uaddr, idetable+(id*0x4)) + (GameManager.game == GTA_LCS ? 0x2E : 0x158), false); //gxt name is inside IDE
+  return (u8str)( GTA_ADDR( Read(uaddr, idetable+(id*0x4)), 0x2E, 0x158 ) ); //gxt name is inside IDE
 }
 
 u8str vcs_getNameForPedViaID(uint16 id) { // eg: returns "PHCOL" for entered id 0x92 (Phil Collins)
   uaddr idetable = Read(uaddr, ptr_IDETable+gp_);
-  return ReadString(Read(uaddr, idetable+(id*0x4)) + 0xE4, false); //name is inside IDE
+  return (u8str)( Read(uaddr, idetable+(id*0x4)) + 0xE4 ); //name is inside IDE
 }
 
 u8str removeColor(u8str string) { // fix - sindacco chronicles gave radio stations a custom color ("~Y~XYZ")
@@ -3118,7 +3118,7 @@ usize removeIPLObjectsCollision(uint16 id) {
 uaddr getParticleOffsetFor(const u8str name) {
   uaddr offset = Read(uaddr, ptr_particleCFG+gp_); // PARTICLE.CFG
   for( uaddr i = 0; i < var_particleCFGslots; i++, offset += var_particleCFGslotsize ) {
-    if( strcmp(name, ReadString(offset+0x4, false)) == 0 ){
+    if( strcmp(name, (u8str)(offset+0x4)) == 0 ){
       return offset;
     }
   }
@@ -3130,7 +3130,7 @@ u8str getPedstatName(uint8 no) {
   if( no > var_pedstatDATslots - 1 ) {
     return "ERROR";
   }
-  return ReadString(GTA_ADDR(adr, 0x4, 0x1A), false);
+  return (u8str)GTA_ADDR(adr, 0x4, 0x1A);
 }
 
 

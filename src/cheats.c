@@ -5986,7 +5986,7 @@ u8str readMissionNameFromSCM(int mission_number) {
   snprintf(ret, sizeof(ret), "NONAME");
   for( int i = 0; i < 256; i++ ) { // search the first instructions for name_thread
     if( buf[i] == (GameManager.game == GTA_LCS ? 0xA9 : 0x38) && buf[i+1] == (GameManager.game == GTA_LCS ? 0x03 : 0x02) ) { // name_thread opcode
-      snprintf(ret, sizeof(ret), "%s", ReadString((uaddr)&buf[i+2], false)); // ugly but I was lazy
+      snprintf(ret, sizeof(ret), "%s",  (u8str)(&buf[i+2])); // ugly but I was lazy
       //snprintf(ret, sizeof(ret), "%s", "DONE");
       break;
     }
@@ -6100,7 +6100,7 @@ static void mission_selector() {
   uaddr script_space = Read(uaddr, global_ScriptSpace + gp_);
   for(address = script_space; address < script_space + main_size; address++) {
     if( *(u8char*)address == 'L' && *(u8char*)(address+1) == 'E' ) { // first because faster
-      if( strcmp("LEVSKIP", ReadString(address, false) )) {
+      if( strcmp("LEVSKIP", (u8str)address) ) {
         DEBUG_LOG("LEVSKIP found @ 0x%08X in mainscript", address - script_space);
 
         temp = address - script_space - 2; // 2 is opcode length
