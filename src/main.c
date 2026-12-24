@@ -3176,7 +3176,7 @@ static void editor_draw() {
     }
     if( editor_menumode == EDITOR_BUILDINGSIPL || editor_menumode == EDITOR_TREADABLESIPL || editor_menumode == EDITOR_DUMMYSIPL ) {
       if( editor_selector && Read(float, editor_base_adr+(0x38)) != 0 ) {
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
 
       if( editor_selector && editor_base_adr != getObjectsTouchedObjectAddress(pobj) && getObjectsTouchedObjectAddress(pobj) >= editor_firstobj && getObjectsTouchedObjectAddress(pobj) <= editor_lastobj ) {
@@ -5584,13 +5584,11 @@ void menu_draw() {
 
   /// free memory (in menu)
   if( flag_draw_MEM ) {
-    drawStringNoVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 395.0f, 80.0f, WHITE, "MEM:");
     drawStringNoTVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 469.f, 80.0f, memory_main_free < MiB(4) ? (memory_main_free < KiB(150) ? (memory_main_free < KiB(100) ? (memory_main_free < KiB(50) ? RED : ORANGE) : YELLOW) : GREEN) : CYAN, SIZESTR(memory_main_free));
   }
 
   /// fps counter (in menu)
   if( flag_draw_FPS ) {
-    drawStringNoVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 449.f, (80.0f + ( flag_draw_MEM ? row_spacing : 0.0f )), WHITE, "FPS:");
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 469.f, (80.0f + ( flag_draw_MEM ? row_spacing : 0.0f )), fps < 57.0f ? (fps < 27.0f ? (fps < 20.0f ? (fps < 15.0f ? RED : ORANGE) : YELLOW) : GREEN) : CYAN, "%.0f", fps);
   }
 
