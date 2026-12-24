@@ -283,10 +283,22 @@ u8str convertStrToVCSJP(u8str in, u8str out, usize outSize)
   usize inLen = strlen(in);
   if ( inLen > outSize - 1 ) inLen = outSize - 1;
 
+  bool inCodeSwitch = false;
+
   array_uidx i = 0;
   for ( ; i < inLen; i++ )
   {
-    out[i] = CHARJP(in[i]);
+    char c = in[i];
+
+    // stuff inside ~here~ shouldn't be converted to JP chars
+    // as it is part of the formatting used by the game
+    // so, we only convert chars outside those ~things~
+    if (c == '~')
+      inCodeSwitch = !inCodeSwitch;
+    else if (!inCodeSwitch)
+      c = CHARJP(c);
+
+    out[i] = c;
   } out[i] = '\0';
 
   return out;
@@ -306,10 +318,22 @@ u8str convertVCSJPStrToStr(u8str in, u8str out, usize outSize)
   usize inLen = strlen(in);
   if ( inLen > outSize - 1 ) inLen = outSize - 1;   // leave room for '\0'
 
+  bool inCodeSwitch = false;
+
   array_uidx i = 0;
   for ( ; i < inLen; i++ )
   {
-    out[i] = REVCHARJP(in[i]);
+    char c = in[i];
+
+    // stuff inside ~here~ shouldn't be converted to JP chars
+    // as it is part of the formatting used by the game
+    // so, we only convert chars outside those ~things~
+    if (c == '~')
+      inCodeSwitch = !inCodeSwitch;
+    else if (!inCodeSwitch)
+      c = REVCHARJP(c);
+
+    out[i] = c;
   }
   out[i] = '\0';
 
@@ -327,6 +351,8 @@ void Utf8ToGameEncoding(u8str in, wstr out)
   const uint8 *gamecodes = GAMECODES[GameManager.game];
   const usize charmap_len = CHARMAP_LENS[GameManager.game];
 
+  bool inCodeSwitch = false;
+
   while (*in != '\0') {
     uchar c1 = (uchar)*in++;
     uint32 unicode;
@@ -335,7 +361,16 @@ void Utf8ToGameEncoding(u8str in, wstr out)
 
     switch (len) {
     case 1: {
-      if (GameManager.gameEboot == GTA_VCS_ULJM05297_1_01) c1 = CHARJP(c1);
+      if (GameManager.gameEboot == GTA_VCS_ULJM05297_1_01)
+      {
+        // stuff inside ~here~ shouldn't be converted to JP chars
+        // as it is part of the formatting used by the game
+        // so, we only convert chars outside those ~things~
+        if (c1 == '~')
+          inCodeSwitch = !inCodeSwitch;
+        else if (!inCodeSwitch)
+          c1 = CHARJP(c1);
+      }
       *out++ = (wchar)(c1);
       continue;
     }
