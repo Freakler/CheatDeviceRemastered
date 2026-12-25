@@ -3992,18 +3992,20 @@ void cWorldStream_Render_Patched(void *this, int mode) { // World is rendered ->
     debug_cwsrp = false;
   }
 
-  #if GAME_LOGGING
-  if( mode == 0 )
-    drawGameLog(); // TODO: move to different hooked func
-  #endif
-
-  #ifdef MEMORY
-  if( GameManager.gameEboot == GTA_LCS_ULUS10041_3_00 && mode == 0 )
-    drawMemoryUsage(); // TODO: move to different hooked func
-  #endif
-
-  if( mode == 0 )
+  if ( mode == 0 )
   {
+    if ( !flag_menu_running )
+    {
+      #if GAME_LOGGING
+      drawGameLog(); // TODO: move to different hooked func
+      #endif
+
+      #ifdef MEMORY
+      if ( GameManager.gameEboot == GTA_LCS_ULUS10041_3_00 )
+        drawMemoryUsage(); // TODO: move to different hooked func
+      #endif
+    }
+
     if( gametimer >= menuopendelay ) // delay after new game
       draw();
 
@@ -4024,7 +4026,6 @@ void cWorldStream_Render_Patched(void *this, int mode) { // World is rendered ->
       #endif
     }
   }
-
   cWorldStream_Render(this, mode); // continue
 }
 
@@ -4747,7 +4748,7 @@ void *cdr_freezegameinmenu(MenuItemFuncCallInfo callInfo, bool defaultStatus, in
       break;
 
     case FUNC_CHECK:
-      if( state == 0 && flag_menu_running == 1 ) state = 1; // to be frozen
+      if( state == 0 && flag_menu_running ) state = 1; // to be frozen
       if( state == 2 && !flag_menu_running ) state = 3; // to be unfrozen
       break;
 

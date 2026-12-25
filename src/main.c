@@ -4831,7 +4831,6 @@ static void hexeditor_draw() {
 
   /// button legend
   if( flag_use_legend && !flag_draw_DBGVALS ) {
-    #ifndef DEBUG
     drawBox(320, 220, 155, 50, COLOR_BACKGROUND);
     drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 222.0f, COLOR_TEXT, "%s Edit selected Byte", INPUTSTR(Control.config.controlsMenu.InteractItem));
     drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 233.0f, COLOR_TEXT, "%s Set Byte to 0x00", INPUTSTR(Control.config.controlsHexEditor.NullifyByte));
@@ -4843,7 +4842,6 @@ static void hexeditor_draw() {
     drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 244.0f, COLOR_TEXT, "%s Teleport to XYZ", INPUTSTR(Control.config.controlsHexEditor.TeleportToXYZ));
     drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 255.0f, COLOR_TEXT, "%s Cycle Baseadr.", INPUTSTR(Control.config.controlsHexEditor.CycleBaseAddress));
     drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 222.0f, COLOR_TEXT, "%s Mark selected", INPUTSTR(Control.config.controlsHexEditor.AddHexMarker));
-   #endif
   }
 
 
