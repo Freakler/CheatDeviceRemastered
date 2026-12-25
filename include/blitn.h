@@ -29,22 +29,22 @@
 #include "storiesrwsdk.h"
 
 /// my ugly text storeing thingy
-#define MAX_TEXTS 512         // number of texts that can be displayed at once
-#define TEXT_POOL_SIZE KiB(2) // text pool size
-#define MSGLENGTH 128         // length messages can have
+#define MAX_TEXTS 528           // number of texts that can be displayed at once (512 + 16 for some leeway)
+#define TEXT_POOL_SIZE KiB(2.5)   // text pool size (2 + 0.5 KiB for some leeway)
+#define MSGLENGTH 128           // length messages can have
 
 /// and boxes too
 #define MAX_BOXES 128
 
-#define SIZE_LCS_SMALL 0.6f
+#define SIZE_LCS_SMALL  0.6f
 #define SIZE_LCS_NORMAL 0.8f
-#define SIZE_LCS_BIG 1.0f
-#define SIZE_LCS_HUGE 1.2f
+#define SIZE_LCS_BIG    1.0f
+#define SIZE_LCS_HUGE   1.2f
 
-#define SIZE_VCS_SMALL 0.46f //0.5f
+#define SIZE_VCS_SMALL  0.46f // 0.5f
 #define SIZE_VCS_NORMAL 0.6f
-#define SIZE_VCS_BIG 0.8f
-#define SIZE_VCS_HUGE 1.0f
+#define SIZE_VCS_BIG    0.8f
+#define SIZE_VCS_HUGE   1.0f
 
 typedef struct
 {
@@ -65,7 +65,7 @@ typedef struct
   Vector2D  size;
 } menu_blit_box;
 
-/// colors (0xAABBGGRR)
+/// colors
 #define RED           COLOR32(0xFF0000FF)
 #define GREEN         COLOR32(0xFF00FF00)
 #define BLUE          COLOR32(0xFFFF0000)

@@ -62,7 +62,7 @@
 #define STR_ENDSWITH_CHAR(s, c) (((s))[strlen((s))-1] == (c))
 
 #define PERCENT(x, p)   ((x) * ((p) / 100.0f))
-#define BIT(num)  (1 << (num))
+#define BIT(num)        (1 << (num))
 
 #define STRINGIFY(x) #x
 #define STR(x)       STRINGIFY(x)

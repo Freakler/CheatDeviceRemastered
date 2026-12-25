@@ -31,22 +31,13 @@
 #define BitsByte (8)
 #define BITSIN(x) (usize)(BitsByte * sizeof(x))
 
-#define KiBytes (1024)
-#define KiB(x)  (usize)((x) * KiBytes)
-#define MiBytes (KiBytes * KiBytes)
-#define MiB(x)  (usize)((x) * MiBytes)
-#define GiBytes (MiBytes * MiBytes)
-#define GiB(x)  (usize)((x) * GiBytes)
-#define TiBytes (GiBytes * GiBytes)
-#define TiB(x)  (usize)((x) * TiBytes)
-#define PiBytes (TiBytes * TiBytes)
-#define PiB(x)  (usize)((x) * PiBytes)
-#define EiBytes (EiBytes * EiBytes)
-#define EiB(x)  (usize)((x) * EiBytes)
-#define ZiBytes (ZiBytes * ZiBytes)
-#define ZiB(x)  (usize)((x) * ZiBytes)
-#define YiBytes (YiBytes * YiBytes)
-#define YiB(x)  (usize)((x) * YiBytes)
+#define KiBytes BIT(10)
+#define MiBytes (KiBytes << 10)
+#define GiBytes (MiBytes << 10)
+
+#define KiB(x)  ((usize)(x) * KiBytes)
+#define MiB(x)  ((usize)(x) * MiBytes)
+#define GiB(x)  ((usize)(x) * GiBytes)
 
 typedef enum : iaddr
 {
@@ -138,8 +129,6 @@ extern void WriteMemoryFloat32Unaligned(uaddr address, const float value);
     ReadMemory64Unaligned,        \
     ReadMemoryFloat32Unaligned    \
   )((address)))
-
-
 
 #define WriteUnaligned(T, address, value) \
   FUNC_BY_TYPESIZE(T,                     \
