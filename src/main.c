@@ -77,7 +77,7 @@ bool flag_coll_cats      = false; // makes categories become collapseable
 bool flag_ui_blocking    = false; // block UI elements like map & hud for a cleaner look when menu is displayed
 bool flag_use_legend     = false; // display the legend box on the bottom of the screen
 bool flag_use_cataltfont = false; // makes categories use a different font to make them stick out
-bool flag_use_liveconfig = false; // config will be written to everytime the menu is closed (#ifdef CONFIG)
+bool flag_use_liveconfig = false; // config will be written to everytime the menu is closed (#if CONFIG)
 bool flag_draw_FPS       = false; // draw FPS counter bool
 bool flag_draw_MEM       = false; // draw memory usage (main free)
 bool flag_draw_DEBUG     = false; // draw Debug monitor bool
@@ -98,7 +98,7 @@ static const CRGBA COLOR_CURSOR       = COLOR32(0xFF5C00A2 - 0x77000000); // add
 static const CRGBA COLOR_TITLE        = WHITE;
 static const CRGBA COLOR_CATEGORY     = WHITE;
 
-#ifdef DEBUG
+#if DEBUG
 // static const CRGBA COLOR_DEBUG        = RED;
 #endif
 
@@ -110,17 +110,17 @@ static const CRGBA COLOR_SCROLLBAR    = COLOR32(0xFF5C00A2 - 0x33000000); // add
 static const CRGBA COLOR_FREECAM      = ORANGERED;
 static const CRGBA COLOR_USERCHEATS   = DARKGREEN;
 
-#ifdef SAVEDITOR
+#if SAVEDITOR
 // static const CRGBA COLOR_SAVEDITOR    = VIOLET;
 #endif
 
 
-#ifdef HEXEDITOR
+#if HEXEDITOR
 static const CRGBA COLOR_HEX          = CHDVC_AZURE;
 static const CRGBA COLOR_HEX_MARKER   = COLOR_CURSOR; // add alpha
 #endif
 
-#ifdef EDITORS
+#if EDITORS
 static const CRGBA COLOR_EDITOR       = GREEN;
 #endif
 
@@ -170,10 +170,10 @@ const CDRMenuItem main_menu[] = {
 
   // // DEBUG // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
-  #ifdef DEBUG
+  #if DEBUG
   {"Debug Monitor:"                    , CAT_DEBUG   , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1F00 , OFF , debug_monitor         , NULL                                                                                                                                                                         , NULL },
   {"Display vars"                      , CAT_DEBUG   , MENU_SWITCH      , true  , true  , true  , true  , 0x1F01 , OFF , debug_vars            , NULL                                                                                                                                                                         , NULL },
-  #ifdef LANG
+  #if LANG
   {"Update Language Strings"           , CAT_DEBUG   , MENU_FUNCTION    , true  , true  , true  , true  , 0x1F02 , -1  , update_lang_strings   , ICMDS( ICMDCFG(InteractItem, "Reset") )                                                                                                                                      , "Update Menu Language" },
   #endif
   {"- - - - - - - - - - - - - - - - -" , CAT_DEBUG   , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                         , NULL },
@@ -183,7 +183,7 @@ const CDRMenuItem main_menu[] = {
 
   // // WORK IN PROGRESS // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
-  #ifdef PREVIEW
+  #if PREVIEW
   {"Wave height:"                      , CAT_WIP     , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1A4A , OFF , world_waveheight      , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust height") )                                                                              , "Adjust the oceans wave height." },
   {"Police Heli:"                      , CAT_WIP     , MENU_VALUE       , true  , true  , true  , true  , 0x1F63 , OFF , policechaseheli       , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMD(INPUT_LEFT_RIGHT, "Adjust") )                                                                                     , NULL },
   {""                                  , CAT_WIP     , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                         , NULL },
@@ -230,7 +230,7 @@ const CDRMenuItem main_menu[] = {
   {"Maximum Armor:"                    , CAT_PLAYER  , MENU_VALUE       , true  , true  , true  , false , 0x178E , -1  , max_armor             , ICMDS( ICMD(INPUT_LEFT_RIGHT, "Adjust multiplier") )                                                                                                                         , "Adjust the Multiplier value giving extra armor! ('Armor Plus')" },
   {"Power Jump"                        , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x1E4A , OFF , powerjump             , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Hold the jumping key to jump as high as you want." }, // "Super Jump" in VCS
   {"Untouchable"                       , CAT_PLAYER  , MENU_SWITCH      , true  , true  , true  , true  , 0x15D3 , OFF , untouchable           , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Vehicles and pedestrians wont be able to get near you and will be pushed back." },
-  #ifdef SWIM
+  #if SWIM
   {"Swimming"                          , CAT_PLAYER  , MENU_SWITCH      , true  , false , true  , true  , 0x173E , OFF , fake_swimming         , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "You finally learned to swim! No more drowning. Experimental though!" },
   #endif
   {""                                  , CAT_PLAYER  , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                         , NULL },
@@ -247,7 +247,7 @@ const CDRMenuItem main_menu[] = {
   {"Automatic Flip Over"               , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x1E07 , OFF , automaticflipover     , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Never end up stuck on your roof ever again." },
   {"Drive on walls"                    , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x165A , OFF , driveonwalls          , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Drive on walls! Good luck, its tricky ;)" },
   {"N.O.S boost"                       , CAT_VEHICL  , MENU_SWITCH      , true  , true  , true  , true  , 0x19A9 , OFF , nitro                 , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Press O to activate a 2 sec Nitro Boost for your vehicle." },
-  #ifdef PREVIEW
+  #if PREVIEW
   {"Rocket boost:"                     , CAT_VEHICL  , MENU_VALUE       , true  , true  , true  , true  , 0x19A8 , OFF , rocketboost           , ICMDS( ICMD(INPUT_LEFT_RIGHT, "Adjust multiplier"), ICMDCFG(DisableItem, "Disable and reset"), ICMDCFG(RunAlternativeItemFunction, "Disable Air Check (EXPERIMENTAL)") )     , "Continuous additional boost to your vehicle forward speed." },
   #else
   {"Rocket boost:"                     , CAT_VEHICL  , MENU_VALUE       , true  , true  , true  , true  , 0x19A8 , OFF , rocketboost           , ICMDS( ICMD(INPUT_LEFT_RIGHT, "Adjust multiplier"), ICMDCFG(DisableItem, "Disable and reset") )                                                                              , "Continuous additional boost to your vehicle forward speed." },
@@ -351,7 +351,7 @@ const CDRMenuItem main_menu[] = {
   {"Game Options"                      , CAT_GAME    , MENU_CATEGORY    , true  , true  , true  , true  , 0x2542 , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
   {"Developer Flag"                    , CAT_GAME    , MENU_SWITCH      , true  , false , true  , true  , 0x14C0 , OFF , dev_flag              , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Spawn at Debug area on New Game & Start Multiplayer alone" },
   {"Gamespeed:"                        , CAT_GAME    , MENU_VALSWITCH   , true  , true  , true  , true  , 0x1965 , OFF , gamespeed             , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat"), ICMDCFG(DisableItem, "Disable and reset") )                                                                              , "Adjust the games speed." },
-  #ifdef CONFIG
+  #if CONFIG
   {"Skip Intro Movies"                 , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x1DD1 , OFF , skip_intros           , ICMDS( ICMDCFG(InteractItem, "Enable/Disable Cheat") )                                                                                                                       , "Skip Rockstar Logo and Intro Movie when starting the game." },
   #endif
   {"Debug Messages on Loadscreen"      , CAT_GAME    , MENU_SWITCH      , true  , true  , true  , true  , 0x184C , OFF , debug_loadscreens     , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Re-enable some of Rockstars debug messages on the Loadscreen." },
@@ -361,7 +361,7 @@ const CDRMenuItem main_menu[] = {
   {""                                  , CAT_GAME    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                         , NULL },
 
   {"CheatDevice Options"               , CAT_CHDEV   , MENU_CATEGORY    , true  , true  , true  , true  , 0x285E , OFF , category_toggle       , ICMDS( ICMDCFG(InteractItem, "Show/Hide Category") )                                                                                                                         , "" },
-  #ifdef CONFIG
+  #if CONFIG
   {"Autostart CheatDevice Menu"        , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x38F4 , OFF , cdr_autostartmenu     , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Enabling will automatically start the CheatDevice after spawning." },
   {"Autosave Settings to Config"       , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x3E81 , OFF , cdr_liveconfig        , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "All settings will be auto-saved to config when closing the menu." },
   #endif
@@ -374,7 +374,7 @@ const CDRMenuItem main_menu[] = {
   {"Swap X with R for acceleration"    , CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x7F92 , OFF , cdr_swapacceleration  , ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Activate this if you use gta_remastered's X and R swapped controls." },
   {"Swap X with O for menu interaction", CAT_CHDEV   , MENU_SWITCH      , true  , true  , true  , true  , 0x7F93 , OFF , cdr_swapinteractbutton, ICMDS( ICMDCFG(InteractItem, "Enable/Disable") )                                                                                                                             , "Activated automatically when playing the Japanese release." },
 
-  #ifdef LANG
+  #if LANG
   {"Menu Language:"                    , CAT_CHDEV   , MENU_VALUE       , true  , true  , true  , true  , 0x1FB9 , OFF , cdr_changelang        , ICMDS( ICMDCFG(InteractItem, "Change Menu Language"), ICMD(INPUT_LEFT_RIGHT, "Select Language") )                                                                            , "Translate CDR to your native language!" }, // Description will be automatically generated when LANG is enabled
   #endif
 
@@ -382,14 +382,14 @@ const CDRMenuItem main_menu[] = {
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
-  #ifdef USERSCRIPTS
+  #if USERSCRIPTS
   {"User Scripts"                      , CAT_MAIN    , MENU_CDR_USCM    , true  , true  , true  , false , 0      , -1  , user_scripts          , ICMDS( ICMDCFG(InteractItem, "Open UserScripts"), ICMDCFG(OpenWithHexEditor, "Open Location") )                                                                              , "Basic GTA Scripting Language Interpreter. See Readme on how to use" },
   {""                                  , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , false , 0      , -1  , NULL                  , NULL                                                                                                                                                                         , NULL },
   #endif
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
-  #ifdef HEXEDITOR
+  #if HEXEDITOR
   {"Hex Editor"                        , CAT_MAIN    , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditor             , ICMDS( ICMDCFG(InteractItem, "Open HexEditor") )                                                                                                                             , "A fully fledged HexEditor to directly monitor and work in memory!" },
   {"Hex Edit 'pplayer'"                , CAT_MAIN    , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditpplayer        , ICMDS( ICMDCFG(InteractItem, "Open HexEditor") )                                                                                                                             , "Open Object in Hex Editor" },
   {"Hex Edit 'pcar'"                   , CAT_MAIN    , MENU_CDR_HEX     , true  , true  , true  , true  , 0      , -1  , hexeditpcar           , ICMDS( ICMDCFG(InteractItem, "Open HexEditor") )                                                                                                                             , "Open Object in Hex Editor" },
@@ -398,14 +398,14 @@ const CDRMenuItem main_menu[] = {
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
-  #ifdef FREECAM
+  #if FREECAM
   {"Free Camera"                       , CAT_MAIN    , MENU_CDR_FREECAM , true  , true  , true  , true  , 0      , -1  , freecam               , ICMDS( ICMDCFG(InteractItem, "Free Camera Mode"), ICMDCFG(OpenWithHexEditor, "Open in HexEditor") )                                                                          , "Unbind the camera to freely explore the world!" },
   {""                                  , CAT_MAIN    , MENU_DUMMY       , true  , true  , true  , true  , 0      , -1  , NULL                  , NULL                                                                                                                                                                         , NULL },
   #endif
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
-  #ifdef EDITORS
+  #if EDITORS
   {"People Objects Editor"             , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x4D7E , -1  , editor_pedobj         , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Pedestrian objects" },
   {"Vehicle Objects Editor"            , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x46AA , -1  , editor_vehicleobj     , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit Vehicle objects" },
   {"World Objects Editor"              , CAT_MAIN    , MENU_CDR_EDITOR  , true  , true  , true  , true  , 0x48AB , -1  , editor_worldobj       , ICMDS( ICMDCFG(InteractItem, "Open Editor") )                                                                                                                                , "Edit World objects" },
@@ -437,7 +437,7 @@ const CDRMenuItem main_menu[] = {
 
   // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
 
-  #ifdef CONFIG
+  #if CONFIG
   {"Save Settings to Config"           , CAT_MAIN    , MENU_CONFIG      , true  , true  , true  , true  , 0      , -1  , menu_save_config      , ICMDS( ICMDCFG(InteractItem, "Save settings to config") )                                                                                                                    , "Save your current preferences to the config file." },
   {"Load Settings from Config"         , CAT_MAIN    , MENU_CONFIG      , true  , true  , true  , true  , 0      , -1  , menu_load_config      , ICMDS( ICMDCFG(InteractItem, "Reload config") )                                                                                                                              , "Load custom saved settings from the config file." },
   #endif
@@ -523,7 +523,7 @@ void resetMeta() {  // clear
 *
 *********************************************************************************************************/
 
-#ifdef PREVIEW
+#if PREVIEW
 short flag_usercheats = 0;
 
 float usercheat_row_spacing = 15.f;  // pixels between rows
@@ -823,7 +823,7 @@ void usercheats_draw() {
     for( int i = usercheat_top; i < usercheat_showoptions + usercheat_top; i++, y += usercheat_row_spacing ) {
 
       ///draw number
-      #ifdef DEBUG
+      #if DEBUG
       if( flag_draw_DBGVALS ) {
         drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x-10.0f, y+2.0f, RED, "%d", i+1);
       }
@@ -848,7 +848,7 @@ void usercheats_draw() {
   }
 
 
-  #ifdef DEBUG
+  #if DEBUG
   if( flag_draw_DBGVALS ) {
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 60.0f, RED, "usercheat_dirno = %d", usercheat_dirno);
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 80.0f, RED, "cur_dirno = %d", cur_dirno);
@@ -1004,7 +1004,7 @@ void usercheats_ctrl() {
 * User Scripts
 *
 *********************************************************************************************************/
-#ifdef USERSCRIPTS
+#if USERSCRIPTS
 static bool flag_userscripts = false;
 
 static const float userscript_row_spacing = 15.0f; // pixels between rows
@@ -2108,7 +2108,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
 
       strcpy(filename, userscript_currentdir_scripts[i].path); // save filename
 
-      #ifdef DEBUG
+      #if DEBUG
       if( flag_draw_DBGVALS ) {
         ///draw number
         drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, x-10.0f, y+2.0f, RED, "%d", i+1);
@@ -2249,7 +2249,7 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
   }
 
 
-  #ifdef DEBUG
+  #if DEBUG
   if( flag_draw_DBGVALS ) {
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 30.0f, RED, "countFilesInFolder = %d", countFilesInFolder(script_workfldr));
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 440.0f, 40.0f, RED, "countFoldersInFolder = %d", countFoldersInFolder(script_workfldr));
@@ -2429,7 +2429,7 @@ static void userscripts_ctrl() {
 * Editor(s)
 *
 *********************************************************************************************************/
-#ifdef EDITORS
+#if EDITORS
 
 static bool flag_editor = false;
 static u8char editor_titlebuffer[64];
@@ -2940,7 +2940,7 @@ static void editor_draw() {
           COLOR_TEMP.a -= 0x55;
       }
 
-      #ifdef DEBUG
+      #if DEBUG
       if( flag_draw_DBGVALS ) {
         ///draw offset
         if( editor_curmenu[i].type != TYPE_DUMMY ) {
@@ -3069,7 +3069,7 @@ static void editor_draw() {
   }
 
 
-  #ifdef DEBUG
+  #if DEBUG
   if( flag_draw_DBGVALS ) {
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 460.0f, 60.0f, RED, "editor_block_current = %d", editor_block_current);
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 460.0f, 80.0f, RED, "editor_selector = %d", editor_selector);
@@ -3194,7 +3194,7 @@ static void editor_draw() {
       }
     }
     //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+////+//+//+//+//+/+//+//+//+//+//+//+//+//
-    #ifdef HEXEDITOR
+    #if HEXEDITOR
     drawLegendMessage(1, 1, COLOR_TEXT, "%s Open in HexEditor", INPUTSTR(Control.config.controlsMenu.OpenWithHexEditor)); // right side, second row
     #endif
     drawLegendMessage(1, 0, COLOR_TEXT, "%s Exit to Menu", INPUTSTR(Control.config.controlsMenu.ExitEditor)); // right side, third row
@@ -3202,7 +3202,7 @@ static void editor_draw() {
 }
 
 static void editor_ctrl() {
-  #ifdef HEXEDITOR
+  #if HEXEDITOR
   bool editor_mode = false; // default
   #endif
 
@@ -3632,7 +3632,7 @@ static void editor_ctrl() {
     }
   }
 
-  #ifdef HEXEDITOR
+  #if HEXEDITOR
   if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
     //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//
     switch( editor_menumode ) {
@@ -3975,7 +3975,7 @@ static void editor_ctrl() {
 * Free Camera
 *
 *********************************************************************************************************/
-#ifdef FREECAM
+#if FREECAM
 bool flag_freecam = false;
 
 static float camera_x, camera_y, camera_z; // camera xyz position in world
@@ -4233,7 +4233,7 @@ static void freecam_ctrl()
 * Enter Address for HexEditor
 *
 *********************************************************************************************************/
-#ifdef HEXEDITOR
+#if HEXEDITOR
 static bool flag_address = false;
 static uaddr tempaddress = 0; // stores the temp address which may or may not be hex_addr later
 static array_uidx addresspos = 0;  // position of cursor to digit to be adjusted
@@ -4312,7 +4312,7 @@ static void address_draw() {
   }
 
 
-  #ifdef DEBUG
+  #if DEBUG
   if( flag_draw_DBGVALS ) {
     /// draw info
     drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 350.0f, 100.0f, RED, "addresspos = %lu", addresspos);
@@ -4845,7 +4845,7 @@ static void hexeditor_draw() {
   }
 
 
-  #ifdef DEBUG
+  #if DEBUG
   if( flag_draw_DBGVALS ) {
     drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 250.0f, 222.0f, RED, "hexeditor_lines = %i", hexeditor_lines);
     drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 250.0f, 233.0f, RED, "hexeditor_address = 0x%08lX", hexeditor_address);
@@ -5026,19 +5026,17 @@ void draw() { // called by hijacked game function
 
   float watermarkTextY = 0.0f;
   /// add 'watermark'
-  // #ifdef PREVIEW
+  // #if PREVIEW
   drawStringNoTVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 478.0f, watermarkTextY, WHITE, "PREVIEW");
   // #endif
 
   /// add 'watermark'
-  #ifdef DEBUG
-  // #ifdef PREVIEW
+  #if DEBUG
+  // #if PREVIEW
   watermarkTextY += 9.5f;
   // #endif
   drawStringNoTVarg(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 478.0f, watermarkTextY, RED, "DEBUG");
   #endif
-
-  
 
   /// draw welcome message in textbox (only when menu autostart is disabled!)
   if( flag_draw_welcomsg ) {
@@ -5061,29 +5059,29 @@ void draw() { // called by hijacked game function
 
     /// reset hidden UI elements (for other 'menus')
     if( (
-      #ifdef FREECAM
+      #if FREECAM
       !flag_freecam &&
       #endif
 
-      #ifdef PREVIEW
+      #if PREVIEW
       !flag_usercheats &&
       #endif
 
-      #ifdef HEXEDITOR
+      #if HEXEDITOR
       !flag_hexeditor &&
       #endif
 
-      #ifdef EDITORS
+      #if EDITORS
       !flag_editor &&
       #endif
 
-      #ifdef USERSCRIPTS
+      #if USERSCRIPTS
       !flag_userscripts &&
       #endif
 
       true ) // in case all are disabled
 
-      #ifdef HEXEDITOR
+      #if HEXEDITOR
       || flag_editbyte
       #endif
 
@@ -5096,7 +5094,7 @@ void draw() { // called by hijacked game function
     /// decide menu to draw
     if( false ) { // never true (because ifdefs..)
 
-    #ifdef HEXEDITOR
+    #if HEXEDITOR
     } else if( flag_address ) // enter address dialog
       address_draw();
 
@@ -5113,7 +5111,7 @@ void draw() { // called by hijacked game function
       } hexeditor_draw();
     #endif
 
-    #ifdef FREECAM
+    #if FREECAM
     } else if( flag_freecam ) { // freecam
       if( flag_ui_blocking ) {
         blockTextBox();
@@ -5124,7 +5122,7 @@ void draw() { // called by hijacked game function
       } freecam_draw(); // TODO: Also calls _ctrl();
     #endif
 
-    #ifdef EDITORS
+    #if EDITORS
     } else if( flag_editor ) { // editors
       if( flag_ui_blocking ) {
         blockTextBox();
@@ -5135,7 +5133,7 @@ void draw() { // called by hijacked game function
       } editor_draw();
     #endif
 
-    #ifdef PREVIEW
+    #if PREVIEW
     } else if( flag_usercheats ) { // usercheats
       if( flag_ui_blocking ) {
         blockTextBox();
@@ -5146,7 +5144,7 @@ void draw() { // called by hijacked game function
       } usercheats_draw();
     #endif
 
-    #ifdef USERSCRIPTS
+    #if USERSCRIPTS
     } else if( flag_userscripts ) { // userscripts
       if( flag_ui_blocking ) {
         blockTextBox();
@@ -5198,7 +5196,7 @@ void draw() { // called by hijacked game function
 
 
   /// Config saveing
-  #ifdef DEBUG
+  #if DEBUG
   extern bool saveing;
   if( saveing )
     drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 18.0f, 15.0f, WHITE, "Saving config..");
@@ -5207,16 +5205,16 @@ void draw() { // called by hijacked game function
 
   /// Coordinates (when enabled)
   if( flag_draw_COORDS &&
-      #ifdef HEXEDITOR
+      #if HEXEDITOR
       !flag_hexeditor &&
       #endif
-      #ifdef FREECAM
+      #if FREECAM
       !flag_freecam &&
       #endif
-      #ifdef USERSCRIPTS
+      #if USERSCRIPTS
       !flag_userscripts &&
       #endif
-      #ifdef EDITORS
+      #if EDITORS
       !flag_editor &&
       #endif
       !flag_draw_DEBUG ) {
@@ -5247,7 +5245,7 @@ void closeMenu() { // can be called by cheat (see teleport)
   flag_menu_running = false; // trigger closing cheat device menu
   Control.blockMainGameControls = false; // free keys to work in-game again
 
-  #ifdef CONFIG
+  #if CONFIG
   if( flag_use_liveconfig ) {
     //setTimedTextbox("Autosaving..", 3.00f); // 4 of 4 locations
     save_config();
@@ -5264,7 +5262,7 @@ void stopMenu() { // called by hijacked game function
     Control.blockMainGameControls = false; // reset to be able to use keys when menu closed
     flag_menu_start = 1;   // restart flag since the running menu was interrupted
 
-    #ifdef CONFIG
+    #if CONFIG
     if( flag_use_liveconfig ) {
       //setTimedTextbox("Autosaving..", 3.00f); // 3 of 4 locations
       save_config();
@@ -5290,7 +5288,7 @@ void buttonInput() // called by hijacked game function
     /// get input for control
     if( false ) { } // never true (because ifdefs..)
 
-    #ifdef HEXEDITOR
+    #if HEXEDITOR
     else if( flag_address ) // enter address dialog
       address_ctrl();
 
@@ -5301,21 +5299,21 @@ void buttonInput() // called by hijacked game function
       hexeditor_ctrl();
     #endif
 
-    #ifdef FREECAM
+    #if FREECAM
     else if ( flag_freecam ) { /* TODO: ctrl is being called inside freecam_draw() (i know, bad code) */ }
     #endif
 
-    #ifdef EDITORS
+    #if EDITORS
     else if( flag_editor ) // editor
       editor_ctrl();
     #endif
 
-    #ifdef PREVIEW
+    #if PREVIEW
     else if( flag_usercheats ) // usercheats
       usercheats_ctrl();
     #endif
 
-    #ifdef USERSCRIPTS
+    #if USERSCRIPTS
     else if( flag_userscripts ) // userscripts
       userscripts_ctrl();
     #endif
@@ -5328,7 +5326,7 @@ void buttonInput() // called by hijacked game function
       flag_menu_running = false; // stop menu
       Control.blockMainGameControls = false; // set keys work in-game & for menu
 
-      #ifdef CONFIG
+      #if CONFIG
       if( flag_use_liveconfig ) {
         //setTimedTextbox("Autosaving..", 3.00f); // 1 of 4 locations
         save_config();
@@ -5341,7 +5339,7 @@ void buttonInput() // called by hijacked game function
       flag_menu_running = false; // stop menu
       Control.blockMainGameControls = false; // set keys work in-game & for menu
 
-      #ifdef CONFIG
+      #if CONFIG
       if( flag_use_liveconfig ) {
         //setTimedTextbox("Autosaving..", 3.00f); // 2 of 4 locations
         save_config();
@@ -5396,7 +5394,7 @@ void applyCheats() { // called by hijacked game function
     }
   }
 
-  #ifdef SPECIAL_VEHICLES
+  #if SPECIAL_VEHICLES
   // temporary controls
   // TODO: create custom physics like for dodo
   if( pcar && ((GameManager.game == GTA_LCS && (pcar_id == 0xC8 || pcar_id == 0xC9)) || (GameManager.game == GTA_VCS && pcar_id == 0x118)) ){ // AEROPL & (Dead)DODO
@@ -5408,7 +5406,7 @@ void applyCheats() { // called by hijacked game function
 void applyOnce() { //called by hijacked game function
   DEBUG_LOG("%lu: applyOnce()", getGametime());
 
-  #ifdef PREVIEW
+  #if PREVIEW
   if( GameManager.game == GTA_LCS ) {
     SetPlayerPosition(918.f, 194.f, 5.f); // Portland ferry area ocean ramp
   }
@@ -5630,19 +5628,19 @@ void menu_draw() {
           color = COLOR_USERCHEATS;
           break;
 
-        #ifdef FREECAM
+        #if FREECAM
         case MENU_CDR_FREECAM:
           color = COLOR_FREECAM;
           break;
         #endif
 
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         case MENU_CDR_HEX:
           color = COLOR_HEX;
           break;
         #endif
 
-        #ifdef EDITORS
+        #if EDITORS
         case MENU_CDR_EDITOR:
           color = COLOR_EDITOR;
           val = main_menu[i].function(FUNC_CT(FUNC_GET_STRING), false, 0);
@@ -5715,7 +5713,7 @@ void menu_draw() {
         else
           drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, x, y, color, buffer);
 
-        #ifdef DEBUG
+        #if DEBUG
         if( flag_draw_DBGVALS ) {
           drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 5, y, RED, "%i", i);
         }
@@ -5750,7 +5748,7 @@ void menu_draw() {
 
             // Write translation author in description
             // TODO: There really isn't a better way to this?
-            #ifdef LANG
+            #if LANG
             if ( main_menu[i].conf_id == 0x1FB9 && main_file_table && main_file_table->size > 1 )
             {
               int currSelectedLangID = (int)main_menu[i].function(FUNC_CT(FUNC_GET_VALUE), false, 0);
@@ -5778,7 +5776,7 @@ void menu_draw() {
     drawLegendBox(3, COLOR_BACKGROUND);
 
   /// draw debug stuff (when enabled)
-  #ifdef DEBUG //menu specific for debugging
+  #if DEBUG //menu specific for debugging
   if( flag_draw_DBGVALS ) {
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 460.0f, 100.0f, RED, "toption: %i", toption);
     drawStringNoT(ALIGN_RIGHT, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 460.0f, 120.0f, RED, "menu_sel: %i", menu_sel);
@@ -5797,7 +5795,7 @@ void menu_ctrl() { // for blocked buttons check "CPad_UpdatePatched()" in cheats
 
     /// Navigation UP ////////////////////////////////////////
     if( Control.MenuDirectionalBeingHeld(INPUT_UP) && !(Control.BeingPressed(INPUT_R)) ) {
-      #ifdef DEBUG
+      #if DEBUG
       drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 140.0f, 50.0f, RED, "hold_buttons INPUT_UP");
       #endif
 
@@ -5824,7 +5822,7 @@ void menu_ctrl() { // for blocked buttons check "CPad_UpdatePatched()" in cheats
 
     /// Navigation DOWN //////////////////////////////////////
     if( Control.MenuDirectionalBeingHeld(INPUT_DOWN) && !Control.BeingPressed(INPUT_R) ) {
-      #ifdef DEBUG
+      #if DEBUG
       drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 140.0f, 50.0f, RED, "hold_buttons INPUT_DOWN");
       #endif
 
@@ -5929,7 +5927,7 @@ void menu_apply() {
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#ifdef NAMERESOLV
+#if NAMERESOLVE
 uint32 hash_to_check = 0;
 uint32 last_hash = 0;
 u8char hashbuffer[32];
@@ -5973,6 +5971,10 @@ static func_stat patch() {
 
   if ( pluginMemory.ExtraMemory )
     memcreate(KiB(256)); // Should be enough
+#if USERSCRIPTS // Userscripts make use of dynamic memory, for the lite version we can leave a bit of room for them
+  else
+    memcreate(KiB(8)); // Should be enough
+#endif
 
   usize patched_counter = 0;
 
@@ -5988,7 +5990,7 @@ static func_stat patch() {
 
 
   /// set default start address for HexEditor
-  #ifdef HEXEDITOR
+  #if HEXEDITOR
   DEBUG_LOG("> setting default hexeditor address..");
   hex_adr = TEXTADDR(GameManager.modInfo.TextSize + GameManager.modInfo.DataSize);
   add_adr_to_history(TEXTADDR(0x0));
@@ -6021,7 +6023,7 @@ static func_stat patch() {
 
 
   /// create sub folders for the noobs
-  #ifdef PREVIEW
+  #if PREVIEW
   snprintf(buffer, sizeof(buffer), PLUGIN_USERCHEATS_GAME_PATH, BOOLGTA_NAME); // "../cheats/xCS"
   sceIoMkdir(buffer, 0777);
 
@@ -6029,19 +6031,19 @@ static func_stat patch() {
   // sceIoMkdir(buffer, 0777);
   #endif
 
-  #ifdef USERSCRIPTS
+  #if USERSCRIPTS
   snprintf(buffer, sizeof(buffer), PLUGIN_USERSCRIPTS_GAME_PATH, BOOLGTA_NAME); // "../userscripts/xCS"
   makedirs(buffer);
   #endif
 
-  #ifdef LANG
+  #if LANG
   snprintf(buffer, sizeof(buffer), PLUGIN_LANG_PATH); // "../translations/"
   makedirs(buffer);
   #endif
 
 
   /// create name resolver thread (if .ini found)
-  #ifdef NAMERESOLV
+  #if NAMERESOLVE
   snprintf(buffer, sizeof(buffer), PLUGIN_NAMES_GAME_FILE, BOOLGTA_NAME);
   if( doesFileExist(buffer) ) {
 
@@ -6071,7 +6073,7 @@ static func_stat patch() {
 
 
   /// PREVIEW ONLY STUFF
-  #ifdef PREVIEW
+  #if PREVIEW
   skip_intros(FUNC_CT(FUNC_SET), -1, ON); //skip intro movies
   cdr_autostartmenu(FUNC_CT(FUNC_SET), -1, ON); //autostart on
   #endif
@@ -6152,7 +6154,7 @@ static void CheckModules() { // PPSSPP only
           return;
 
         // SKIP INTRO MOVIES /////////// for PPSSPP /// TEMP ///
-        #ifdef PREVIEW
+        #if PREVIEW
         if( GameManager.gameEboot == GTA_LCS_ULUX80146_0_02 ) { // ULUX
           MAKE_DUMMY_FUNCTION(TEXTADDR(0x00076000), 0);
           ClearICache(TEXTADDR(0x00076000));
@@ -6207,7 +6209,7 @@ int module_start(SceSize args UNUSED, void *argp UNUSED) {
   DEBUG_LOG("args: %i, argp: %s", args, (u8str)argp);
 
   /// config init
-  #ifdef CONFIG
+  #if CONFIG
   if ( doesFileExist(PLUGIN_CONFIG_FILE) )
   {
     INFO_LOG("Config .ini found! (%s)", PLUGIN_CONFIG_FILE);
@@ -6232,7 +6234,7 @@ int module_start(SceSize args UNUSED, void *argp UNUSED) {
   Control.Update();
 
   /// startup key combos
-  #ifdef CONFIG
+  #if CONFIG
   if( Control.BeingPressed(INPUT_SQUARE) ) { //delete config .ini file
     sceIoRemove(PLUGIN_CONFIG_FILE);
     INFO_LOG("> R-TRIGGER: '%s' deleted!", PLUGIN_CONFIG_FILE);
@@ -6258,11 +6260,11 @@ int module_stop(SceSize args UNUSED, void* argp UNUSED)
 extern void memdestroy();
 void free_alloc_mem_cdr()
 {
-  #ifdef USERSCRIPTS
+  #if USERSCRIPTS
   free_userscripts_array();
   #endif
 
-  #ifdef LANG
+  #if LANG
   langTableFree(main_lang_table);
   langFileTableFree(main_file_table);
   #endif

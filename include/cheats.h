@@ -134,13 +134,13 @@ extern void DrawLoadingBar_patched(float param_1);
 extern void (*UpdatePosition)(u32 handle);
 extern void UpdatePosition_patched(u32 handle);
 
-//#ifdef SWIM
+#if SWIM
 extern int (*FUN_00109dac_CWaterLevel_GetWaterLevel)(float param_1,float param_2,float *param_3);
 extern int (*FUN_000e7d70_CCam_IsTargetInWater)(int param_1);
 extern int FUN_000e7d70_CCam_IsTargetInWater_patched(int param_1);
 extern void (*FUN_001a8d9c_CPed_ProcessBuoyancy)(int param_1);
 extern void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1);
-//#endif
+#endif
 
 extern void (*FUN_000B0A18)(uaddr data);
 extern void FUN_000B0A18_Patched(uaddr data);
@@ -277,12 +277,12 @@ extern void *cdr_liveconfig(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
 extern void *cdr_swapacceleration(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *cdr_swapinteractbutton(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
-#ifdef CONFIG
+#if CONFIG
 void *menu_save_config(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 void *menu_load_config(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
 
-#ifdef LANG
+#if LANG
 extern void *update_lang_strings(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *cdr_changelang(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
@@ -291,19 +291,19 @@ extern void load_defaults();
 extern void *menu_load_defaults(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *menu_exit_game(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
-#ifdef PREVIEW
+#if PREVIEW
 extern void *user_cheats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
 
-#ifdef USERSCRIPTS
+#if USERSCRIPTS
 extern void *user_scripts(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
 
-#ifdef FREECAM
+#if FREECAM
 extern void *freecam(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
 
-#ifdef HEXEDITOR
+#if HEXEDITOR
 extern void *hexeditor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *hexeditpplayer(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *hexeditpcar(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
@@ -311,7 +311,7 @@ extern void *hexeditpcar(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
 
 extern void *mp_test(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 
-#ifdef PREVIEW
+#if PREVIEW
 extern void *menu_test_func(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *test_switch(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 #endif
@@ -322,7 +322,7 @@ extern void debugprint_patched(const u8str text, ...);
 extern void drawGameLog();
 #endif
 
-#ifdef MEMORY
+#if MEMORY_USAGE
 // MEMORY
 extern void drawMemoryUsage();
 #endif

@@ -107,7 +107,7 @@ extern bool flag_draw_MEM;
 extern bool flag_draw_COORDS;
 extern bool flag_draw_SPEEDO;
 extern bool flag_draw_DEBUG;
-extern bool flag_use_liveconfig; // #ifdef CONFIG
+extern bool flag_use_liveconfig; // #if CONFIG
 extern uint8 flag_customusic;
 extern bool flag_coll_cats;
 extern bool flag_freecam;
@@ -169,7 +169,7 @@ uaddr addr_worldgravity               = 0;
 uaddr addr_fpsCap                     = 0;
 uaddr addr_buttoncheat                = 0;
 uaddr addr_heliheight                 = 0;
-#ifdef PREVIEW
+#if PREVIEW
 uaddr addr_policechaseheli_1          = 0;
 uaddr addr_policechaseheli_2          = 0;
 uaddr addr_policechaseheli_3          = 0;
@@ -313,13 +313,13 @@ uaddr ptr_memory_main           = 0;
 
 
 /// savedataeditor - scraped since not working on emu and save space
-#ifdef SAVEDITOR
+#if SAVEDITOR
 uaddr savedatakey  = 0;
 uaddr titleid      = 0;
 uaddr saveprefix   = 0;
 #endif
 
-#ifdef PREVIEW
+#if PREVIEW
 /** Test-Area ***********************************************************************************************/
 
   uaddr testoffs = -1; // offset address for testing only
@@ -449,7 +449,7 @@ SceSize sceKernelMaxFreeMemSize_patched(void)
 
 bool PatchLCS(uaddr addr) { //Liberty City Stories
 
-  #ifdef PREVIEW
+  #if PREVIEW
   if( patchonce ) { // FOR TESTING ONLY
 
     ///MAKE_DUMMY_FUNCTION(TEXTADDR(0xea5c0), 0); //
@@ -966,7 +966,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
      *  0x00192304: 0x24A55B10 '.[.$' - addiu      $a1, $a1, 23312
      *  0x0019230C: 0x90850168 'h...' - lbu        $a1, 360($a0)
     *******************************************************************/
-    #ifdef PREVIEW
+    #if PREVIEW
     TESTVAL1 = _lh(addr);
     TESTVAL2 = _lh(addr+0x18);
     TESTVAL3 = _lh(addr+0x20);
@@ -1724,7 +1724,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
     return true;
   }
 
-  #ifdef SAVEDITOR
+  #if SAVEDITOR
 
   /// savedata stuff (scraped since not working on emu and save space)
   /*************************************
@@ -2126,7 +2126,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
     return true;
   }
 
-  #ifdef PREVIEW
+  #if PREVIEW
   /// wind
   if ( !global_Wind && _lw(addr + 0x34) == 0x2A440015 && _lw(addr + 0x48) == 0x2A440014 ) { // 0x001307FC
   /*******************************************************************
@@ -2160,7 +2160,7 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
     return true;
   }
 
-  #ifdef SWIM
+  #if SWIM
   /// swimming
   if( !FUN_000e7d70_CCam_IsTargetInWater && _lw(addr + 0x18) == 0x3C04C5BB && _lw(addr + 0x5C) == 0x3C04C5BB ) { // FUN_000e7d70_CCam_IsTargetInWater
     HIJACK_FUNCTION(addr, FUN_000e7d70_CCam_IsTargetInWater_patched, FUN_000e7d70_CCam_IsTargetInWater); // MAKE_DUMMY_FUNCTION(TEXTADDR(0xe7d70), 0);
@@ -2332,7 +2332,7 @@ void testfuncv_patched(int a, int b) {
 }
 
 bool PatchVCS(uaddr addr) { // Vice City Stories
-  #ifdef PREVIEW
+  #if PREVIEW
   if( patchonce ) { // FOR TESTING ONLY
     /// fullscreen loading bar size (Like LCS) ///////
     // Write(byte, TEXTADDR(0x13168c) + 0x00, 0xD2 );
@@ -3491,7 +3491,7 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
 
 
   /// police chase helicopter model
-  #ifdef PREVIEW
+  #if PREVIEW
   if ( !addr_policechaseheli_1 && _lw(addr) == 0x34050105 && _lw(addr + 0x1C) == 0x34050105 ) { // 0x02d4100 in FUN_002d3e94_StreamVehiclesAndPeds
     /*******************************************************************
      *  0x002D4100: 0x34050105 '...4' - li         $a1, 0x105
@@ -3546,7 +3546,7 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     return true;
   }
 
-  #ifdef PREVIEW
+  #if PREVIEW
   /// wind
   if ( !global_Wind && _lw(addr + 0x14) == 0x3C053F33 && _lw(addr + 0x2C) == 0x28850015  ) { // 0x002F8E04
     /*******************************************************************
@@ -3673,7 +3673,7 @@ void drawGameLog() { // print log array
 }
 #endif
 
-#ifdef MEMORY
+#if MEMORY_USAGE
 int (*FUN_0029febc)(int param_1); // calc "free"
 int (*FUN_0029fed4)(int param_1); // calc "largest free"
 
@@ -3750,7 +3750,7 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
     load_defaults(); // to be save
 
 
-    #ifdef CONFIG
+    #if CONFIG
     if( doesFileExist(PLUGIN_CONFIG_FILE) )
       load_config(); // load config
     #endif
@@ -4000,7 +4000,7 @@ void cWorldStream_Render_Patched(void *this, int mode) { // World is rendered ->
       drawGameLog(); // TODO: move to different hooked func
       #endif
 
-      #ifdef MEMORY
+      #if MEMORY_USAGE
       if ( GameManager.gameEboot == GTA_LCS_ULUS10041_3_00 )
         drawMemoryUsage(); // TODO: move to different hooked func
       #endif
@@ -4011,17 +4011,15 @@ void cWorldStream_Render_Patched(void *this, int mode) { // World is rendered ->
 
     if ( gametimer >= 1000 )
     {
-      #if !LITE
+      #if LANG
       if ( pluginMemory.ExtraMemory )
       {
-        #ifdef LANG
         static bool lang_ran = false;
         if (!lang_ran)
         {
           langTableSetup(currLanguageID);
           lang_ran = true;
         }
-        #endif
       }
       #endif
     }
@@ -4157,7 +4155,7 @@ wstr CText_GetPatched(void *this, char *key)
 {
   wstr ret = CText_Get(this, key);
 
-  #ifdef USERSCRIPTS
+  #if USERSCRIPTS
   if( strncmp(key, "CUST_", 5) == 0 ) // CUST_00, CUST_01, ...
   {
     array_uidx index = (array_uidx)(((key[5] - '0') * 10) + (key[6] - '0')); // sigh..
@@ -4170,7 +4168,7 @@ wstr CText_GetPatched(void *this, char *key)
 }
 
 
-#ifdef SWIM
+#if SWIM
 /// fake swimming
 int (*FUN_000e7d70_CCam_IsTargetInWater)(int param_1);
 int FUN_000e7d70_CCam_IsTargetInWater_patched(int param_1) {
@@ -4269,7 +4267,7 @@ void *FUN_001a8d9c_CPed_ProcessBuoyancy_patched(int param_1) {
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#ifdef PREVIEW
+#if PREVIEW
 void *user_cheats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   switch( callInfo.callType ) {
     case FUNC_READ_INPUT:
@@ -4285,14 +4283,14 @@ void *user_cheats(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
 }
 #endif
 
-#ifdef USERSCRIPTS
+#if USERSCRIPTS
 void *user_scripts(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   switch( callInfo.callType ) {
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         userscripts_create();
       }
-      #ifdef HEXEDITOR
+      #if HEXEDITOR
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
         //hexeditor_create(Read(uaddr, global_ScriptSpace + gp_), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ScriptSpace");
         uaddr scriptspace = Read(uaddr, global_ScriptSpace + gp_);
@@ -4313,7 +4311,7 @@ void *user_scripts(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
 }
 #endif
 
-#ifdef HEXEDITOR
+#if HEXEDITOR
 void *hexeditor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
 {
   switch (callInfo.callType)
@@ -4360,7 +4358,7 @@ void *hexeditpcar(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
 }
 #endif
 
-#ifdef FREECAM
+#if FREECAM
 void *freecam(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
 
   switch( callInfo.callType ) {
@@ -4369,7 +4367,7 @@ void *freecam(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
         freecam_create();
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
 
         hex_marker_addx(GTA_ADDR(global_camera, 0x340, 0x90), sizeof(float)); // camera_x
@@ -4524,7 +4522,7 @@ void *speedometer_toggle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
 }
 
 
-#ifdef DEBUG
+#if DEBUG
 extern bool flag_draw_DBGVALS;
 void *debug_vars(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
@@ -4707,7 +4705,7 @@ void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 #endif
 
 
-#ifdef LANG
+#if LANG
 void *update_lang_strings(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
 {
   switch ( callInfo.callType )
@@ -4882,7 +4880,7 @@ void *cdr_swapinteractbutton(MenuItemFuncCallInfo callInfo, bool defaultStatus, 
   return NULL;
 }
 
-#ifdef CONFIG
+#if CONFIG
 void *cdr_liveconfig(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
 
@@ -4970,7 +4968,7 @@ void *cdr_autostartmenu(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
   return NULL;
 }
 
-#ifdef LANG
+#if LANG
 
 char langBuf[48];
 
@@ -5076,7 +5074,7 @@ void *menu_load_defaults(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
   return NULL;
 }
 
-#ifdef CONFIG
+#if CONFIG
 void *menu_save_config(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue)
 {
   switch ( callInfo.callType )
@@ -5185,7 +5183,7 @@ static void bttncht_givemoney() { // MenuItemFuncCallInfo callInfo, bool default
         else activateCheatCode(UP, DOWN, LEFT, RIGHT, CROSS, CROSS, L, R);
 
       /*} else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
 
         hex_marker_addx(GTA_ADDR(global_buttoninput, 0x95, 0xA9), sizeof(int));
@@ -5424,9 +5422,9 @@ void *bttncht_randomplayer(MenuItemFuncCallInfo callInfo, bool defaultStatus, in
         snprintf(retbuf, sizeof(retbuf), "Random");
       } else {
         snprintf(retbuf, sizeof(retbuf), "%d", model);
-        #ifdef NAMERESOLV
-      snprintf(retbuf, sizeof(retbuf), "%d (%s)", model, getModelNameViaID(model, -1));
-      #endif
+        #if NAMERESOLVE
+        snprintf(retbuf, sizeof(retbuf), "%d (%s)", model, getModelNameViaID(model, -1));
+        #endif
       } return (void *)retbuf;
 
     case FUNC_READ_INPUT:
@@ -5450,7 +5448,7 @@ void *bttncht_randomplayer(MenuItemFuncCallInfo callInfo, bool defaultStatus, in
         // TODO: unstuck player
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(addr_randompedcheat, sizeof(int));
         hexeditor_create(addr_randompedcheat, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "");
@@ -5644,7 +5642,7 @@ void *gamespeed(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
         setGamespeed(1.0f);
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_timescale + gp_, sizeof(float));
         hexeditor_create(global_timescale + gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> timescale");
@@ -5717,7 +5715,7 @@ void *fps_cap(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
         if( status ) goto fpscap_enable; // TODO: change this
       }
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(addr_fpsCap, sizeof(short)); // hour value
         hexeditor_create(addr_fpsCap, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> fps cap");
@@ -5844,7 +5842,7 @@ void *teleporter(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
         closeMenu();
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(pobj+0x30, sizeof(float));
         hex_marker_addx(pobj+0x34, sizeof(float));
@@ -5998,7 +5996,7 @@ u8str readMissionNameFromSCM(int mission_number) {
   return ret;
 }
 
-#ifdef PREVIEW
+#if PREVIEW
 void *mission_select(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static int i = 0;
 
@@ -6732,7 +6730,7 @@ void *disable_textures(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(render + gp_, sizeof(int)); // health value
         hexeditor_create(render + gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> Texturetable of WRLD");
@@ -6776,7 +6774,7 @@ void *godmode(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
         }
         status = !status;
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(GTA_ADDR(pplayer, 0x4B8, 0x4E4), sizeof(float)); // health value
         hex_marker_addx(GTA_ADDR(pplayer, 0x4BC, 0x4E8), sizeof(float)); // armor value
@@ -6873,7 +6871,7 @@ void *invisible(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
         status = !status;
         setPedInvisible(pplayer, status);
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         if( GameManager.game == GTA_LCS ) hex_marker_addx(pplayer+0x19A, sizeof(byte));
         if( GameManager.game == GTA_VCS ) hex_marker_addx(pplayer+0x4C, sizeof(int16));
@@ -6916,7 +6914,7 @@ void *ignored(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
         status = !status;
         setPedIgnoredByEveryone(pplayer, status);
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         int temp = GTA_ADDR(pplayer, 0x82E, 0x90E);
         hex_marker_clear();
         hex_marker_addx(temp, sizeof(bool));
@@ -6961,7 +6959,7 @@ void *warp_out_water(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         status = !status;
       } /*else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         int temp = pplayer + 0x142;
         hex_marker_clear();
         hex_marker_addx(temp, sizeof(bool));
@@ -7132,7 +7130,7 @@ void *heavy_player(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
         } else status = true;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(pplayer+0xD0, sizeof(float));
         hex_marker_addx(pplayer+0xD4, sizeof(float));
@@ -7341,7 +7339,7 @@ void *nitro(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValu
  *
  * Notes:
  **************************************************************************************************************************************/
-#ifdef PREVIEW
+#if PREVIEW
 
 void *rocketboost(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
@@ -7749,7 +7747,7 @@ void *indestr_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         status = !status;
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         if( pcar ) {
-          #ifdef HEXEDITOR
+          #if HEXEDITOR
 
           uaddr temp = GTA_ADDR(pcar, 0x268, 0x27c);
           if (GameManager.gameEboot == GTA_VCS_ULUS10160_1_01) temp = pcar + 0x29C; // ULUS v1.01
@@ -7809,7 +7807,7 @@ void *lockdoors(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
         status = !status;
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         if( pcar ) {
-          #ifdef HEXEDITOR
+          #if HEXEDITOR
           int temp = GTA_ADDR(pcar, 0x294, 0x2A8);
           hex_marker_clear();
           hex_marker_addx(temp, sizeof(bool));
@@ -8204,7 +8202,7 @@ void *world_gravity(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
         status = true;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(addr_worldgravity, sizeof(short));
         hexeditor_create(addr_worldgravity, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> world gravity");
@@ -8342,7 +8340,7 @@ void *vehicle_base_color(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
 
       case FUNC_READ_INPUT:
         if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-          #ifdef HEXEDITOR
+          #if HEXEDITOR
           uaddr temp = GTA_ADDR(pcar, 0x1F0, 0x224);
           hex_marker_clear();
           hex_marker_addx(temp, (GameManager.game == GTA_LCS ? sizeof(uint8) : sizeof(CRGBA)));
@@ -8404,7 +8402,7 @@ void *vehicle_stripe_color(MenuItemFuncCallInfo callInfo, bool defaultStatus, in
 
       case FUNC_READ_INPUT:
         if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-          #ifdef HEXEDITOR
+          #if HEXEDITOR
           uaddr temp = GTA_ADDR(pcar, 0x1F1, 0x228);
           hex_marker_clear();
           hex_marker_addx(temp, (GameManager.game == GTA_LCS ? sizeof(uint8) : sizeof(CRGBA)));
@@ -8540,7 +8538,7 @@ void *traffic_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         Write(float, global_trafficdensity + gp_, 1.0f); // float = 1.0
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_trafficdensity + gp_, sizeof(float));
         hexeditor_create(global_trafficdensity+ gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> traffic density multiplier");
@@ -8643,7 +8641,7 @@ void *peds_density(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
         Write(uaddr, global_peddensity + gp_, 1.0f);
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_peddensity + gp_, sizeof(float));
         hexeditor_create(global_peddensity + gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> ped density multiplier");
@@ -8715,7 +8713,7 @@ void *onmission(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
           option = !option;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         if( offsetinspace == 0 ) {
           hex_marker_addx(offsetinspace, sizeof(uint8));
@@ -8770,7 +8768,7 @@ void *freeze_timers(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
         Write(byte, global_freezetimers, false); // normal
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_freezetimers, sizeof(bool));
         hexeditor_create(global_freezetimers, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> freeze timers");
@@ -9006,7 +9004,7 @@ void *max_health(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
         setPedHealthAndArmor(pplayer, (float)(healthval), -1);
       }
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_maxhealthmult, sizeof(uint8));
         hexeditor_create(global_maxhealthmult, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> max health multiplier");
@@ -9055,7 +9053,7 @@ void *max_armor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
         setPedHealthAndArmor(pplayer, -1, (float)armorval);
       }
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_maxhealthmult, sizeof(uint8));
         hexeditor_create(global_maxarmormult, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> max armor multiplier");
@@ -9114,7 +9112,7 @@ void *unlimited_sprinting(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
       }
 
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_unlimtedsprint, sizeof(bool));
         hexeditor_create(global_unlimtedsprint, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> unlimted sprinting bool");
@@ -9171,7 +9169,7 @@ void *unlimited_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
       }
 
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_unlimtedswim, sizeof(bool));
         hexeditor_create(global_unlimtedswim, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> unlimted swimming bool");
@@ -9228,7 +9226,7 @@ void *fireproof_cheat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
       }
 
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_fireproof, sizeof(bool));
         hexeditor_create(global_fireproof, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> fireproof bool");
@@ -9309,7 +9307,7 @@ void *wanted_level(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
         status = true;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_maxwantedlevel+gp_, sizeof(uint8));
         hexeditor_create(global_maxwantedlevel+gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> maximum wanted level possible");
@@ -9552,7 +9550,7 @@ void *world_time(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaul
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         //int gp_tmp = gp_;
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         switch (GameManager.gameEboot)
         {
@@ -9653,7 +9651,7 @@ void *world_liftcontrol(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32
           state = !state;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_bridgeState, sizeof(int));
         hexeditor_create(global_bridgeState, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> bridge state");
@@ -9712,7 +9710,7 @@ void *world_realtimeclock(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
         //int gp_tmp = gp_;
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_clockmultiplier + gp_, sizeof(int));
         hexeditor_create(global_clockmultiplier+ gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> game time multiplier");
@@ -9767,7 +9765,7 @@ void *no_cheating_warning(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
         status = false;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_cheatusedboolean + gp_, sizeof(bool));
         hex_marker_addx(global_cheatusedcounter + gp_, sizeof(int));
@@ -9905,7 +9903,7 @@ void *world_waterlevel(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
         resetWaterLevel();
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hexeditor_create(global_ptr_water+gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> water level");
         #endif
       }
@@ -9938,7 +9936,7 @@ void *world_waterlevel(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
 }
 
 
-#ifdef PREVIEW
+#if PREVIEW
 /** Wave height *****************************************************************************************************************************
  *
  * Completion:
@@ -9999,7 +9997,7 @@ void *world_waveheight(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
         status = false;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hexeditor_create(global_WindClipped+gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> wave height");
         #endif
       }
@@ -10248,18 +10246,16 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
   static uint16 id = 172; // default
   static float x = 0, y = 0, z = 0, deg = 0;
 
-  //#ifndef DEBUG
   static uint32 i = 0;
   static const uint16 blacklist_lcs[] = { 0xC0, 0xC5, 0xC6, 0xC8, 0xC9 }; // FERRY, TRAIN, HELI ("escape"), AEROPL, DODO ("deaddodo")
   static const uint16 blacklist_vcs[] = { 0x118 }; // AEROPL  (TOPFUN 0xF2 already patched)
   static const array_size blacklist_lcs_size = ARRAY_SIZE(blacklist_lcs);
   static const array_size blacklist_vcs_size = ARRAY_SIZE(blacklist_vcs);
 
-  //#endif
   static bool status = false;
 
 
-  #ifdef SPECIAL_VEHICLES
+  #if SPECIAL_VEHICLES
   /// reset to original type after spawn - If not you can no longer enter trains in LCS for example
   static uint8 typebackup = 0;
   if( typebackup != 0 ) {
@@ -10436,7 +10432,7 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
           WriteUnaligned(uint16, (uaddr)&script_becomevehicle[28], id); // insert vehicle_id
 
           /// if special vehicles set the IDE type to "BOAT" to make them spawn without crashing
-          #ifdef SPECIAL_VEHICLES
+          #if SPECIAL_VEHICLES
           for( i = 0; i < (GameManager.game == GTA_LCS ? blacklist_lcs_size : blacklist_vcs_size); i++ ) {
             if( id == (GameManager.game == GTA_LCS ? blacklist_lcs[i] : blacklist_vcs[i]) ) {
               typebackup = Read(uint8, GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54)); // backup type
@@ -10452,7 +10448,7 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         /// if special vehicles set the IDE type to "BOAT" to make them spawn without crashing
-        #ifdef SPECIAL_VEHICLES
+        #if SPECIAL_VEHICLES
         for( i = 0; i < (GameManager.game == GTA_LCS ? blacklist_lcs_size : blacklist_vcs_size); i++ ) {
           if( id == (GameManager.game == GTA_LCS ? blacklist_lcs[i] : blacklist_vcs[i]) ) {
             typebackup = Read(uint8, GTA_ADDR(getAddressOfIdeSlotForID(id), 0x38, 0x54)); // backup type
@@ -11078,7 +11074,7 @@ void *touch_pedestrian(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
                                         "freeze position",   // 2
                                         "unfreeze position", // 3
                                         "unload now",        // 4
-                                        #ifdef HEXEDITOR
+                                        #if HEXEDITOR
                                         "open in HexEditor", // 5
                                         #endif
                                         };
@@ -11124,7 +11120,7 @@ void *touch_pedestrian(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
         } */
 
         } else if( i == 5 ) { // 5
-          #ifdef HEXEDITOR
+          #if HEXEDITOR
           if( !flag_menu_running ) {
             hexeditor_create(addr, 1, addr, addr + var_pedobjsize, "> touched Pedestrian");
             flag_menu_start = 1;
@@ -11176,7 +11172,7 @@ void *touch_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
                                         "make peds exit",         // 9
                                         "warp into as spectator", // 10
                                         "warp into as driver",    // 11
-                                        #ifdef HEXEDITOR
+                                        #if HEXEDITOR
                                         "open in HexEditor",      // 12
                                         #endif
                                         };
@@ -11252,7 +11248,7 @@ void *touch_vehicle(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
             WarpPedIntoVehicle(pplayer, addr);
           }
         } else if( i == 12 ) { // open in HexEditor
-          #ifdef HEXEDITOR
+          #if HEXEDITOR
           if( !flag_menu_running ) {
             hexeditor_create(addr, 1, addr, addr + var_vehobjsize, "> touched Vehicle");
             flag_menu_start = 1;
@@ -11293,7 +11289,7 @@ void *touch_object(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
   static bool status;
   static array_uidx i = 0; // default position
   static const u8str list_names[] = {"unload it",
-                                        #ifdef HEXEDITOR
+                                        #if HEXEDITOR
                                         "open in HexEditor"
                                         #endif
                                         };
@@ -11318,7 +11314,7 @@ void *touch_object(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
           Write(float, addr+0x38, -150.0f); // just move it under map
 
         } else if( i == 1 ) { // 1
-          #ifdef HEXEDITOR
+          #if HEXEDITOR
           if( !flag_menu_running ) {
             hexeditor_create(addr, 1, addr, addr + var_wldobjsize, "> touched World Object");
             flag_menu_start = 1;
@@ -11490,7 +11486,7 @@ void *camera_centered(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         status = !status;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(GTA_ADDR(global_camera, 0x1AA, 0x113), sizeof(float)); // not ulux
         hexeditor_create(GTA_ADDR(global_camera, 0x1AA, 0x113), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> centered");
@@ -11558,7 +11554,7 @@ void *fieldofview(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
         setFieldOfView(70.0f);
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(GTA_ADDR(global_camera, 0x254, 0x198), sizeof(float));
         hexeditor_create(GTA_ADDR(global_camera, 0x254, 0x198), 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> FOV");
@@ -11604,7 +11600,7 @@ void *camera_topdown(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
         status = !status;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(GTA_ADDR(global_camera, 0x0D4, 0x854), sizeof(float));
         hex_marker_addx(GTA_ADDR(global_camera, 0x13C, 0x890), sizeof(float));
@@ -11654,7 +11650,7 @@ void *dev_flag(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultV
           Write(bool, global_developerflag + gp_, true);
         }
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_developerflag+gp_, sizeof(char));
         hexeditor_create(global_developerflag+gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> developer flag");
@@ -11811,7 +11807,7 @@ void *bmxjumpheight(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
         mult = 1.0f;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(global_bmxjumpmult + gp_, sizeof(float));
         hexeditor_create(global_bmxjumpmult + gp_, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> global_bmxjumpmult");
@@ -11847,7 +11843,7 @@ void *bmxjumpheight(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 def
 
 /// PREVIEW /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /
 
-#ifdef PREVIEW
+#if PREVIEW
 /** policechaseheli ************************************************************************************
  *
  * Completion:   100%
@@ -11903,7 +11899,7 @@ void *policechaseheli(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
         status = true;
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) { // RIGHT
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         hex_marker_clear();
         hex_marker_addx(addr_policechaseheli_2, sizeof(short));
         hexeditor_create(addr_policechaseheli_2, 0, pluginMemory.LowestMemoryAddr, pluginMemory.HighestMemoryAddr, "> addr_policechaseheli_2");
@@ -11934,7 +11930,7 @@ void *policechaseheli(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
 }
 #endif
 
-#ifdef SWIM
+#if SWIM
 /** fake_swimming ************************************************************************************
  *
  * Completion:
@@ -12305,7 +12301,7 @@ void *test_switch(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
         status = !status; // CROSS
 
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         //if( ValidMemAddress(savedatakey + gp_) ) {
           //hex_marker_clear();
           //hex_marker_addx(savedatakey + gp_, 0x10);
@@ -12313,7 +12309,7 @@ void *test_switch(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defau
         //}
         #endif
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         //if( ValidMemAddress(savedatakey + gp_) ) {
           //hex_marker_clear();
           //hex_marker_addx(savedatakey + gp_, 0x10);
@@ -12376,7 +12372,7 @@ void *mp_test(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) {
         status = !status; // CROSS
       } else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
-        #ifdef HEXEDITOR
+        #if HEXEDITOR
         //if( ValidMemAddress(savedatakey + gp_) ) {
           //hex_marker_clear();
           //hex_marker_addx(savedatakey + gp_, 0x10);
@@ -12405,7 +12401,7 @@ void FUN_000B0A18_Patched(uaddr data)
 
   const uint32 CClock_ms_nMillisecondsPerGameMinute_default = 1000;
 
-  // Overwriting saved ms_nMillisecondsPerGameMinute to the default value as some cheats (time freeze, realtime clock) can change it
+  // Overwriting ms_nMillisecondsPerGameMinute to the default value as some cheats (time freeze, realtime clock) can change it
   // and gta idiotically saves it, breaking the save for non-cheaters
   DEBUG_LOG("Overwriting CClock::ms_nMillisecondsPerGameMinute on save to %lu", CClock_ms_nMillisecondsPerGameMinute_default);
   Write(uint32, data + 0x14, CClock_ms_nMillisecondsPerGameMinute_default);

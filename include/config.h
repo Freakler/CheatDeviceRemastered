@@ -28,7 +28,7 @@
 #include "cheats.h"
 #include "mctypes.h"
 
-#ifdef CONFIG
+#if CONFIG
 
 extern func_stat save_config();
 extern func_stat load_config();

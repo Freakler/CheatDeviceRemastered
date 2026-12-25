@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "main.h" // MEMCHECK, NAMERESOLV etc
+#include "main.h" // MEMCHECK, NAMERESOLVE etc
 #include "putils.h"
 #include "cheats.h" // for using hooked functions
 #include "functions.h"
@@ -113,7 +113,7 @@ extern uaddr ptr_radarIconList;
 extern uaddr var_radios;
 extern uaddr addr_heliheight;
 extern uaddr global_bmxjumpmult;
-#ifdef PREVIEW
+#if PREVIEW
 extern uaddr addr_policechaseheli_1;
 extern uaddr addr_policechaseheli_2;
 extern uaddr addr_policechaseheli_3;
@@ -1439,7 +1439,7 @@ const GTAMapIcon vcs_mapicons[] = {
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#ifdef SAVEDITOR
+#if SAVEDITOR
 u8char *getSavedataKey() {
   static u8char key[0x11];
   memset(&key, 0, sizeof(key));
@@ -2033,7 +2033,7 @@ void setHeliHeightLimit(float height) {
   ClearICache(addr_heliheight); // needed for PPSSPP
 }
 
-#ifdef PREVIEW
+#if PREVIEW
 void setPoliceChaseHeliModel(int16 model) {
   Write(int16, addr_policechaseheli_1, model);
   ClearICache(addr_policechaseheli_1); // needed for PPSSPP
@@ -2935,7 +2935,7 @@ u8str getModelNameViaHash(uint32 hash, uint32 time) {
   return "unknown"; */
 
   /// now in thread ///////////////////////////////
-  #ifdef NAMERESOLV
+  #if NAMERESOLVE
   extern uint32 hash_to_check;
   extern uint32 last_hash;
   extern u8char hashbuffer[];

@@ -104,7 +104,7 @@ usize countFoldersInFolder(const u8str path) {
   return folder_count;
 }
 
-#ifdef SAVEDITOR
+#if SAVEDITOR
 func_stat setFolderModificationDateNow(const u8str folder)
 {
   DEBUG_LOG("setFolderModificationDateNow('%s')", folder);

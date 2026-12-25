@@ -37,7 +37,7 @@
 #include "minIni.h"
 #include "game.h"
 
-#ifdef LANG
+#if LANG
 static LangHashTable *langTableCreate()
 {
   LangHashTable *ht = (LangHashTable *)calloc(1, sizeof(LangHashTable));
@@ -336,7 +336,7 @@ void langTableSetup(LangID langID)
 // Get translated string from .ini file
 u8str _t(const u8str string)
 {
-  #ifdef LANG
+  #if LANG
   if ( currLanguageID != LANG_ENGLISH ) return langTableSearch(main_lang_table, string);
   #endif
 

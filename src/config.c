@@ -35,7 +35,7 @@
 #include "game.h"
 #include "memory.h"
 
-#ifdef CONFIG
+#if CONFIG
 extern uaddr gp_; // a thread has its own gp register obviously
 extern int gametimer;
 

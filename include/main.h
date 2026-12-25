@@ -30,37 +30,40 @@
 
 /** FEATURE-FLAGS *****************************************************************************************************/
 
-// #define DEBUG    // Debug mode  ("Debug" watermark, extra monitor, lang stuff, options etc)
-// #define PREVIEW  // Preview mode ("Preview" watermark, WIP cheats & custom spawn-teleport etc)
+#define LITE                OFF  // 'Lite' version with less features for more memory on PSP-1000 (around -105 KB of binary size + no large mem allocations)
+#define MEMCHECK            ON  // Memory bounds check (faster and lighter memory operations if disabled but crash on out-of-bounds access)
 
-#define LITE      OFF // 'Lite' version with less features for more memory on PSP-1000
-#define LOGGING   ON  // General Logging (DEBUG, INFO, WARNING, ERROR)
-#define MEMCHECK  ON  // memory bounds check (faster and lighter memory operations if disabled but crash on out-of-bounds access)
+#define NAMERESOLVE         ON  // ( ~3   KB ) Name resolver system for translating hashes
+#define FREECAM             ON  // ( ~13  KB ) 
+#define CONFIG              ON  // ( ~8   KB )
+#define HEXEDITOR           ON  // ( ~24  KB )
+#define USERSCRIPTS         ON  // ( ~23  KB )
 
-#if !LITE
- #define NAMERESOLV   // ( ~10  KB ) name resolver system for translating hashes
- #define FREECAM      // ( ~22  KB )
- #define EDITORS      // ( ~105 KB )
- #define USERSCRIPTS  // ( ~19  KB )
- #define HEXEDITOR    // ( ~30  KB )
- #define CONFIG       // ( ~8   KB )
- #define LANG         // ( ~6   KB )
-//  #define SWIM
-//  #define SPECIAL_VEHICLES // TODO: LCS: spawn "HELI" (0xC6)  VCS: Plane crashes because of something else
-//  #define SAVEDITOR        // (  ? KB ) removed
-//  #define MEMORY           // display memory usage on screen (LCS US v3.00 only)
-
+// TODO: Remove Lite version (we still need those 100KB in order for more game stability, we're closer though)
+#if LITE
+#define EDITORS             OFF // ( ~97  KB ) 
+#define LANG                OFF // ( ~8   KB )
 #else
- #undef DEBUG
- #undef PREVIEW
+#define EDITORS             ON  // ( ~97  KB )
+#define LANG                ON  // ( ~8   KB )
 #endif
 
+// Experimental / Test / Debug features
+#define DEBUG               OFF // Debug mode  ("Debug" watermark, extra monitor, lang stuff, options etc)
+#define PREVIEW             OFF // Preview mode ("Preview" watermark, WIP cheats & custom spawn-teleport etc)
+#define SWIM                OFF // Experimental LCS Swimming cheat
+#define SPECIAL_VEHICLES    OFF // TODO: LCS: spawn "HELI" (0xC6)  VCS: Plane crashes because of something else
+#define SAVEDITOR           OFF // Removed feature
+#define MEMORY_USAGE        OFF // Display memory usage on screen (LCS US v3.00 only)
+
+#define LOGGING             ON // General Logging (DEBUG, INFO, WARNING, ERROR)
+
 #if LOGGING
- #define PATCH_LOGGING       OFF  // debug logging for detected patch locations only
- #define MEMORY_LOGGING      OFF // logging bad memory access to console
- #define USERSCRIPT_LOGGING  OFF // debug logging for userscripts only
- #define GAME_LOGGING        OFF // display developer logs on screen + to console (LCS US v3.00 only)
- #define CONFIG_LOGGING      OFF
+#define PATCH_LOGGING       OFF // Debug logging for detected patch locations only
+#define MEMORY_LOGGING      OFF // Log bad memory accesses to console
+#define USERSCRIPT_LOGGING  OFF // Debug logging for userscripts only
+#define GAME_LOGGING        OFF  // Display developer logs on screen + to console (LCS US v3.00 only)
+#define CONFIG_LOGGING      OFF // Config file related logs
 #endif
 
 /**********************************************************************************************************************/
@@ -70,26 +73,26 @@
 #define PLUGIN_BASE_PATH              "ms0:/PSP/PLUGINS/" PLUGIN_NAME "/"
 #define PLUGIN_ASSETS_PATH            PLUGIN_BASE_PATH        "assets/"
 
-#ifdef USERSCRIPTS
+#if USERSCRIPTS
 #define PLUGIN_USERSCRIPTS_PATH       PLUGIN_ASSETS_PATH      "userscripts/"
 #define PLUGIN_USERSCRIPTS_GAME_PATH  PLUGIN_USERSCRIPTS_PATH "%s/" // LCS or VCS is added at runtime
 #endif
 
-#ifdef LANG
+#if LANG
 #define PLUGIN_LANG_PATH              PLUGIN_ASSETS_PATH      "translations/"
 #endif
 
-#ifdef PREVIEW
+#if PREVIEW
 #define PLUGIN_USERCHEATS_PATH        PLUGIN_ASSETS_PATH      "cheats/"
 #define PLUGIN_USERCHEATS_GAME_PATH   PLUGIN_USERCHEATS_PATH  "%s/" // LCS or VCS is added at runtime
 #define PLUGIN_TEXTURES_PATH          PLUGIN_ASSETS_PATH      "textures/"
 #endif
 
-#ifdef CONFIG
+#if CONFIG
 #define PLUGIN_CONFIG_FILE            PLUGIN_ASSETS_PATH      PLUGIN_NAME ".cfg"
 #endif
 
-#ifdef NAMERESOLV
+#if NAMERESOLVE
 #define PLUGIN_NAMES_PATH             PLUGIN_ASSETS_PATH      "names/"
 #define PLUGIN_NAMES_GAME_FILE        PLUGIN_NAMES_PATH       "%s.ini" // LCS or VCS is added at runtime
 #endif
@@ -244,13 +247,13 @@ extern const array_size main_menu_size;
 #include "editor.h"
 extern void editor_create(uint8 mode, array_size toptions, const u8str editortitle, const EditorItem *editor_menu, uaddr first_obj, usize block_size, usize blocks);
 
-#ifdef PREVIEW
+#if PREVIEW
 extern void usercheats_create();
 extern void usercheats_draw();
 extern void usercheats_ctrl();
 #endif
 
-#ifdef USERSCRIPTS
+#if USERSCRIPTS
 
 #define CUSTOM_GXT_POOL_SIZE  (8 * 1024)
 #define MAX_GXT_STRING_SIZE   (256)
@@ -269,7 +272,7 @@ extern void free_userscripts_array();
 extern void userscripts_create();
 #endif
 
-#ifdef SAVEDITOR
+#if SAVEDITOR
 extern void saveselector_create();
 extern void saveselector_draw();
 extern void saveselector_ctrl();
@@ -279,11 +282,11 @@ extern void saveditor_draw();
 extern void saveditor_ctrl();
 #endif
 
-#ifdef FREECAM
+#if FREECAM
 extern void freecam_create();
 #endif
 
-#ifdef HEXEDITOR
+#if HEXEDITOR
 extern void address_create();
 extern void hexeditor_create(uaddr hexadr, int hexmode, uaddr lowbound, uaddr highbound, const u8str infostring);
 extern void hex_marker_addx(uaddr address, usize size);

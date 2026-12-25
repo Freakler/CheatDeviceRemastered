@@ -188,7 +188,7 @@ extern void (* RefreshActorSkin)(int ped_obj);
 
 ////////////////////////////////////
 
-#ifdef SAVEDITOR
+#if SAVEDITOR
 extern u8char *getSavedataKey();
 #endif
 

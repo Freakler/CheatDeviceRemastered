@@ -32,7 +32,7 @@
 #include "game.h"
 #include "memory.h"
 
-#ifdef EDITORS
+#if EDITORS
 
 extern uaddr gp_;
 extern bool multiplayer;
