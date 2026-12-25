@@ -27,6 +27,7 @@
 #include <pspctrl.h>
 
 #include "mctypes.h"
+#include "game.h"
 
 typedef uint32 Input32;
 
@@ -44,6 +45,15 @@ typedef enum : Input32
 
   INPUT_L             = PSP_CTRL_LTRIGGER,
   INPUT_R             = PSP_CTRL_RTRIGGER,
+
+  INPUT_L1            = PSP_CTRL_L1,
+  INPUT_R1            = PSP_CTRL_R1,
+
+  INPUT_L2            = PSP_CTRL_L2,
+  INPUT_R2            = PSP_CTRL_R2,
+
+  INPUT_L3            = PSP_CTRL_L3,
+  INPUT_R3            = PSP_CTRL_R3,
 
   INPUT_SELECT        = PSP_CTRL_SELECT,
   INPUT_START         = PSP_CTRL_START,
@@ -92,6 +102,16 @@ typedef union
 
   Input32 input32;
 } ControlInput;
+
+typedef struct {
+  Input32 input32;
+  u8str   inputName;
+  u8str   game[GTA_TOTAL_GAMES];
+} InputLabel;
+
+// Add the ~w~ terminator as every input label will either have a ~y~ / ~h~ at the start (LCS / VCS, respectively)
+#define ILBL_TEXT(input, text)              (InputLabel){ .input32 = input, .inputName = (text "~w~") }
+#define ILBL_ICON(input, LCSCode, VCSCode)  (InputLabel){ .input32 = input, .game = { LCSCode, VCSCode } }
 
 typedef struct
 {

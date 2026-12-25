@@ -1,12 +1,24 @@
 /*
- * Copyright (C) 2026-, StoriesPatch Team <stories.patch.dev@protonmail.com>
+ *  CheatDevice Remastered
+ *  Copyright (C) 2017-, Freakler
  *
- * This file is part of LCSPatch.
+ *  Permission is hereby granted, free of charge, to any person obtaining a copy
+ *  of this software and associated documentation files (the "Software"), to deal
+ *  in the Software without restriction, including without limitation the rights
+ *  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ *  copies of the Software, and to permit persons to whom the Software is
+ *  furnished to do so, subject to the following conditions:
  *
- * This project is licensed under the PolyForm Noncommercial License 1.0.0.
- * See the LICENSE file in the project root for the full terms.
+ *  The above copyright notice and this permission notice shall be included in
+ *  all copies or substantial portions of the Software.
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ *  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ *  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ *  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ *  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ *  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ *  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ *  SOFTWARE.
  */
 
 #include <pspctrl.h>
@@ -17,6 +29,7 @@
 #include "putils.h"
 #include "logs.h"
 #include "game.h"
+#include "blitn.h"
 
 static const ButtonTimerMap mainButtonTimerMap[] = {
   { &Control.mainController.timeHeld.Select,       INPUT_SELECT    },
@@ -169,35 +182,67 @@ static void Update()
   UpdateSticksInput(&Control.rawCtrlData);
 }
 
-static u8str const PSPInputsString[] =
+static const InputLabel PSPInputLabels[] =
 {
-  "SELECT",
-  "L3",
-  "R3",
-  "START",
-  "^",
-  "->",
-  "v",
-  "<-",
-  "L",
-  "R",
-  "L1",
-  "R1",
-  "TRIANGLE",
-  "O",
-  "X",
-  "[]",
-  "Home",
-  "Hold Button",
-  "Note",
-  "Screen",
-  "Volume +",
-  "Volume -",
-  "WLAN",
-  "Remote Hold",
-  "Disc",
-  "Memory Stick",
-}; static const array_size PSPInputsStringSize = ARRAY_SIZE(PSPInputsString);
+  ILBL_TEXT(INPUT_SELECT,     "SELECT"),
+  ILBL_TEXT(PSP_CTRL_L3,      "L3"),
+  ILBL_TEXT(PSP_CTRL_R3,      "R3"),
+  ILBL_TEXT(INPUT_START,      "START"),
+  ILBL_TEXT(INPUT_UP,         "^"),
+  ILBL_TEXT(INPUT_RIGHT,      "->"),
+  ILBL_TEXT(INPUT_DOWN,       "v"),
+  ILBL_TEXT(INPUT_LEFT,       "<-"),
+  ILBL_TEXT(INPUT_L,          "L"),
+  ILBL_TEXT(INPUT_R,          "R"),
+  ILBL_TEXT(INPUT_L1,         "L1"),
+  ILBL_TEXT(INPUT_R1,         "R1"),
+
+  ILBL_ICON(INPUT_TRIANGLE,   LCS_TRIANGLE, VCS_TRIANGLE),
+  ILBL_ICON(INPUT_CIRCLE,     LCS_CIRCLE,   VCS_CIRCLE),
+  ILBL_ICON(INPUT_CROSS,      LCS_CROSS,    VCS_CROSS),
+  ILBL_ICON(INPUT_SQUARE,     LCS_SQUARE,   VCS_SQUARE),
+
+  ILBL_TEXT(PSP_CTRL_HOME,    "Home"),
+  ILBL_TEXT(PSP_CTRL_HOLD,    "Hold Button"),
+  ILBL_TEXT(PSP_CTRL_WLAN_UP, "WLAN"),
+  ILBL_TEXT(PSP_CTRL_REMOTE,  "Remote Hold"),
+  ILBL_TEXT(PSP_CTRL_VOLUP,   "Vol +"),
+  ILBL_TEXT(PSP_CTRL_VOLDOWN, "Vol -"),
+  ILBL_TEXT(PSP_CTRL_SCREEN,  "Screen"),
+  ILBL_TEXT(PSP_CTRL_NOTE,    "Note"),
+  ILBL_TEXT(PSP_CTRL_DISC,    "Disc"),
+  ILBL_TEXT(PSP_CTRL_MS,      "Memory Stick"),
+}; static const array_size PSPInputLabelsSize = ARRAY_SIZE(PSPInputLabels);
+
+static const InputLabel PSPCustomLabels[] =
+{
+  ILBL_TEXT(INPUT_DIRECTIONAL, "D-PAD"),
+  ILBL_TEXT(INPUT_UP_DOWN,     "^ / v"),
+  ILBL_TEXT(INPUT_LEFT_RIGHT,  "<- / ->"),
+  ILBL_TEXT(INPUT_LSTICK,      "L Stick"),
+  ILBL_TEXT(INPUT_RSTICK,      "R Stick"),
+  ILBL_TEXT(INPUT_LR,          "L / R"),
+}; static const array_size PSPCustomLabelsSize = ARRAY_SIZE(PSPCustomLabels);
+
+static const u8str InputColorGTA[] = { "~y~", "~h~" }; // LCS / VCS
+
+static void InputAppendLabel(u8str out, usize outSize, const InputLabel *label)
+{
+  if ( STR_NULL(out) || outSize == 0 || !label ) return;
+
+  if ( label->inputName )
+  {
+    StrAppend(out, outSize, InputColorGTA[GameManager.game]);
+    StrAppend(out, outSize, label->inputName);
+    return;
+  }
+
+  // GTA Icon then
+  StrAppend(out, outSize, label->game[GameManager.game]);
+
+  if ( GameManager.game == GTA_LCS && GameManager.gameEboot != GTA_LCS_ULJM05255_1_01 && GameManager.gameEboot != GTA_LCS_ULUX80146_0_02 )
+    StrAppend(out, outSize, " "); // padding for most LCSes
+}
 
 static u8str InputToString(Input32 input, u8str out, usize outSize)
 {
@@ -209,48 +254,27 @@ static u8str InputToString(Input32 input, u8str out, usize outSize)
   if ( !input )
     return out;
 
-  switch (input)
-  {
-    case INPUT_DIRECTIONAL:
-      StrAppend(out, outSize, "D-PAD");
-      return out;
-
-    case INPUT_UP_DOWN:
-      StrAppend(out, outSize, "^ / v");
-      return out;
-
-    case INPUT_LEFT_RIGHT:
-      StrAppend(out, outSize, "<- / ->");
-      return out;
-
-    case INPUT_LSTICK:
-      StrAppend(out, outSize, "Left Stick");
-      return out;
-
-    case INPUT_RSTICK:
-      StrAppend(out, outSize, "Right Stick");
-      return out;
-
-    case INPUT_LR:
-      StrAppend(out, outSize, "L / R");
-      return out;
-
-    default:
-      break;
-  }
-
   bool addedOneInputAlready = false;
 
-  for (array_uidx i = 0; i < PSPInputsStringSize; i++)
+  for ( array_uidx i = 0; i < PSPCustomLabelsSize; i++ )
   {
-    if ( input & (Input32)BIT(i) )
+    if ( input == PSPCustomLabels[i].input32 )
     {
-      if ( addedOneInputAlready )
-        StrAppend(out, outSize, " + ");
-
-      StrAppend(out, outSize, PSPInputsString[i]);
-      addedOneInputAlready = true;
+      InputAppendLabel(out, outSize, &PSPCustomLabels[i]);
+      return out; // no need to check more
     }
+  }
+
+  for ( array_uidx i = 0; i < PSPInputLabelsSize; i++ )
+  {
+    if ( !(input & PSPInputLabels[i].input32) )
+      continue;
+
+    if ( addedOneInputAlready )
+      StrAppend(out, outSize, " + "); // add + for next input
+
+    InputAppendLabel(out, outSize, &PSPInputLabels[i]);
+    addedOneInputAlready = true;
   }
 
   return out;

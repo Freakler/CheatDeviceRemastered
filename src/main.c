@@ -2304,9 +2304,9 @@ static void userscripts_draw() { // this is the worst code and I'm not proud of 
 
     } else { //its a folder
       if( currentdir_files_folders_count > 0 ) {
-        drawLegendMessage(1, 2, COLOR_TEXT, "%s: Enter Folder", INPUTSTR(Control.config.controlsMenu.InteractItem)); // right side, first row
-        drawLegendMessage(1, 1, COLOR_TEXT, "%s: Leave Folder", INPUTSTR(Control.config.controlsUserScripts.ExitCurrentDirectory)); // right side, second row
-        drawLegendMessage(1, 0, COLOR_TEXT, "%s: Exit to Menu", INPUTSTR(Control.config.controlsMenu.ExitEditor)); // right side, third row
+        drawLegendMessage(1, 2, COLOR_TEXT, "%s Enter Folder", INPUTSTR(Control.config.controlsMenu.InteractItem)); // right side, first row
+        drawLegendMessage(1, 1, COLOR_TEXT, "%s Leave Folder", INPUTSTR(Control.config.controlsUserScripts.ExitCurrentDirectory)); // right side, second row
+        drawLegendMessage(1, 0, COLOR_TEXT, "%s Exit to Menu", INPUTSTR(Control.config.controlsMenu.ExitEditor)); // right side, third row
 
       } else {
         drawLegendMessageNoVarg(0, 2, COLOR_TEXT, "This folder is empty!"); // left side, first row
@@ -3096,10 +3096,10 @@ static void editor_draw() {
     //+//+// OPTION //+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+////+//+//+//+//+/+//+//+//+//+//
     if( editor_menumode == EDITOR_VEHICLEOBJ ) {
       if( editor_selector && pcar && editor_base_adr != pcar ) {
-        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Current Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s Current Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
       if(editor_selector && !pcar && editor_base_adr != getObjectsTouchedObjectAddress(pobj) && getObjectsTouchedObjectAddress(pobj) >= editor_firstobj && getObjectsTouchedObjectAddress(pobj) <= editor_lastobj ) {
-        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Touched Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s Touched Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
 
       if( editor_selector
@@ -3107,13 +3107,13 @@ static void editor_draw() {
         && Read(int16, editor_base_adr+0x62) != -1 //
         && Read(int, editor_base_adr+0x1C) == 0 //
         && editor_base_adr != pcar ) {          // no need to teleport to own coordinates
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
 
     }
     if( editor_menumode == EDITOR_PEDOBJ  ) {
       if( editor_selector && pplayer && editor_base_adr != pplayer ) {
-        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Player Object", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s Player Object", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
 
       if( editor_selector
@@ -3121,23 +3121,23 @@ static void editor_draw() {
         && Read(int, editor_base_adr+0x40) != 0   //
         && Read(uint8, editor_base_adr+0x43) == 0x09  //
         && editor_base_adr != pplayer ) {         // no need to teleport to own coordinates
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_GARAGE  ) {
       if(editor_selector && Read(uint16, editor_base_adr) != 0 && Read(float, editor_base_adr+0x4) != 0.0f) { // detect saved vehicle
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
       if( editor_selector && Read(uint16, editor_base_adr) == 0 && editor_garageslot_current == 0 ) {
-        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Generate Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s Generate Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     if( editor_menumode == EDITOR_WORLDOBJ  ) {
       if( editor_selector && Read(float, editor_base_adr+0x30) != 0.0f && getWorldObjectIsActive(editor_base_adr) ) {
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
       if( editor_selector && editor_base_adr != getObjectsTouchedObjectAddress(pobj) && getObjectsTouchedObjectAddress(pobj) >= editor_firstobj && getObjectsTouchedObjectAddress(pobj) <= editor_lastobj ) {
-        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Touched Object", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s Touched Object", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
   /*if( editor_menumode == EDITOR_BUSINESSOBJ  ) {
@@ -3147,57 +3147,57 @@ static void editor_draw() {
     }*/
   if( editor_menumode == EDITOR_EMPIRE  ) {
       if( editor_selector ) {
-        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Toggle Visible Damage", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, first row
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s Toggle Visible Damage", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, first row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_PICKUPS  ) {
       if( editor_selector && Read(float, editor_base_adr) != 0 && getPickupIsActive(editor_base_adr) ) {
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_MAPICONS  ) {
       if( editor_selector && getMapiconIsActive(editor_base_adr) && (Read(float, GTA_ADDR(editor_base_adr, 0x14, 0x18)) != 0.0f || getMapiconType(editor_base_adr) < 4) ) {
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_HANDLINGCFG  ) {
       if( editor_selector && pcar && pcar_id != editor_vehicle_current) {
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Set current vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s Set current vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, second row
       }
     }
     if( editor_menumode == EDITOR_VEHWORLDSPAWNS  ) {
       if( editor_selector && Read(float, editor_base_adr+(0xC)) != 0 ) {
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
       if( editor_selector && pcar) {
-        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Overwrite Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s Overwrite Vehicle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     if( editor_menumode == EDITOR_BUILDINGSIPL || editor_menumode == EDITOR_TREADABLESIPL || editor_menumode == EDITOR_DUMMYSIPL ) {
       if( editor_selector && Read(float, editor_base_adr+(0x38)) != 0 ) {
-        drawLegendMessage(0, 1, COLOR_TEXT, "%s: Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
+        drawLegendMessage(0, 1, COLOR_TEXT, "%s Teleport there", INPUTSTR(Control.config.controlsEditors.TeleportToXYZ)); // left side, second row
       }
 
       if( editor_selector && editor_base_adr != getObjectsTouchedObjectAddress(pobj) && getObjectsTouchedObjectAddress(pobj) >= editor_firstobj && getObjectsTouchedObjectAddress(pobj) <= editor_lastobj ) {
-        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Touched Entity", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s Touched Entity", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     if( editor_menumode == EDITOR_WEAPONDAT  ) {
       if( editor_selector ) {
-        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Current Weapon", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s Current Weapon", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     if( editor_menumode == EDITOR_TIMECYCDAT  ) {
       if( editor_selector ) {
-        drawLegendMessage(0, 0, COLOR_TEXT, "%s: Current Cycle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
+        drawLegendMessage(0, 0, COLOR_TEXT, "%s Current Cycle", INPUTSTR(Control.config.controlsEditors.RunFunction)); // left side, third row
       }
     }
     //+//+//+//+//+/+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+//+////+//+//+//+//+/+//+//+//+//+//+//+//+//
     #ifdef HEXEDITOR
-    drawLegendMessage(1, 1, COLOR_TEXT, "%s: Open in HexEditor", INPUTSTR(Control.config.controlsMenu.OpenWithHexEditor)); // right side, second row
+    drawLegendMessage(1, 1, COLOR_TEXT, "%s Open in HexEditor", INPUTSTR(Control.config.controlsMenu.OpenWithHexEditor)); // right side, second row
     #endif
-    drawLegendMessage(1, 0, COLOR_TEXT, "%s: Exit to Menu", INPUTSTR(Control.config.controlsMenu.ExitEditor)); // right side, third row
+    drawLegendMessage(1, 0, COLOR_TEXT, "%s Exit to Menu", INPUTSTR(Control.config.controlsMenu.ExitEditor)); // right side, third row
   }
 }
 
@@ -4125,12 +4125,12 @@ static void freecam_draw() {
 
     if( flag_use_legend ) {
       drawLegendBox(3, COLOR_BACKGROUND);
-      drawLegendMessage(0, 2, COLOR_TEXT, "%s: Move Camera position", INPUTSTR(INPUT_DIRECTIONAL)); // left side, first row
-      drawLegendMessage(1, 2, COLOR_TEXT, "%s: Show/Hide text", INPUTSTR(Control.config.controlsFreeCamera.ToggleHUD)); // right side, first row
-      drawLegendMessage(0, 1, COLOR_TEXT, "%s + %s / %s: Turn Camera", INPUTSTR(Control.config.controlsFreeCamera.ActivateTurningMode), INPUTSTR(INPUT_DIRECTIONAL), INPUTSTR(INPUT_RSTICK)); // left side, second row
+      drawLegendMessage(0, 2, COLOR_TEXT, "%s Move Camera position", INPUTSTR(INPUT_DIRECTIONAL)); // left side, first row
+      drawLegendMessage(1, 2, COLOR_TEXT, "%s Show/Hide text", INPUTSTR(Control.config.controlsFreeCamera.ToggleHUD)); // right side, first row
+      drawLegendMessage(0, 1, COLOR_TEXT, "%s + %s / %s Turn Camera", INPUTSTR(Control.config.controlsFreeCamera.ActivateTurningMode), INPUTSTR(INPUT_DIRECTIONAL), INPUTSTR(INPUT_RSTICK)); // left side, second row
       drawLegendMessage(1, 1, COLOR_TEXT, "%s (+ %s): Adjust Speed(s)", INPUTSTR(Control.config.controlsFreeCamera.DecreaseCameraSpeed | Control.config.controlsFreeCamera.IncreaseCameraSpeed), INPUTSTR(Control.config.controlsFreeCamera.ChangeCameraTurnSpeedMode)); // right side, second row
-      drawLegendMessage(0, 0, COLOR_TEXT, "%s + %s: Height & FOV", INPUTSTR(Control.config.controlsFreeCamera.ActivateHeightFOVMode), INPUTSTR(INPUT_DIRECTIONAL)); // left side, third row
-      drawLegendMessage(1, 0, COLOR_TEXT, "%s: Teleport player to camera", INPUTSTR(Control.config.controlsFreeCamera.TeleportPlayerToCamera)); // right side, third row
+      drawLegendMessage(0, 0, COLOR_TEXT, "%s + %s Height & FOV", INPUTSTR(Control.config.controlsFreeCamera.ActivateHeightFOVMode), INPUTSTR(INPUT_DIRECTIONAL)); // left side, third row
+      drawLegendMessage(1, 0, COLOR_TEXT, "%s Teleport player to camera", INPUTSTR(Control.config.controlsFreeCamera.TeleportPlayerToCamera)); // right side, third row
     }
   }
 }
@@ -4833,16 +4833,16 @@ static void hexeditor_draw() {
   if( flag_use_legend && !flag_draw_DBGVALS ) {
     #ifndef DEBUG
     drawBox(320, 220, 155, 50, COLOR_BACKGROUND);
-    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 222.0f, COLOR_TEXT, "%s: Edit selected Byte", INPUTSTR(Control.config.controlsMenu.InteractItem));
-    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 233.0f, COLOR_TEXT, "%s: Set Byte to 0x00", INPUTSTR(Control.config.controlsHexEditor.NullifyByte));
-    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 244.0f, COLOR_TEXT, "%s: Open Address", INPUTSTR(Control.config.controlsHexEditor.GoToAddress));
-    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 255.0f, COLOR_TEXT, "%s: Exit HexEditor", INPUTSTR(Control.config.controlsMenu.ExitEditor));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 222.0f, COLOR_TEXT, "%s Edit selected Byte", INPUTSTR(Control.config.controlsMenu.InteractItem));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 233.0f, COLOR_TEXT, "%s Set Byte to 0x00", INPUTSTR(Control.config.controlsHexEditor.NullifyByte));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 244.0f, COLOR_TEXT, "%s Open Address", INPUTSTR(Control.config.controlsHexEditor.GoToAddress));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 325.0f, 255.0f, COLOR_TEXT, "%s Exit HexEditor", INPUTSTR(Control.config.controlsMenu.ExitEditor));
 
     drawBox(160, 220, 155, 50, COLOR_BACKGROUND);
-    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 233.0f, COLOR_TEXT, "%s: Zero 4 Bytes", INPUTSTR(Control.config.controlsHexEditor.Nullify4Bytes));
-    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 244.0f, COLOR_TEXT, "%s: Teleport to XYZ", INPUTSTR(Control.config.controlsHexEditor.TeleportToXYZ));
-    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 255.0f, COLOR_TEXT, "%s: Cycle Baseadr.", INPUTSTR(Control.config.controlsHexEditor.CycleBaseAddress));
-    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 222.0f, COLOR_TEXT, "%s: Mark selected", INPUTSTR(Control.config.controlsHexEditor.AddHexMarker));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 233.0f, COLOR_TEXT, "%s Zero 4 Bytes", INPUTSTR(Control.config.controlsHexEditor.Nullify4Bytes));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 244.0f, COLOR_TEXT, "%s Teleport to XYZ", INPUTSTR(Control.config.controlsHexEditor.TeleportToXYZ));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 255.0f, COLOR_TEXT, "%s Cycle Baseadr.", INPUTSTR(Control.config.controlsHexEditor.CycleBaseAddress));
+    drawString(ALIGN_FREE, FONT_DIALOG, SIZE_SMALL, SHADOW_OFF, 165.0f, 222.0f, COLOR_TEXT, "%s Mark selected", INPUTSTR(Control.config.controlsHexEditor.AddHexMarker));
    #endif
   }
 
@@ -5743,7 +5743,7 @@ void menu_draw() {
                 break;
 
               u8str input_string = INPUTSTR(current_command->inputIsConfig ? *current_command->input.inputPtr : current_command->input.input);
-              drawLegendMessage(text_positions[command_index].x, text_positions[command_index].y, COLOR_TEXT, "%s: %s", input_string, current_command->name);
+              drawLegendMessage(text_positions[command_index].x, text_positions[command_index].y, COLOR_TEXT, "%s %s", input_string, current_command->name);
             }
           }
 

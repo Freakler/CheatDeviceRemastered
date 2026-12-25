@@ -4,3 +4,4 @@ build
 *.prx
 *.elf
 *.cfg
+internal

@@ -100,6 +100,8 @@ void (*CFont_SetDropColor)(CRGBA *col);
 void (*CFont_PrintStringLCS)(float x, float y, wchar *s, int *unk);
 void (*CFont_PrintStringVCS)(wchar *text, int x, int y);
 
+void (*CMessages_InsertPlayerControlKeysInString)(wchar *src);
+
 void (*ResetFontStyling)();
 void (*SetTextOriginPoint)(int origin);
 void (*SetTextSpaceing)(int option);
@@ -133,7 +135,8 @@ static const uint16 LCS_UNICODES[] = {
   0x00F0, 0x00F1, 0x00F2, 0x00F3, 0x00F4, 0x00F5, 0x00F6, 0x00F7,
   0x00F8, 0x00F9, 0x00FA, 0x00FB, 0x00FC, 0x00FD, 0x00FE, 0x00FF,
   0x0152, 0x0153, 0x0178, 0x02C6, 0x02DC, 0x2018, 0x2019, 0x201A,
-  0x201C, 0x201D, 0x201E, 0x2039, 0x203A, 0x20AC, 0x2122, 0xFFFD
+  0x201C, 0x201D, 0x201E, 0x2039, 0x203A, 0x20AC, 0x2122, 0xFFFD,
+  LCS_U16_TRIANGLE, LCS_U16_SQUARE, LCS_U16_CROSS, LCS_U16_CIRCLE
 };
 
 static const uint8 LCS_GAMECODES[] = {
@@ -148,7 +151,9 @@ static const uint8 LCS_GAMECODES[] = {
   0xB0, 0xB1, 0xB2, 0xB3, 0xB4, 0xB5, 0xB6, 0xB7, // ð ñ ò ó ô õ ö ÷
   0xB8, 0xB9, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF, // ø ù ú û ü ý þ ÿ
   0xC5, 0xCD, 0xCE, 0xC3, 0xCA, 0xC6, 0xC7, 0xC1, // Œ œ Ÿ ˆ ˜ ‘ ’ ‚
-  0xC8, 0xC9, 0xC2, 0xC4, 0xCC, 0xC0, 0xCB, 0xDF  // “ ” „ ‹ › € ™ �
+  0xC8, 0xC9, 0xC2, 0xC4, 0xCC, 0xC0, 0xCB, 0xDF, // “ ” „ ‹ › € ™ �
+  LCS_INTERNAL_TRIANGLE, LCS_INTERNAL_SQUARE,     // Triangle, [],
+  LCS_INTERNAL_CROSS, LCS_INTERNAL_CIRCLE         // X, O
 };
 
 static const uint16 VCS_UNICODES[] = {
@@ -161,7 +166,7 @@ static const uint16 VCS_UNICODES[] = {
   0x00E9, 0x00EA, 0x00EB, 0x00EC, 0x00ED, 0x00EE, 0x00EF, 0x00F0, 0x00F1, 0x00F2,
   0x00F3, 0x00F4, 0x00F5, 0x00F6, 0x00F7, 0x00F8, 0x00F9, 0x00FA, 0x00FB, 0x00FC,
   0x00FD, 0x00FE, 0x00FF, 0x0152, 0x0153, 0x0160, 0x0161, 0x0178, 0x017D, 0x017E,
-  0x0192, 0x02C6, 0x02DC, 0x0384, 0x03BC, 0x2022, 0x208D, 0x208E, 0x2122, 0xFFFD
+  0x0192, 0x02C6, 0x02DC, 0x0384, 0x03BC, 0x2022, 0x208D, 0x208E, 0x2122, 0xFFFD,
 };
 
 static const uint8 VCS_GAMECODES[] = {
@@ -174,12 +179,12 @@ static const uint8 VCS_GAMECODES[] = {
   0xE9, 0xEA, 0xEB, 0xEC, 0xED, 0xEE, 0xEF, 0xF0, 0xF1, 0xF2, // é ê ë ì í î ï ð ñ ò
   0xF3, 0xF4, 0xF5, 0xF6, 0xF7, 0xF8, 0xF9, 0xFA, 0xFB, 0xFC, // ó ô õ ö ÷ ø ù ú û ü
   0xFD, 0xFE, 0xFF, 0x8C, 0x9C, 0x8A, 0x9A, 0x9F, 0x8E, 0x9E, // ý þ ÿ Œ œ Š š Ÿ Ž ž
-  0x83, 0x88, 0x98, 0xB4, 0xB5, 0x95, 0x8B, 0x9B, 0x99, 0x80  // ƒ ˆ ˜ ΄ μ • ₍ ₎ ™ �
+  0x83, 0x88, 0x98, 0xB4, 0xB5, 0x95, 0x8B, 0x9B, 0x99, 0x80, // ƒ ˆ ˜ ΄ μ • ₍ ₎ ™ �
 };
 
-static const uint16 *UNICODES[] = { LCS_UNICODES, VCS_UNICODES };
-static const uint8 *GAMECODES[] = { LCS_GAMECODES, VCS_GAMECODES };
-static const array_size CHARMAP_LENS[] = {
+static const uint16 *UNICODES[GTA_TOTAL_GAMES] = { LCS_UNICODES, VCS_UNICODES };
+static const uint8 *GAMECODES[GTA_TOTAL_GAMES] = { LCS_GAMECODES, VCS_GAMECODES };
+static const array_size CHARMAP_LENS[GTA_TOTAL_GAMES] = {
   ARRAY_SIZE(LCS_UNICODES),
   ARRAY_SIZE(VCS_UNICODES),
 };
@@ -200,7 +205,25 @@ static wchar UnicodeToGameChar(uint32 unicode, const uint16 *unicodes,
     array_uidx mid = low + (high - low) / 2;
 
     if (unicodes[mid] == unicode)
+    {
+      // TODO: ugly and hacky solution to output the unique lcs jp button codes
+      // there must be a better way to do this...
+      if ( GameManager.gameEboot == GTA_LCS_ULJM05255_1_01 )
+      {
+        switch (unicode)
+        {
+          case LCS_U16_TRIANGLE:
+            return LCS_JP_INTERNAL_TRIANGLE;
+          case LCS_U16_SQUARE:
+            return LCS_JP_INTERNAL_SQUARE;
+          case LCS_U16_CROSS:
+            return LCS_JP_INTERNAL_CROSS;
+          case LCS_U16_CIRCLE:
+            return LCS_JP_INTERNAL_CIRCLE;
+        }
+      }
       return gamecodes[mid];
+    }
 
     if (unicodes[mid] < unicode)
       low = mid + 1;
@@ -1018,6 +1041,27 @@ static bool FindPatchLCS(uaddr addr) {
     CFont_PrintStringLCS = (void(*)(float x, float y, wchar *s, int* unk))(addr);
     return true;
   }
+
+  // NOTE: not needed for now, also needs pattern for VCS
+  // /*************************************
+  //  * ULUS-10041 v1.05 | 
+  //  * ULUS-10041 v3.00 | 
+  //  * ULES-00182 v1.00 | 
+  //  * ULES-00182 v2.00 | 
+  //  * ULES-00151 v1.05 | 
+  //  * ULES-00151 v2.00 | 
+  //  * ULES-00151 v3.00 | 
+  //  * ULES-00151 v4.00 | 
+  //  * ULJM-05255 v1.01 | 
+  //  * ULET-00361 v0.02 | 
+  //  * ULET-00362 v0.01 | 
+  //  * ULUX-80146 v0.02 | 
+  //  **************************************/
+  // if( !CMessages_InsertPlayerControlKeysInString && _lw(addr + 0x5C) == 0x28850100 && (_lw(addr + 0x80) == 0x27B6024C || /* JP */ _lw(addr + 0x80) == 0x27B6023C) && _lw(addr + 0x1B4) == 0x3273FFFF) { // 
+  //   PATCH_LOG("blitn: 0x%08X (0x%08X) -> CMessages::InsertPlayerControlKeysInString", FROMTEXTADDR(addr), addr);
+  //   CMessages_InsertPlayerControlKeysInString = (void(*)(wchar *src))(addr);
+  //   return true;
+  // }
 
   /*************************************
    * ULUS-10041 v1.05 | 0x002CFEE8 | OK!
