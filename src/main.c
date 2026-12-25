@@ -55,15 +55,6 @@
 
 PSP_MODULE_INFO(PLUGIN_NAME, PSP_MODULE_USER, PLUGIN_VERSION_MAJOR, PLUGIN_VERSION_MINOR);
 
-// Newlib sucks
-// This removes the mysterious sceIoInet and Mutex nids
-// (which aren't being used at all by our plugin, but the linker is importing them anyways)
-PSP_DISABLE_NEWLIB_SOCKET_SUPPORT();
-PSP_DISABLE_NEWLIB_PIPE_SUPPORT();
-PSP_DISABLE_NEWLIB_TIMEZONE_SUPPORT();
-PSP_DISABLE_NEWLIB_CWD_SUPPORT();
-PSP_DISABLE_NEWLIB();
-
 /// settings
 const uint32 menuopendelay        = tomsec(2);  // wait ~2 seconds before showing menu & applying after spawning
 uint16 showoptions                = 12;    // the number of options / lines that should be displayed at once

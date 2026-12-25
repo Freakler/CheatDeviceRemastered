@@ -407,8 +407,8 @@ void DataPool_ResetPtr(DataPool *pool)
   pool->used = 0;
 }
 
-// TODO: Remove this (it's here cause of newlib math -_-)
-// Don't take this off, otherwise plugin bloats by like 20KB (annoying linker)
+// TODO: Remove this (it's here cause of lm shit -_-)
+// Don't take this off
 int errno;
 int *__errno (void)
 {

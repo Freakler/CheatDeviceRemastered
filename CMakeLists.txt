@@ -89,16 +89,42 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  ansic
   minIni
   StoriesRWSDK
   pspsystemctrl_user
   pspctrl
   pspmalloc
+  psprtc
+)
+
+
+set(CURR_GCC_SPECS "${CMAKE_CURRENT_BINARY_DIR}/gcc-specs")
+
+# We need to overwrite the gcc specs in order
+# to not include useless libraries
+# (e.g: inet stuff with -lpspnet_inet and -lpspnet_resolver)
+# (yes PSPSDK should potentially include something like this instead of
+# the prxspecs it currently has, but it is what it is)
+file(WRITE "${CURR_GCC_SPECS}"
+
+  # compiler-runtime libraries for GCC to manage
+  "*libgcc:\n"
+
+  # only need gcc
+  "-lgcc\n"
+
+  "\n"
+
+  # libraries GCC will add automatically
+  "*lib:\n" 
+
+  # we'll include math, libansic and some general psp sdk stuff
+  # really the bare minimum for this project
+  "-lm -lansic -lpspmodinfo -lpspuser\n"
 )
 
 target_link_options(${PROJECT_NAME} PRIVATE
-  -specs=${PSPDEV}/psp/sdk/lib/prxspecs
+  -specs=${CURR_GCC_SPECS}
   -Wl,-q,-T${PSPDEV}/psp/sdk/lib/linkfile.prx
   ${PSPDEV}/psp/sdk/lib/prxexports.o
   -Wl,-zmax-page-size=128
