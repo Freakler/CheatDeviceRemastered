@@ -5171,18 +5171,25 @@ void draw() { // called by hijacked game function
     drawStringNoTVarg(ALIGN_FREE, FONT_NAMES, SIZE_BIG, SHADOW_ON, speedo_x, 245.0f, WHITE, gear);
   }
 
+  const bool textboxShowing = isTextboxShowing();
 
   /// free Memory (when enabled)
-  if( flag_draw_MEM && !flag_menu_running && !flag_draw_DEBUG && !isTextboxShowing() ) {
-    drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 8.0f, 5.0f, WHITE, "MEM:");
-    drawStringNoTVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 48.0f, 5.0f, memory_main_free < MiB(4) ? (memory_main_free < KiB(150) ? (memory_main_free < KiB(100) ? (memory_main_free < KiB(50) ? RED : ORANGE) : YELLOW) : GREEN) : CYAN, SIZESTR(memory_main_free));
+  if( flag_draw_MEM && !flag_menu_running && !flag_draw_DEBUG ) {
+    if ( !textboxShowing ) drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 8.0f, 5.0f, WHITE, "MEM:");
+
+    // Show Memory at the side (like menu) if textbox is currently being shown
+    const Vector2D position = { textboxShowing ? 469.f : 48.0f, textboxShowing ? 80.0f : 5.0f };
+    drawStringNoTVarg(textboxShowing ? ALIGN_RIGHT : ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, position.x, position.y, memory_main_free < MiB(4) ? (memory_main_free < KiB(150) ? (memory_main_free < KiB(100) ? (memory_main_free < KiB(50) ? RED : ORANGE) : YELLOW) : GREEN) : CYAN, SIZESTR(memory_main_free));
   }
 
 
   /// FPS indicator (when enabled)
-  if( flag_draw_FPS && !flag_menu_running && !flag_draw_DEBUG && !isTextboxShowing() ) {
-    drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 8.0f, 5.0f + (flag_draw_MEM ? row_spacing : 0), WHITE, "FPS:");
-    drawStringNoT(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 43.0f, 5.0f + (flag_draw_MEM ? row_spacing : 0), fps < 57.0f ? (fps < 27.0f ? (fps < 20.0f ? (fps < 15.0f ? RED : ORANGE) : YELLOW) : GREEN) : CYAN, "%.0f", fps);
+  if( flag_draw_FPS && !flag_menu_running && !flag_draw_DEBUG ) {
+    if ( !textboxShowing ) drawStringNoVarg(ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, 8.0f, 5.0f + (flag_draw_MEM ? row_spacing : 0), WHITE, "FPS:");
+
+    // Show Memory at the side (like menu) if textbox is currently being shown
+    const Vector2D position = { textboxShowing ? 469.f : 43.0f, textboxShowing ? 80.0f : 5.0f };
+    drawStringNoT(textboxShowing ? ALIGN_RIGHT : ALIGN_FREE, FONT_DIALOG, SIZE_NORMAL, SHADOW_OFF, position.x, position.y + (flag_draw_MEM ? row_spacing : 0), fps < 57.0f ? (fps < 27.0f ? (fps < 20.0f ? (fps < 15.0f ? RED : ORANGE) : YELLOW) : GREEN) : CYAN, "%.0f", fps);
   }
 
 
