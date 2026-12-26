@@ -1248,20 +1248,18 @@ static void userscript_run(u8str currentfile)
     }
 
     /// clean string
-    for( array_uidx i = 0; i < SCRIPTLINELGT-1; i++ )
+    for( array_uidx i = 0; i < SCRIPTLINELGT-1 && readbuf[i] != '\0'; i++ )
     {
-      /// replace tabs
-      if( readbuf[i] == '\t' ) readbuf[i] = ' ';
-
-      /// remove following comments
-      else if( readbuf[i] == '/' && readbuf[i+1] == '/' ) readbuf[i] = '\0';
-
-      /// remove new line
-      else if( readbuf[i] == '\r' || readbuf[i] == '\n') readbuf[i] = '\0';
+      if( readbuf[i] == '\t' ) readbuf[i] = ' '; // replace tabs
+      else if( readbuf[i] == '/' && readbuf[i+1] == '/' ) readbuf[i] = '\0'; // skip comments
+      else if( readbuf[i] == '\r' || readbuf[i] == '\n' ) readbuf[i] = '\0'; // remove newlines
     }
 
+    usize len = strlen(linehandle);
+    if( len == 0 ) continue; // skip empty line
+
     /// check type of row
-    if( linehandle[4] == ':' && linehandle[5] == ' ' ) // operation (eg: "024C: request_model 172")
+    if( len > 5 && linehandle[4] == ':' && linehandle[5] == ' ' ) // operation (eg: "024C: request_model 172")
     {
       opcodessinceif++;
       usize counter = 0;
