@@ -5049,7 +5049,6 @@ void load_defaults() { // set all cheats to default value (values from main_menu
 
   for( usize i = 0; i < main_menu_size; i++ ) {
     if( main_menu[i].conf_id != 0 && main_menu[i].def_stat != -1 ) {
-      DEBUG_LOG("%lu: for: '0x%04X'", getGametime(), main_menu[i].conf_id);
       main_menu[i].function(FUNC_CI(FUNC_SET, .category = main_menu[i].cat), main_menu[i].def_stat, 0xDEADBEEF); // set def_stat from CDRMenuItem  -> the cheats have to reset themself to default value
       ///arg2: is default_value of cheat but is set inside FUNC_SET if necessary
     }
@@ -9078,14 +9077,17 @@ void *max_armor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 default
  **************************************************************************************************************************************/
 void *unlimited_sprinting(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
-  static bool locked_bool = false;
+  static bool locked = false;
 
   switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
-      return (int*)(status || locked_bool);
+      return (int*)(status || locked);
+
+    case FUNC_GET_VALUE:
+      return (int*)(locked);
 
     case FUNC_GET_STRING:
-      snprintf(retbuf, sizeof(retbuf), BOOLSTRCUSTOM(locked_bool, " (Locked)", ""));
+      snprintf(retbuf, sizeof(retbuf), BOOLSTRCUSTOM(locked, " (Locked)", ""));
       return (void*)retbuf;
 
     case FUNC_CHECK:
@@ -9093,14 +9095,14 @@ void *unlimited_sprinting(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
       break;
 
     case FUNC_APPLY:
-      if ( locked_bool ) setUnlimitedSprintStatus(true);
+      if ( locked ) setUnlimitedSprintStatus(true);
       break;
 
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           unlimsprint_disable:
-          locked_bool = false;
+          locked = false;
           status = false;
         } else status = true;
 
@@ -9108,7 +9110,7 @@ void *unlimited_sprinting(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
       }
 
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) && status ) { // CROSS
-        locked_bool = !locked_bool;
+        locked = !locked;
       }
 
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
@@ -9120,8 +9122,11 @@ void *unlimited_sprinting(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
       }
       break;
 
-    case FUNC_SET: // TODO: not used currently
-      status = defaultStatus;
+    case FUNC_SET:
+      locked = defaultValue == 1;
+      status = locked || defaultStatus != 0;
+      if (!status)
+        status = getUnlimitedSprintStatus();
       if( pplayer && !status ) // check if game in playable state
         goto unlimsprint_disable;
       break;
@@ -9135,14 +9140,17 @@ void *unlimited_sprinting(MenuItemFuncCallInfo callInfo, bool defaultStatus, int
 
 void *unlimited_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
-  static bool locked_bool = false;
+  static bool locked = false;
 
   switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
-      return (int*)(status || locked_bool);
+      return (int*)(status || locked);
+
+    case FUNC_GET_VALUE:
+      return (int*)(locked);
 
     case FUNC_GET_STRING:
-      snprintf(retbuf, sizeof(retbuf), BOOLSTRCUSTOM(locked_bool, " (Locked)", ""));
+      snprintf(retbuf, sizeof(retbuf), BOOLSTRCUSTOM(locked, " (Locked)", ""));
       return (void*)retbuf;
 
     case FUNC_CHECK:
@@ -9150,14 +9158,14 @@ void *unlimited_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
       break;
 
     case FUNC_APPLY:
-      if ( locked_bool ) setUnlimitedSwimStatus(true);
+      if ( locked ) setUnlimitedSwimStatus(true);
       break;
 
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           unlimswim_disable:
-          locked_bool = false;
+          locked = false;
           status = false;
         } else status = true;
 
@@ -9165,7 +9173,7 @@ void *unlimited_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
       }
 
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) && status ) { // CROSS
-        locked_bool = !locked_bool;
+        locked = !locked;
       }
 
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
@@ -9177,8 +9185,11 @@ void *unlimited_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
       }
       break;
 
-    case FUNC_SET: // TODO: not used currently
-      status = defaultStatus;
+    case FUNC_SET:
+      locked = defaultValue == 1;
+      status = locked || defaultStatus != 0;
+      if (!status)
+        status = getUnlimitedSprintStatus();
       if( pplayer && !status )// check if game in playable state
         goto unlimswim_disable;
       break;
@@ -9192,14 +9203,17 @@ void *unlimited_swimming(MenuItemFuncCallInfo callInfo, bool defaultStatus, int3
 
 void *fireproof_cheat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
-  static bool locked_bool = false;
+  static bool locked = false;
 
   switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
-      return (int*)(status || locked_bool);
+      return (int*)(status || locked);
+
+    case FUNC_GET_VALUE:
+      return (int*)(locked);
 
     case FUNC_GET_STRING:
-      snprintf(retbuf, sizeof(retbuf), BOOLSTRCUSTOM(locked_bool, " (Locked)", ""));
+      snprintf(retbuf, sizeof(retbuf), BOOLSTRCUSTOM(locked, " (Locked)", ""));
       return (void*)retbuf;
 
     case FUNC_CHECK:
@@ -9207,14 +9221,14 @@ void *fireproof_cheat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
       break;
 
     case FUNC_APPLY:
-      if ( locked_bool ) setFireproofStatus(true);
+      if ( locked ) setFireproofStatus(true);
       break;
 
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
         if( status ) {
           fireproof_disable:
-          locked_bool = false;
+          locked = false;
           status = false;
         } else status = true;
 
@@ -9222,7 +9236,7 @@ void *fireproof_cheat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
       }
 
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.RunAlternativeItemFunction) && status ) { // CROSS
-        locked_bool = !locked_bool;
+        locked = !locked;
       }
 
       else if( Control.WasPressedThisFrame(Control.config.controlsMenu.OpenWithHexEditor) ) {
@@ -9234,8 +9248,11 @@ void *fireproof_cheat(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
       }
       break;
 
-    case FUNC_SET: // TODO: not used currently
-      status = defaultStatus;
+    case FUNC_SET:
+      locked = defaultValue == 1;
+      status = locked || defaultStatus != 0;
+      if (!status)
+        status = getUnlimitedSprintStatus();
       if( pplayer && !status )// check if game in playable state
         goto fireproof_disable;
       break;

@@ -512,8 +512,6 @@ func_stat load_config() { // loads menu defaults if config value not found (do w
   for( array_uidx i = 0; i < main_menu_size; i++ ) {
     if( (GameManager.game == GTA_LCS && main_menu[i].LC) || (GameManager.game == GTA_VCS && main_menu[i].VC) ) { // only if this is meant for the game version
 
-      CONFIG_LOG("for: 0x%04X", main_menu[i].conf_id);
-
       if( main_menu[i].def_stat != -1 ) {
 
         /// CHEATS //////////////////////////////
