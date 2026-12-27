@@ -32,6 +32,7 @@
 #include "main.h"
 #include "versioning.h"
 #include "putils.h"
+#include "platform.h"
 
 #if LOGGING
 
@@ -40,9 +41,11 @@ static u8str LogTypeToString[] =
   "DEBUG", "INFO ", "WARNG", "ERROR", "PATCH", "MEMRY", "USRSC", "GAME ", "CONFG"
 };
 
+static bool AbleToLog = true;
+
 void Log(LogLevel level, const char *fileName, uint32 lineNumber, u8str message, ...)
 {
-  if ( STR_EMPTY(message) ) return;
+  if ( !AbleToLog || STR_EMPTY(message) ) return;
 
   u8char finalMessage[LOG_MESSAGE_MAX_LENGTH/2];
   u8char formattedMessage[LOG_MESSAGE_MAX_LENGTH];
@@ -53,8 +56,45 @@ void Log(LogLevel level, const char *fileName, uint32 lineNumber, u8str message,
 
   snprintf(formattedMessage, sizeof(formattedMessage), "[" PLUGIN_NAME "] [%s:%lu, %s]: %s\n", fileName, lineNumber, LogTypeToString[level], finalMessage);
 
-  SceUID stdoutFileno = (level == LOG_ERROR) ? sceKernelStderr() : sceKernelStdout();
-  sceIoWrite(stdoutFileno, formattedMessage, strlen(formattedMessage));
+  bool WriteLogToConsole = false;
+
+  switch (PlatformManager.CFW.type)
+  {
+    case CFW_NONE:
+      WriteLogToConsole = PlatformManager.Platform.type == PLTF_PPSSPP;
+      break;
+
+    // case CFW_ARK5: // Would be nice mr Acid_Snake :)
+    case CFW_EPINEPHRINE: // Through TTY redirection
+      WriteLogToConsole = true;
+      break;
+
+    default:
+      WriteLogToConsole = false;
+      break;
+  }
+
+  SceUID fd;
+
+  if ( WriteLogToConsole )
+  {
+    fd = (level == LOG_ERROR) ? sceKernelStderr() : sceKernelStdout();
+  }
+  else
+  {
+    fd = sceIoOpen(PLUGIN_LOGS_FILE, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+    if ( fd < 0 )
+    {
+      AbleToLog = false; // No logs!
+      return;
+    }
+  }
+  
+  sceIoWrite(fd, formattedMessage, strlen(formattedMessage));
+  if ( !WriteLogToConsole )
+  {
+    sceIoClose(fd);
+  }
 }
 
 #endif

@@ -97,6 +97,11 @@
 #define PLUGIN_NAMES_GAME_FILE        PLUGIN_NAMES_PATH       "%s.ini" // LCS or VCS is added at runtime
 #endif
 
+#if LOGGING
+#define PLUGIN_LOGS_PATH              PLUGIN_ASSETS_PATH      "logs/"
+#define PLUGIN_LOGS_FILE              PLUGIN_LOGS_PATH        "latest.log"
+#endif
+
 /**********************************************************************************************************************/
 
 typedef union

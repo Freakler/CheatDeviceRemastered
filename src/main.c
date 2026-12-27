@@ -6199,7 +6199,18 @@ int module_start(SceSize args UNUSED, void *argp UNUSED) {
   /// create basefolder
   makedirs(PLUGIN_ASSETS_PATH); // recursively create the path until "assets/"
 
+  // create logs folder
+  #if LOGGING
+  if ( !doesDirExist(PLUGIN_LOGS_PATH) )
+    sceIoMkdir(PLUGIN_LOGS_PATH, 0777);
+
+  if ( doesFileExist(PLUGIN_LOGS_FILE) ) // Remove at startup
+    sceIoRemove(PLUGIN_LOGS_FILE);
+  #endif
+
   /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// ///
+
+  PlatformManager.Initialise();
 
   INFO_LOG("Starting " PLUGIN_NAME " " PLUGIN_VERSION);
   DEBUG_LOG("args: %i, argp: %s", args, (u8str)argp);
@@ -6212,7 +6223,6 @@ int module_start(SceSize args UNUSED, void *argp UNUSED) {
   }
   #endif
 
-  PlatformManager.Initialise();
   INFO_LOG("Running on %s", PlatformManager.fullName);
 
   /// check PPSSPP

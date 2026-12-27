@@ -41,12 +41,7 @@ bool doesFileExist(const u8str path)
 {
   SceIoStat stat; memset(&stat, 0, sizeof(SceIoStat));
 
-  if ( sceIoGetstat(path, &stat) < 0 ) {
-    DEBUG_LOG("doesFileExist('%s') -> false", path);
-    return false;
-  }
-
-  DEBUG_LOG("doesFileExist('%s') -> %s", path, BOOLSTR(FIO_SO_ISREG(stat.st_attr)));
+  if ( sceIoGetstat(path, &stat) < 0 ) return false;
 
   return FIO_SO_ISREG(stat.st_attr);
 }
@@ -56,12 +51,7 @@ bool doesDirExist(const u8str path)
 {
   SceIoStat stat; memset(&stat, 0, sizeof(SceIoStat));
 
-  if ( sceIoGetstat(path, &stat) < 0 ) {
-    DEBUG_LOG("doesDirExist('%s') -> false", path);
-    return false;
-  }
-
-  DEBUG_LOG("doesDirExist('%s') -> %s", path, BOOLSTR(FIO_SO_ISDIR(stat.st_attr)));
+  if ( sceIoGetstat(path, &stat) < 0 ) return false;
 
   return FIO_SO_ISDIR(stat.st_attr);
 }
