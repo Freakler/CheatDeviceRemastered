@@ -176,19 +176,31 @@ static CFWType GetCFWType()
 {
   if ( PlatformManager.Platform.type == PLTF_PPSSPP ) return CFW_NONE;
 
-  int32 SESysConfigMagic[2]; int configExRet;
+  SEConfig SESysConfigMagic = {0};
 
   // Only get needed magic values (sizeof(SEConfig) errors out on Epinephrine)
-  if ( configExRet = sctrlSEGetConfigEx((SEConfig*)&SESysConfigMagic, sizeof(SESysConfigMagic)), configExRet != 0 )
+  if ( sctrlSEGetConfigEx(&SESysConfigMagic, sizeof(uint32) * 2) != 0 )
+    return CFW_UNKNOWN; // No cfw or really really old one?
+
+  // some ARK-5 versions actively check size and refuse to copy config if size != SEConfigARK (why Acid_Snake????)
+  // and for some reason Acid_Snake decided to return 0 even though nothing was copied, lol
+  // https://github.com/PSP-Arkfive/ARK-5/blob/14555ded750776e05b5915a2da2e34586e1f7043/SystemControl/src/sctrl_se.c#L73
+  if ( SESysConfigMagic.ark.magic == 0 )
   {
-    ERROR_LOG("sctrlSEGetConfigEx == 0x%08X", configExRet); // No cfw or really really old one?
+    if ( sctrlSEGetConfigEx(&SESysConfigMagic, sizeof(SEConfigARK)) != 0 )
+      return CFW_UNKNOWN; // Other CFW possibly?
+
+    if ( SESysConfigMagic.ark.magic == ARK_CONFIG_MAGIC && sctrlHENFindFunction("SystemControl", "ArkCtrl", ARK_CONFIG_MAGIC) != 0 )
+      return CFW_ARK5;
+
     return CFW_UNKNOWN;
   }
 
-  if ( SESysConfigMagic[0] == SECONFIG_MAGIC_PRO ) return CFW_PRO; // PRO to PRO-C2
-  if ( SESysConfigMagic[0] == SECONFIG_MAGIC_M33 ) return CFW_M33; // M33
-  if ( SESysConfigMagic[0] == SECONFIG_MAGIC_EPI1 && SESysConfigMagic[1] == SECONFIG_MAGIC_EPI2 ) return CFW_EPINEPHRINE; // Epinephrine v8+
-  if ( SESysConfigMagic[0] == (int32)ARK_CONFIG_MAGIC )
+  if ( SESysConfigMagic.pro.magic == SECONFIG_MAGIC_PRO )  return CFW_PRO;         // PRO to PRO-C2
+  if ( SESysConfigMagic.m33.magic == SECONFIG_MAGIC_M33 )  return CFW_M33;         // M33
+  if ( SESysConfigMagic.lme.magic == SECONFIG_MAGIC_LME )  return CFW_ME;          // ME
+  if ( IS_ADR_SECONFIG(&SESysConfigMagic) )                return CFW_EPINEPHRINE; // Epinephrine v8+
+  if ( SESysConfigMagic.ark.magic == ARK_CONFIG_MAGIC )
   {
     if ( sctrlHENFindFunction("SystemControl", "ArkCtrl", ARK_CONFIG_MAGIC)             != 0 ) return CFW_ARK5; // ARK-5
     if ( sctrlHENFindFunction("SystemControl", "SystemCtrlForUser", ARK_CONFIG_MAGIC)   != 0 ) return CFW_ARK4; // ARK-4
@@ -198,7 +210,6 @@ static CFWType GetCFWType()
 
   // https://wololo.net/talk/viewtopic.php?t=7973
   if ( sctrlHENFindFunction("SystemControl", "VshCtrlLib", 0xFD26DA72)          != 0 ) return CFW_TN; // TN
-  if ( sctrlHENFindFunction("SystemControl", "SystemCtrlForKernel", 0x221400A6) != 0 ) return CFW_ME; // ME
 
   const int SEVer = sctrlSEGetVersion();
 
