@@ -61,25 +61,26 @@ uint16 showoptions                = 12;    // the number of options / lines that
 static const float row_spacing    = 15.0f; // pixels between rows
 
 /// flags (shouldn't be set here)
-uint8 flag_menu_start    = 0;     // menu will be started automatically like the original (2 for don't-eat-keys mode)
-bool flag_menu_show      = false; // menu is allowed to be opened / shown boolean (don't set here)
-bool flag_menu_running   = false; // menu is currently running boolean (don't set here)
-bool flag_coll_cats      = false; // makes categories become collapseable
-bool flag_ui_blocking    = false; // block UI elements like map & hud for a cleaner look when menu is displayed
-bool flag_use_legend     = false; // display the legend box on the bottom of the screen
-bool flag_use_cataltfont = false; // makes categories use a different font to make them stick out
-bool flag_use_liveconfig = false; // config will be written to everytime the menu is closed (#if CONFIG)
-bool flag_draw_FPS       = false; // draw FPS counter bool
-bool flag_draw_MEM       = false; // draw memory usage (main free)
-bool flag_draw_DEBUG     = false; // draw Debug monitor bool
-bool flag_draw_DBGVALS   = false; // draw Debug values bool
-bool flag_draw_COORDS    = false; // draw player coordinates bool
-bool flag_draw_SPEEDO    = false; // draw speedometer and gear monitor bool
-bool flag_draw_welcomsg  = false; // lets the welcome message appear after spawning the first time
-bool flag_draw_memwarn   = false; // displays a low memory warning message when running low
-uint8 flag_customusic    = 0;     // number of custom tracks found for custom music cheat
-bool flag_hudwashidden   = false; // keeps track of previously hidden HUD (for re-enabling if necessary)
-bool flag_mapwashidden   = false; // keeps track of previously hidden MAP (for re-enabling if necessary)
+uint8 flag_menu_start       = 0;     // menu will be started automatically like the original (2 for don't-eat-keys mode)
+bool  flag_menu_show        = false; // menu is allowed to be opened / shown boolean (don't set here)
+bool  flag_menu_running     = false; // menu is currently running boolean (don't set here)
+bool  flag_coll_cats        = false; // makes categories become collapseable
+bool  flag_ui_blocking      = false; // block UI elements like map & hud for a cleaner look when menu is displayed
+bool  flag_use_legend       = false; // display the legend box on the bottom of the screen
+bool  flag_use_cataltfont   = false; // makes categories use a different font to make them stick out
+bool  flag_use_liveconfig   = false; // config will be written to everytime the menu is closed (#if CONFIG)
+bool  flag_draw_FPS         = false; // draw FPS counter bool
+bool  flag_draw_MEM         = false; // draw memory usage (main free)
+bool  flag_draw_DEBUG       = false; // draw Debug monitor bool
+bool  flag_draw_DBGVALS     = false; // draw Debug values bool
+bool  flag_draw_COORDS      = false; // draw player coordinates bool
+bool  flag_draw_SPEEDO      = false; // draw speedometer and gear monitor bool
+bool  flag_draw_welcomsg    = false; // lets the welcome message appear after spawning the first time
+bool  flag_draw_memwarn     = false; // displays a low memory warning message when running low
+uint8 flag_customusic       = 0;     // number of custom tracks found for custom music cheat
+bool  flag_hudwashidden     = false; // keeps track of previously hidden HUD (for re-enabling if necessary)
+bool  flag_mapwashidden     = false; // keeps track of previously hidden MAP (for re-enabling if necessary)
+bool  flag_neverfalloffbike = false; // never fall of bike status
 
 
 /// color definitions

@@ -114,6 +114,7 @@ extern bool flag_freecam;
 extern bool flag_use_cataltfont;
 extern bool flag_ui_blocking;
 extern bool flag_use_legend;
+extern bool flag_neverfalloffbike;
 
 extern uint8 L,R,UP,DOWN,LEFT,RIGHT,CROSS,CIRCLE,SQUARE,TRIANGLE,NONE;
 extern uint32 key_to_pad;
@@ -163,8 +164,6 @@ uaddr treadablesIPL_base = 0;
 
 /// later set by PatchXCS //////////////////////////
 uaddr addr_skipIntroMovie             = 0;
-uaddr addr_neverFallOffBike_rollback  = 0;
-uaddr addr_neverFallOffBike_hitobj    = 0;
 uaddr addr_worldgravity               = 0;
 uaddr addr_fpsCap                     = 0;
 uaddr addr_buttoncheat                = 0;
@@ -878,17 +877,11 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
     return true;
   }
 
-  /// never fall off bike.. when rolling backwards
-  if ( !addr_neverFallOffBike_rollback && _lw(addr-0x18) == 0x45000012 && _lw(addr-0xC) == 0x3405002C && _lw(addr - 0x4) == 0x02403825 && _lw(addr + 0x8) == 0x8E0401FC ) {
-    PATCH_LOG("0x%08X (0x%08X) -> addr_neverFallOffBike_rollback", FROMTEXTADDR(addr), addr);
-    addr_neverFallOffBike_rollback = addr; // 0x000DEF44
-    return true;
-  }
-
-  /// never fall off bike.. when hitting object
-  if ( !addr_neverFallOffBike_hitobj && _lw(addr - 0x4) == 0x34050027 && _lw(addr + 0x4) == 0x00004025 && _lw(addr + 0xB8) == 0x00000000 ) { // last one is #hacky
-    PATCH_LOG("0x%08X (0x%08X) -> addr_neverFallOffBike_hitobj", FROMTEXTADDR(addr), addr);
-    addr_neverFallOffBike_hitobj = addr; // 0x0023DBFC | ULUX -> 0x0020B2D8
+  /// CBike::KnockOffRider (for Never fall off Bike)
+  if ( !CBike_KnockOffRider && (_lw(addr - 0x4) == 0x27BD0170 || /* JP */ _lw(addr - 0x4) == 0x27BD0150) && _lw(addr + 0x18) == 0x30D300FF && _lw(addr + 0x1C) == 0x311400FF )
+  {
+    PATCH_LOG("0x%08X (0x%08X) -> CBike::KnockOffRider", FROMTEXTADDR(addr), addr);
+    HIJACK_FUNCTION(addr, CBike_KnockOffRider_Patched, CBike_KnockOffRider); // 0x0023C7CC US v3.00
     return true;
   }
 
@@ -2363,8 +2356,6 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     //TankControl = (void*)(TEXTADDR(0x02eb18));
     //HIJACK_FUNCTION(TEXTADDR(0x115cd8), testfunc_patched, testfunc);
 
-    //_sw(0x00000000, addr_neverFallOffBike_rollback);
-
     //_sw(0x460d603e, TEXTADDR(0x1674c0)); // c.le.s f12,f13
     //ClearICache(TEXTADDR(0x1674c0));
 
@@ -2601,20 +2592,11 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     return true;
   }
 
-  /// never fall off bike.. when rolling backwards
-  if ( !addr_neverFallOffBike_rollback && _lw(addr-0xC) == 0x3405002F && _lw(addr + 0x4) == 0x00004025 && _lw(addr - 0x28) == 0x3C04BF00 && _lw(addr - 0x68) == 0x00000000 ) {
-    PATCH_LOG("0x%08X (0x%08X) -> addr_neverFallOffBike_rollback", FROMTEXTADDR(addr), addr);
-    addr_neverFallOffBike_rollback = addr; // 0x000EBE8C - nop out function call
-    return true;
-  }
-
-  /// never fall off bike.. when hitting object
-  if ( !addr_neverFallOffBike_hitobj && _lw(addr - 0x54) == 0x00409025 && (_lw(addr + 0x1C) == 0x2404FFF6 || _lw(addr + 0x14) == 0x2404FFF6 ) ) { // 0x002614D4
-    /*******************************************************************
-     *  0x002614D4: 0x0C0C0345 'E...' - jal        sub_00300D14
-    *******************************************************************/
-    PATCH_LOG("0x%08X (0x%08X) -> addr_neverFallOffBike_hitobj", FROMTEXTADDR(addr), addr);
-    addr_neverFallOffBike_hitobj = addr; // 0x002614D4 - nop out function call
+  /// CBike::KnockOffRider (for Never fall off Bike)
+  if ( !CBike_KnockOffRider && _lw(addr - 0x4) == 0x27BD0030 && _lw(addr + 0x18) == 0x30D300FF && _lw(addr + 0x1C) == 0x311400FF )
+  {
+    PATCH_LOG("0x%08X (0x%08X) -> CBike::KnockOffRider", FROMTEXTADDR(addr), addr);
+    HIJACK_FUNCTION(addr, CBike_KnockOffRider_Patched, CBike_KnockOffRider); // 0x00300D14 US v1.03
     return true;
   }
 
@@ -5745,61 +5727,24 @@ void *fps_cap(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultVa
 
 /** Never fall off bikes **********************************************************************************************************
  *
- * Completion:   96% :|
+ * Completion:   100% Done! :D
  *
- * TODO:     - maybe check in noped game function for pplayer vs pped -> no need for FUNC_APPLY block
- *
- * Notes:     - Original cheat had 1 more nop'ed memory location though?
- *         - When you are on bike other bike peds can't fall off either!
-          -> whole FUNC_APPLY block is only to re-enable checks for traffic bikr peds when you are on foot or on none-bike
+ * Notes: Check out CBike_KnockOffRider_Patched
  *********************************************************************************************************************************/
 void *neverfalloffbike(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static bool status;
-  static u32 backup = 0;
 
   switch( callInfo.callType ) {
     case FUNC_GET_STATUS:
       return (int*)status;
 
-    case FUNC_APPLY: // see notes
-      if( pcar && pcar_type == VEHICLE_BIKE )  {
-        if( backup == 0 ) backup = _lw(addr_neverFallOffBike_rollback); // backup jal reference for restoring
-        _sw(0x00000000, addr_neverFallOffBike_rollback); // don't fall off when rolling backwards
-        _sw(0x00000000, addr_neverFallOffBike_hitobj); // don't fall off bike when hitting object
-      } else {
-        if( backup != 0 ) {
-          _sw(backup, addr_neverFallOffBike_rollback); // fall off when rolling backwards
-          _sw(backup, addr_neverFallOffBike_hitobj); // fall off bike when hitting object
-        }
-      }
-      ClearICache(addr_neverFallOffBike_rollback);
-      ClearICache(addr_neverFallOffBike_hitobj);
-      break;
-
     case FUNC_READ_INPUT:
       if( Control.WasPressedThisFrame(Control.config.controlsMenu.InteractItem) ) { // CROSS
-        if( status ) { // disable
-          neverfalloffbike_disable:
-          if( backup != 0 ) {
-            _sw(backup, addr_neverFallOffBike_rollback); // fall off when rolling backwards
-            _sw(backup, addr_neverFallOffBike_hitobj); // fall off bike when hitting object
-            status = false;
-          }
-        } else { // enable
-          neverfalloffbike_enable:
-          if( backup == 0 ) backup = _lw(addr_neverFallOffBike_rollback); // backup jal reference for restoring
-          _sw(0x00000000, addr_neverFallOffBike_rollback); // don't fall off when rolling backwards
-          _sw(0x00000000, addr_neverFallOffBike_hitobj); // don't fall off bike when hitting object
-          status = true;
-        }
-        ClearICache(addr_neverFallOffBike_rollback);
-        ClearICache(addr_neverFallOffBike_hitobj);
+        flag_neverfalloffbike = status = !status;
       } break;
 
     case FUNC_SET:
-      status = defaultStatus;
-      if( status ) goto neverfalloffbike_enable; // TODO: change this
-      else goto neverfalloffbike_disable; // TODO: change this
+      flag_neverfalloffbike = status = defaultStatus;
       break;
 
     default:
@@ -12473,4 +12418,17 @@ void CHud_DrawArmourBar_VCS_Patched(void *param_1)
   }
 
   CHud_DrawArmourBar_VCS(param_1);
+}
+
+void (*CBike_KnockOffRider)(void * this, uint32 weaponType, uint8 direction, CPed * ped, bool bGetBackOn);
+void CBike_KnockOffRider_Patched(void * this, uint32 weaponType, uint8 direction, CPed * ped, bool bGetBackOn)
+{
+  DEBUG_LOG("this: 0x%08X, weaponType: %lu, direction: %u, ped: 0x%08X, bGetBackOn: %s", (uaddr)this, weaponType, direction, (uaddr)ped, BOOLSTR(bGetBackOn));
+
+  // weaponType == 0 -> player exited the bike intentionally at a high speed
+  // for VCS, when weaponType == 0, if we return early, the player locks up, sometimes next to the bike (for some reason)
+  if (flag_neverfalloffbike && (uaddr)ped == pplayer && weaponType != 0)
+    return; // Keep the player on the bike
+
+  CBike_KnockOffRider(this, weaponType, direction, ped, bGetBackOn);
 }
