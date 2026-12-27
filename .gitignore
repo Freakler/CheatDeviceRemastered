@@ -1,7 +1,12 @@
-build
+# Directories
 .vscode
+build
+log
+logs
+internal
+
+# File types
 *.o
 *.prx
 *.elf
 *.cfg
-internal
