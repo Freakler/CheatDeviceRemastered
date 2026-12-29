@@ -1536,9 +1536,11 @@ void SetPlayerPosition(float x, float y, float z)
   SetPositionTargetY = y; // Save y for SetPlayerPositionFix
   SetPositionTargetZ = z; // Save z for SetPlayerPositionFix
 
-  SCM_SetFadeColor(BLACK); // Might be overwritten by the respawn white fade, so we always set it black
-  SCM_FadeIn(FadeTimeWait);
+  // This needs to be this order as the scripts are actually run from last to first
   CustomScriptExecute(&SetPositionScript);
+  SCM_FadeIn(FadeTimeWait);
+  SCM_SetFadeColor(BLACK); // Might be overwritten by the respawn white fade, so we always set it black
+  SCM_SetMusicFades(false);
   FixPlayerPositionVehicleTimer = getGametime();
 }
 
@@ -1595,6 +1597,7 @@ void SetPlayerPositionFix()
   {
     SCM_SetCameraBehindPlayer();
     SCM_FadeOut(FadeTimeWait);
+    SCM_SetMusicFades(true);
     return;
   }
 
@@ -1620,9 +1623,11 @@ void SetPlayerPositionFix()
     SetPositionScriptFixVehicleSetupDone = true;
   }
 
-  SCM_FadeOut(FadeTimeWait);
-  CustomScriptExecute(&SetPositionScriptFixVehicle);
+  // This needs to be this order as the scripts are actually run from last to first
   SCM_SetCameraBehindPlayer();
+  CustomScriptExecute(&SetPositionScriptFixVehicle);
+  SCM_FadeOut(FadeTimeWait);
+  SCM_SetMusicFades(true); // Reset to default
 }
 
 /// Pedestrian ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -3545,9 +3550,9 @@ void SCM_SetFadeColor(CRGBA color)
   SCMScript SetFadeColorScript =
   {
     0x6E, 0x01,       // 016E / 00C8: set_fading_colour
-    0x08, 0x00, 0x00, // short, r
-    0x08, 0x00, 0x00, // short, g
-    0x08, 0x00, 0x00, // short, b
+    0x08, 0x00, 0x00, // short, r (to be replaced)
+    0x08, 0x00, 0x00, // short, g (to be replaced)
+    0x08, 0x00, 0x00, // short, b (to be replaced)
 
     0x4E, 0x00  // 004E / 0023: terminate_this_script
   }; static bool SetFadeColorScriptSetupDone = false;
@@ -3668,4 +3673,37 @@ void SCM_SetCameraBehindPlayer()
   }
 
   CustomScriptExecute(&SetCameraBehindPlayerScript);
+}
+
+void SCM_SetMusicFades(bool fades)
+{
+  /*** LCS ***************************************************
+  * 0441: set_music_does_fade fades
+  * 004E: terminate_this_script
+  **** VCS ***************************************************
+  * 02A0: set_music_does_fade fades
+  * 0023: terminate_this_script
+  ***********************************************************/
+  SCMScript SetMusicFadesScript =
+  {
+    0x41, 0x04, // 0441 / 02A0: set_music_does_fade
+    0x07, 0x00, // byte, fades (to be replaced)
+
+    0x4E, 0x00  // 004E / 0023: terminate_this_script
+  }; static bool SetMusicFadesScriptSetupDone = false;
+
+  if ( !SetMusicFadesScriptSetupDone )
+  {
+    if ( GameManager.game == GTA_VCS )
+    {
+      WriteUnaligned(uint16, (uaddr)&SetMusicFadesScript[0],  0x02A0); // set_music_does_fade
+      WriteUnaligned(uint16, (uaddr)&SetMusicFadesScript[4],  0x0023); // terminate_this_script
+    }
+
+    SetMusicFadesScriptSetupDone = true;
+  }
+
+  Write(bool, (uaddr)&SetMusicFadesScript[3], fades);
+
+  CustomScriptExecute(&SetMusicFadesScript);
 }

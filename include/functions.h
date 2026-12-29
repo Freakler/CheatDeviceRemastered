@@ -450,5 +450,6 @@ extern void SCM_SetFadeColor(CRGBA color);
 extern void SCM_FadeIn(uint16 ms);
 extern void SCM_FadeOut(uint16 ms);
 extern void SCM_SetCameraBehindPlayer();
+extern void SCM_SetMusicFades(bool fades);
 
 #endif
