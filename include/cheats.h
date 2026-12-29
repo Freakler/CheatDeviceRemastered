@@ -155,6 +155,9 @@ extern void CHud_DrawHealthBar_VCS_Patched(void *param_1, int16 value);
 extern void (*CHud_DrawArmourBar_VCS)(void *param_1);
 extern void CHud_DrawArmourBar_VCS_Patched(void *param_1);
 
+extern void (*CBike_KnockOffRider)(void * this, uint32 weaponType, uint8 direction, CPed * ped, bool bGetBackOn);
+extern void CBike_KnockOffRider_Patched(void * this, uint32 weaponType, uint8 direction, CPed * ped, bool bGetBackOn);
+
 /// Cheat functions
 extern void *debug_monitor(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
 extern void *debug_vars(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue);
