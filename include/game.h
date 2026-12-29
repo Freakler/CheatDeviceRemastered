@@ -111,6 +111,11 @@ struct GameMgr
   struct PatchGameModuleInfo modInfo;
 };
 
+typedef byte SByte;
+typedef SByte SCRIPT[];
+#define SCMScript static SCRIPT
+#define SCMScriptBytes static SByte
+
 #define TEXTADDR(addr) (uaddr)(GameManager.modInfo.TextAddr + (addr))
 #define FROMTEXTADDR(addr) (uaddr)((addr) - GameManager.modInfo.TextAddr)
 

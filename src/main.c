@@ -1992,7 +1992,7 @@ static void userscript_run(u8str currentfile)
   //   snprintf(tempbuffffff, sizeof(tempbuffffff), "%s %02X", tempbuffffff, script[i]);
   // USERSCRIPT_LOG("SCRIPT: %s", tempbuffffff);
 
-  CustomScriptExecute(addr);
+  CustomScriptExecute((SCRIPT*)addr);
 }
 
 void userscripts_create() {
@@ -3301,13 +3301,13 @@ static void editor_ctrl() {
       }
 
       if( editor_menumode == EDITOR_EMPIRE ) {
-        static byte empire_script_damage[] = { // must be static for CustomScriptExecut()!
+        SCMScript empire_script_damage = { // must be static for CustomScriptExecut()!
           0x63, 0x04, 0x07, 0x00, 0x07, 0x00, // 0463: set_empire_visual_damage 0@ flag 0
           0x23, 0x00 // 0023: terminate_this_script
         };
         empire_script_damage[3] = editor_empire_current;
         empire_script_damage[5] = !empire_script_damage[5];
-        CustomScriptExecute((uaddr)&empire_script_damage); // make game execute it
+        CustomScriptExecute(&empire_script_damage); // make game execute it
       }
 
       if( editor_menumode == EDITOR_GARAGE && Read(uint16, editor_base_adr) == 0 && editor_garageslot_current == 0 ) {
@@ -3874,7 +3874,7 @@ static void editor_ctrl() {
     case EDITOR_EMPIRE:
       editor_empire_current = editor_block_current;
       if( editor_trigger ) {
-        static byte empire_script_teleport[] = { // must be static for CustomScriptExecut()!
+        SCMScript empire_script_teleport = { // must be static for CustomScriptExecut()!
           0x04, 0x00, 0x0D, 0x07, 0x0C,  // 0004: 0@ = 12 // (int)
           0x65, 0x04, 0x0D, 0x0E, 0x0F, 0x10, // 0465: get_empire_coords 0@ store_to 1@ 2@ 3@
           0x6C, 0x04, 0x0D, 0x11, // 046C: get_empire_heading 0@ store_to 4@
@@ -3887,7 +3887,7 @@ static void editor_ctrl() {
           0x23, 0x00 // 0023: terminate_this_script
         };
         empire_script_teleport[4] = editor_empire_current;
-        CustomScriptExecute((uaddr)&empire_script_teleport); // make game execute it
+        CustomScriptExecute(&empire_script_teleport); // make game execute it
         //closeMenu(); // close menu
         editor_trigger = false;
       }
@@ -5428,14 +5428,14 @@ void applyOnce() { //called by hijacked game function
 
   /// set unused gang colors
   if( GameManager.game == GTA_VCS ) {
-    static byte empire_gang_colors[] = {
+    SCMScript empire_gang_colors = {
       0x86, 0x04, 0x07, 0, 0x07, 228, 0x07, 125, 0x07,  69, 0x07, 0, // (0, 228, 125,  69, 0); // Umberto's guys
       0x86, 0x04, 0x07, 3, 0x07,   0, 0x07, 139, 0x07, 139, 0x07, 3, // (3,   0, 139, 139, 3); // Army
       0x86, 0x04, 0x07, 4, 0x07,   0, 0x07, 183, 0x07, 255, 0x07, 4, // (4,   0, 183, 255, 4); // Security
       0x86, 0x04, 0x07, 7, 0x07, 246, 0x07, 134, 0x07, 244, 0x07, 7, // (7, 246, 134, 244, 7); // Golfer
       0x23, 0x00 // 0023: terminate_this_script
     };
-    CustomScriptExecute((uaddr)&empire_gang_colors); // make game execute it
+    CustomScriptExecute(&empire_gang_colors); // make game execute it
   }
 
   /// disable map legend by default

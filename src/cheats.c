@@ -3913,7 +3913,7 @@ SceInt64 sceKernelGetSystemTimeWidePatched(void) { // LCS & VCS
 
 
   /// after teleport with vehicle handler
-  SetPlayerPositionFixForVehicle();
+  SetPlayerPositionFix();
 
 
   /// check cheats FUNC_CHECK
@@ -5814,7 +5814,7 @@ void *neverfalloffbike(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 
  *
  * Completion:   100% :)
  *
- * Notes:     Because vehicles don't like teleportation there is an aditionl fix needed to "calm down" momentum values. see "SetPlayerPositionFixForVehicle()"
+ * Notes:     Because vehicles don't like teleportation there is an aditionl fix needed to "calm down" momentum values. see "SetPlayerPositionFix()"
  ******************************************************************************************************************************************************/
 void *teleporter(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defaultValue) {
   static array_uidx i = 0;
@@ -6034,7 +6034,7 @@ void *mission_select(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
           //0x38, 0x00, 0xCE, 0x30, 0x01,      ONMISSION = 1   `?
 
 
-        static byte script_startmission[] = {  // must be static for CustomScriptExecut()!
+        SCMScript script_startmission[] = {  // must be static for CustomScriptExecut()!
 
           /// load_and_launch_mission_internal
           0x1C, 0x04,
@@ -6064,7 +6064,7 @@ void *mission_select(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
           0x23, 0x00
         };*/
 
-        CustomScriptExecute((uaddr)&script_startmission); // make game execute it
+        CustomScriptExecute(&script_startmission); // make game execute it
 
         closeMenu();
 
@@ -6090,7 +6090,7 @@ void *mission_select(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 de
 static void mission_selector() {
   closeMenu();
 
-  static byte script[10];
+  SCMScriptBytes script[10];
   int pos = 0;
   uaddr temp = 0;
   uaddr address = 0;
@@ -6118,7 +6118,7 @@ static void mission_selector() {
         script[pos++] = *(byte*)(address+2);
         script[pos++] = *(byte*)(address+3);
 
-        CustomScriptExecute((uaddr)&script); // make game execute it
+        CustomScriptExecute(&script); // make game execute it
         return;
       }
     }
@@ -6467,7 +6467,7 @@ void *menu_mission_selector(MenuItemFuncCallInfo callInfo, bool defaultStatus, i
 
         CustomScriptAdd(script_terminate, ARRAY_SIZE(script_terminate);
 
-        CustomScriptExecute((uaddr)&script_terminate); //make game execute it
+        CustomScriptExecute(&script_terminate); //make game execute it
 
 
         //closeMenu();
@@ -10212,7 +10212,7 @@ void *player_model(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
           RefreshActorSkin(pplayer); // RefreshActorSkin
 
           /// TODO: or via script (for ULUX)
-          /* static byte script_loadmodel[] = {  // must be static for CustomScriptExecut()!
+          /* SCMScript script_loadmodel = {  // must be static for CustomScriptExecut()!
             /// load_and_launch_mission_internal
             0x1C, 0x04,
             0x07, // byte
@@ -10220,7 +10220,7 @@ void *player_model(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 defa
 
             /// terminate_this_script
             0x4E, 0x00
-          }; CustomScriptExecute((uaddr)&script_loadmodel); // make game execute it */
+          }; CustomScriptExecute(&script_loadmodel); // make game execute it */
         }
 
       } else if( Control.MenuDirectionalBeingHeld(INPUT_LEFT) && i > 0) { // LEFT
@@ -10358,7 +10358,7 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
           0023: end_thread
           ************************************************************/
 
-          static byte script_becomevehicle[] = { // must be static for CustomScriptExecut()!
+          SCMScript script_becomevehicle = { // must be static for CustomScriptExecut()!
             /// request_model
             0x4C, 0x02,
             0x08, // type = short
@@ -10458,7 +10458,7 @@ void *vehicle_spawner(MenuItemFuncCallInfo callInfo, bool defaultStatus, int32 d
           } // HAS to be reset after spawn
           #endif
 
-          CustomScriptExecute((uaddr)&script_becomevehicle); // make game execute it
+          CustomScriptExecute(&script_becomevehicle); // make game execute it
 
           closeMenu();
         }
@@ -12062,7 +12062,7 @@ static void test_func() { //for testing only
   ********************/
 
 
-  static byte script[] = {  // must be static for CustomScriptExecut()!
+  SCMScript script = {  // must be static for CustomScriptExecut()!
 
     /// PLAY_END_OF_GAME_TUNE
     //0x44, 0x04,
@@ -12107,7 +12107,7 @@ static void test_func() { //for testing only
   //*(short*)&script[3] = id; //insert vehicle_id
   //*(short*)&script[28] = id; //insert vehicle_id
 
-  CustomScriptExecute((uaddr)&script); // make game execute it
+  CustomScriptExecute(&script); // make game execute it
 
 
   /// ALL VEHICLE

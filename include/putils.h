@@ -79,6 +79,10 @@
 #define MASK32(val) (uint32 )( (val) & 0xFFFFFFFF         )
 #define MASK64(val) (uint64 )( (val) & 0xFFFFFFFFFFFFFFFF )
 
+#define SWAP16(val) (uint16 )( __builtin_bswap16(val) )
+#define SWAP32(val) (uint16 )( __builtin_bswap32(val) )
+#define SWAP64(val) (uint16 )( __builtin_bswap64(val) )
+
 #define FUNC_BY_TYPESIZE(x, size8, size16, size32, size64, sizef32, ...) \
   _Generic((x *)0,                              \
     float *: (sizef32),                         \

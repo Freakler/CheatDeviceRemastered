@@ -1460,8 +1460,13 @@ u8char *getSavedataKey() {
 
 /////////////////////////////////////////////////
 
-static SceInt64 after_teleport_fix_time;
-static SceInt64 after_teleport_fix = 0;
+static uint32 FixPlayerPositionVehicleTimer  = 0;
+static float  SetPositionPlayerScriptHeading = 0.0f;
+static float  SetPositionTargetX             = 0.0f;
+static float  SetPositionTargetY             = 0.0f;
+static float  SetPositionTargetZ             = 0.0f;
+
+static const uint16 FadeTimeWait             = 300;
 
 /** Will teleport the player (or vehicle player is in) to coordinates
  *
@@ -1469,49 +1474,154 @@ static SceInt64 after_teleport_fix = 0;
  * @param y - y world coordinate
  * @param z - z world coordinate (height)
  */
-void SetPlayerPosition(float x, float y, float z) {
-  if( pcar ) {
-    Write(float, pcar+0x30, x);
-    Write(float, pcar+0x34, y);
-    Write(float, pcar+0x38, z + 1.0); // a little higher so that car doesn't get stuck in ground or/and bounce away
-    Write(float, GTA_ADDR(pcar, 0x78, 0x148), 0.0f); // up/down drifting to zero
+void SetPlayerPosition(float x, float y, float z)
+{
+  /*** LCS ***************************************************
+  * 0001: wait FadeTimeWait
+  * 00A1: set_char_coordinates $PLAYER_ACTOR to X Y Z
+  * 004E: terminate_this_script
+  **** VCS ***************************************************
+  * 0001: wait FadeTimeWait
+  * 0044: set_char_coordinates $PLAYER_CHAR to X Y Z
+  * 0023: terminate_this_script
+  ***********************************************************/
+  SCMScript SetPositionScript =
+  {
+    0x01, 0x00, // 0001: wait
+    0x08,       // short
+    0x00, 0x00, // FadeTimeWait (to be replaced)
 
-    after_teleport_fix = 1;
-    after_teleport_fix_time = getGametime();
+    0xA1, 0x00, // 00A1 / 0044: set_char_coordinates
+    0x00, 0x00, // $PLAYER_ACTOR / $PLAYER_CHAR (to be replaced)
 
-  } else {
-    Write(float, pplayer+0x30, x);
-    Write(float, pplayer+0x34, y);
-    Write(float, pplayer+0x38, z);
-  }
-}
-void SetPlayerPositionFixForVehicle() { // teleporting with vehicle behaviour fix
-  if( after_teleport_fix && pcar ) {
-    if ( getGametime() >= after_teleport_fix_time + 500 ) { //0.5 sec
-      after_teleport_fix = 0;
-      after_teleport_fix_time = 0;
+    0x09, 0x00, 0x00, 0x00, 0x00, // float, X (to be replaced)
+    0x09, 0x00, 0x00, 0x00, 0x00, // float, Y (to be replaced)
+    0x09, 0x00, 0x00, 0x00, 0x00, // float, Z (to be replaced)
 
-    } else {
-      /// zeroing spinning/moving vectors
-      Write(float, pcar +  0x8, 0.0f);
-      Write(float, pcar + 0x18, 0.0f);
-      Write(float, pcar + 0x70, 0.0f);
-      Write(float, pcar + 0x74, 0.0f);
+    0x4E, 0x00 // 004E / 0023: terminate_this_script
+  }; static bool SetPositionScriptSetupDone = false;
 
-    if( GameManager.game == GTA_LCS ) {
-        //Write(float, pcar + 0x78, 0.0f); // not allowed so that vehicle falls to ground while other vectors are still zeroed
-        Write(float, pcar + 0x80, 0.0f);
-        Write(float, pcar + 0x84, 0.0f);
-        Write(float, pcar + 0x88, 0.0f);
-
-      } else if( GameManager.game == GTA_VCS ) {
-        Write(float, pcar + 0x78, 0.0f);
-        Write(float, pcar + 0x140, 0.0f);
-        Write(float, pcar + 0x144, 0.0f);
-        //Write(float, pcar + 0x148, 0.0f); // not allowed so that vehicle falls to ground while other vectors are still zeroed
-      }
+  if ( !SetPositionScriptSetupDone ) // Only 1 time
+  {
+    // Replace opcodes for VCS ones
+    if ( GameManager.game == GTA_VCS )
+    {
+      WriteUnaligned(uint16, (uaddr)&SetPositionScript[5],  0x0044); // set_char_coordinates
+      WriteUnaligned(uint16, (uaddr)&SetPositionScript[24], 0x0023); // terminate_this_script
     }
+
+    // Replace 0x00 bytes with playerActor / playerChar
+    uint16 playerActorID = SCM_ConvertGlobalValueIDToHex(SCM_GetPlayerActorGlobalValueID());
+    WriteUnaligned(uint16, (uaddr)&SetPositionScript[7],  SWAP16(playerActorID));
+
+    // Fill with Fade time
+    WriteUnaligned(uint16, (uaddr)&SetPositionScript[3],  FadeTimeWait);
+
+    SetPositionScriptSetupDone = true;
   }
+
+  // Fill position
+  WriteUnaligned(float, (uaddr)&SetPositionScript[10], x);
+  WriteUnaligned(float, (uaddr)&SetPositionScript[15], y);
+  WriteUnaligned(float, (uaddr)&SetPositionScript[20], z);
+
+  if ( pcar )
+  {
+    float fx = Read(float, pcar + 0x10);
+    float fy = Read(float, pcar + 0x14);
+    SetPositionPlayerScriptHeading = DEG(atan2f(-fx, fy)); // Save heading for SetPlayerPositionFix
+  }
+
+  SetPositionTargetX = x; // Save x for SetPlayerPositionFix
+  SetPositionTargetY = y; // Save y for SetPlayerPositionFix
+  SetPositionTargetZ = z; // Save z for SetPlayerPositionFix
+
+  SCM_FadeIn(FadeTimeWait);
+  CustomScriptExecute(&SetPositionScript);
+  FixPlayerPositionVehicleTimer = getGametime();
+}
+
+void SetPlayerPositionFix()
+{
+  /*** LCS ***************************************************
+  * 03C6: store_car_player_is_in_no_save $PLAYER_CHAR store_to 0@
+  * 060F: set_car_rotation 0@ rot 0.0 0.0 0.0
+  * 017A: set_car_heading 0@ to heading
+  * 004E: terminate_this_script
+  **** VCS ***************************************************
+  * 024B: store_car_player_is_in_no_save $PLAYER_CHAR store_to 0@
+  * 03B9: set_car_rotation 0@ rot 0.0 0.0 0.0
+  * 00D1: set_car_heading 0@ to heading
+  * 0023: terminate_this_script
+  ***********************************************************/
+  SCMScript SetPositionScriptFixVehicle =
+  {
+    0xC6, 0x03, // 03C6 / 024B: store_car_player_is_in_no_save
+    0x00, 0x00, // $PLAYER_CHAR (to be replaced)
+    0x00,       // 0@ (to be replaced)
+
+    0x0F, 0x06, // 060F / 03B9: set_car_rotation
+    0x00,       // 0@ (to be replaced)
+    0x09, 0x00, 0x00, 0x00, 0x00, // float, 0.0
+    0x09, 0x00, 0x00, 0x00, 0x00, // float, 0.0
+    0x09, 0x00, 0x00, 0x00, 0x00, // float, 0.0
+
+    // Set heading back
+    0x7A, 0x01,                   // 017A / 00D1: set_car_heading
+    0x00,                         // 0@ (to be replaced)
+    0x09, 0x00, 0x00, 0x00, 0x00, // float, heading (to be replaced)
+
+    0x4E, 0x00  // 004E / 0023: terminate_this_script
+  }; static bool SetPositionScriptFixVehicleSetupDone = false;
+
+  if ( FixPlayerPositionVehicleTimer == 0 )
+    return;
+
+  if ( getGametime() < FixPlayerPositionVehicleTimer + FadeTimeWait + 100 ) // Give a leeway
+    return;
+
+  // Hold the height (if player teleports to a not yet streamed area, it'll get teleported back up, so this holds it)
+  Write(float, (pcar ? pcar : pplayer) + 0x30, SetPositionTargetX);
+  Write(float, (pcar ? pcar : pplayer) + 0x34, SetPositionTargetY);
+  Write(float, (pcar ? pcar : pplayer) + 0x38, SetPositionTargetZ);
+
+  // Fill Heading
+  WriteUnaligned(float, (uaddr)&SetPositionScriptFixVehicle[27], SetPositionPlayerScriptHeading);
+
+  FixPlayerPositionVehicleTimer = 0;
+
+  if ( !pcar )
+  {
+    SCM_SetCameraBehindPlayer();
+    SCM_FadeOut(FadeTimeWait);
+    return;
+  }
+
+  if ( !SetPositionScriptFixVehicleSetupDone ) // Only 1 time
+  {
+    // Replace opcodes for VCS ones
+    if ( GameManager.game == GTA_VCS )
+    {
+      WriteUnaligned(uint16, (uaddr)&SetPositionScriptFixVehicle[0],  0x024B); // store_car_player_is_in_no_save
+      WriteUnaligned(uint16, (uaddr)&SetPositionScriptFixVehicle[5],  0x03B9); // set_car_rotation
+      WriteUnaligned(uint16, (uaddr)&SetPositionScriptFixVehicle[23], 0x00D1); // set_car_heading
+      WriteUnaligned(uint16, (uaddr)&SetPositionScriptFixVehicle[31], 0x0023); // terminate_this_script
+    }
+
+    byte localValue0 = SCM_ConvertLocalValueIDToHex(0); // 0@
+    Write(byte, (uaddr)&SetPositionScriptFixVehicle[4], localValue0);
+    Write(byte, (uaddr)&SetPositionScriptFixVehicle[7], localValue0);
+    Write(byte, (uaddr)&SetPositionScriptFixVehicle[25], localValue0);
+
+    uint16 playerCharID = SCM_ConvertGlobalValueIDToHex(SCM_GetPlayerCharGlobalValueID());
+    WriteUnaligned(uint16, (uaddr)&SetPositionScriptFixVehicle[2], SWAP16(playerCharID)); // script expects a swapped hex
+
+    SetPositionScriptFixVehicleSetupDone = true;
+  }
+
+  SCM_FadeOut(FadeTimeWait);
+  CustomScriptExecute(&SetPositionScriptFixVehicle);
+  SCM_SetCameraBehindPlayer();
 }
 
 /// Pedestrian ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -3142,7 +3252,7 @@ void CustomScriptPlace(const byte *script, uaddr address, usize size) {
   memcpy((void*)(address), script, size);
 }
 
-void CustomScriptExecute(uaddr address) {
+void CustomScriptExecute(SCRIPT *script) {
   /*** ScriptSpace ************************
   MAIN Section              @ 0
   -> Size = global_MainScriptSize
@@ -3166,7 +3276,7 @@ void CustomScriptExecute(uaddr address) {
     = 0xBF56647 is where custom script will be placed!
   ****************************************/
 
-  uaddr loadadr = address - Read(uaddr, global_ScriptSpace + gp_); // address of script relative to script space (negative not intended but works! as long as no jumps!!!)
+  uaddr loadadr = (uaddr)script - Read(uaddr, global_ScriptSpace + gp_); // address of script relative to script space (negative not intended but works! as long as no jumps!!!)
   //DEBUG_LOG("StartNewScript @ 0x%08X (0x%08X)", loadadr, address);
   StartNewScript(loadadr);
 }
@@ -3213,7 +3323,7 @@ void SpawnVehicle(float x, float y, float z, float heading, uint16 vehicleID)
   0023: terminate_this_script
   ************************************************************/
 
-  static byte script_spawnvehicle[] = { // must be static for CustomScriptExecut()!
+  SCMScript script_spawnvehicle = { // must be static for CustomScriptExecut()!
     /// request_model
     0x4C, 0x02,
     0x08,     // type = short
@@ -3292,7 +3402,7 @@ void SpawnVehicle(float x, float y, float z, float heading, uint16 vehicleID)
 
   WriteUnaligned(float, (uaddr)&script_spawnvehicle[46], heading);
 
-  CustomScriptExecute((uaddr)&script_spawnvehicle); // make game execute it
+  CustomScriptExecute(&script_spawnvehicle); // make game execute it
 }
 
 void GetOffsetFrontOfPed(uaddr ped_base_addr, float distance, float *outX, float *outY)
@@ -3329,4 +3439,195 @@ void AddOffsetToPedPosition(uaddr ped_base_addr, float offsetX, float offsetY, f
   Write(float, entityAddr + 0x30, Read(float, entityAddr + 0x30) + offsetX);
   Write(float, entityAddr + 0x34, Read(float, entityAddr + 0x34) + offsetY);
   Write(float, entityAddr + 0x38, Read(float, entityAddr + 0x38) + offsetZ);
+}
+
+uint16 SCM_ConvertGlobalValueIDToHex(uint16 globalValueID)
+{
+  byte offset = (GameManager.game == GTA_LCS) ? 0xCC : 0xCD;
+  return (uint16)(globalValueID + (offset << 8));
+}
+
+uint16 SCM_ConvertHexToGlobalValueID(uint16 hexedGlobalValueID)
+{
+  byte offset = (GameManager.game == GTA_LCS) ? 0xCC : 0xCD;
+  return (uint16)(hexedGlobalValueID - (offset << 8));
+}
+
+byte SCM_ConvertLocalValueIDToHex(byte localValueID)
+{
+  return localValueID + ( GameManager.game == GTA_LCS ? 0xC : 0xD );
+}
+
+uint16 SCM_GetPlayerCharGlobalValueID()
+{
+  switch (GameManager.gameEboot)
+  {
+    // LCS
+    case GTA_LCS_ULUS10041_1_02:
+      return 534;
+    
+    case GTA_LCS_ULUX80146_0_02:
+      return 524;
+
+    case GTA_LCS_ULUX80146_0_03:
+      return 0; // TODO: Find out
+
+    case GTA_LCS_ULUS10041_1_04:
+    case GTA_LCS_ULUS10041_1_05:
+    case GTA_LCS_ULUS10041_3_00:
+    case GTA_LCS_ULES00182_1_00:
+    case GTA_LCS_ULES00182_2_00:
+    case GTA_LCS_ULES00151_1_05:
+    case GTA_LCS_ULES00151_3_00:
+    case GTA_LCS_ULJM05255_1_01:
+      return 536;
+
+    // VCS
+    case GTA_VCS_ULUS10160_1_01:
+      return 759;
+
+    case GTA_VCS_ULUX80212_X_XX:
+    case GTA_VCS_ULET00417_0_01:
+      return 0; // TODO: Find out
+    
+    case GTA_VCS_ULUS10160_1_02:
+    case GTA_VCS_ULUS10160_1_03:
+    case GTA_VCS_ULES00503_1_02:
+    case GTA_VCS_ULES00502_1_02:
+    case GTA_VCS_ULJM05297_1_01:
+    case GTA_VCS_ULET00417_0_06:
+    case GTA_VCS_ULET00417_0_07:
+      return 782;
+
+    default:
+      return 0;
+  }
+}
+
+uint16 SCM_GetPlayerActorGlobalValueID()
+{
+  switch (GameManager.gameEboot)
+  {
+    // LCS
+    case GTA_LCS_ULUX80146_0_02:
+      return 528;
+
+    case GTA_LCS_ULUX80146_0_03:
+      return 0; // TODO: Find out
+
+    case GTA_LCS_ULUS10041_1_02:
+    case GTA_LCS_ULUS10041_1_04:
+    case GTA_LCS_ULUS10041_1_05:
+    case GTA_LCS_ULUS10041_3_00:
+    case GTA_LCS_ULES00182_1_00:
+    case GTA_LCS_ULES00182_2_00:
+    case GTA_LCS_ULES00151_1_05:
+    case GTA_LCS_ULES00151_3_00:
+    case GTA_LCS_ULJM05255_1_01:
+      return 540;
+
+    // VCS or unknown
+    default:
+      return SCM_GetPlayerCharGlobalValueID(); // There's no PLAYER_ACTOR in VCS and PLAYER_CHAR is used instead
+  }
+}
+
+void SCM_FadeIn(uint16 ms)
+{
+  /*** LCS ***************************************************
+  * 016F: do_fade ms fade 0
+  * 004E: terminate_this_script
+  **** VCS ***************************************************
+  * 00C9: do_fade ms fade 0
+  * 0023: terminate_this_script
+  ***********************************************************/
+  SCMScript FadeInScript =
+  {
+    0x6F, 0x01, // 016F / 00C9: do_fade
+    0x08,       // short
+    0x00, 0x00, // time (to be replaced)
+    0x01,
+
+    0x4E, 0x00  // 004E / 0023: terminate_this_script
+  }; static bool FadeInScriptSetupDone = false;
+
+  if ( !FadeInScriptSetupDone )
+  {
+    if ( GameManager.game == GTA_VCS )
+    {
+      WriteUnaligned(uint16, (uaddr)&FadeInScript[0],  0x00C9); // do_fade
+      WriteUnaligned(uint16, (uaddr)&FadeInScript[6],  0x0023); // terminate_this_script
+    }
+
+    FadeInScriptSetupDone = true;
+  }
+
+  WriteUnaligned(uint16, (uaddr)&FadeInScript[3],  ms); // write ms
+
+  CustomScriptExecute(&FadeInScript);
+}
+
+void SCM_FadeOut(uint16 ms)
+{
+  /*** LCS ***************************************************
+  * 016F: do_fade ms fade 1
+  * 004E: terminate_this_script
+  **** VCS ***************************************************
+  * 00C9: do_fade ms fade 1
+  * 0023: terminate_this_script
+  ***********************************************************/
+  SCMScript FadeOutScript =
+  {
+    0x6F, 0x01, // 016F / 00C9: do_fade
+    0x08,       // short
+    0x00, 0x00, // time (to be replaced)
+    0x07, 0x01,
+
+    0x4E, 0x00  // 004E / 0023: terminate_this_script
+  }; static bool FadeOutScriptSetupDone = false;
+
+  if ( !FadeOutScriptSetupDone )
+  {
+    if ( GameManager.game == GTA_VCS )
+    {
+      WriteUnaligned(uint16, (uaddr)&FadeOutScript[0],  0x00C9); // do_fade
+      WriteUnaligned(uint16, (uaddr)&FadeOutScript[7],  0x0023); // terminate_this_script
+    }
+
+    FadeOutScriptSetupDone = true;
+  }
+
+  WriteUnaligned(uint16, (uaddr)&FadeOutScript[3],  ms); // write ms
+
+  CustomScriptExecute(&FadeOutScript);
+}
+
+void SCM_SetCameraBehindPlayer()
+{
+  /*** LCS ***************************************************
+  * 0378: set_camera_behind_player
+  * 004E: terminate_this_script
+  **** VCS ***************************************************
+  * 0221: set_camera_behind_player
+  * 0023: terminate_this_script
+  ***********************************************************/
+  SCMScript SetCameraBehindPlayerScript =
+  {
+    0x78, 0x03, // 0378 / 0221: set_camera_behind_player
+
+    0x4E, 0x00  // 004E / 0023: terminate_this_script
+  }; static bool SetCameraBehindPlayerScriptSetupDone = false;
+
+  if ( !SetCameraBehindPlayerScriptSetupDone )
+  {
+    if ( GameManager.game == GTA_VCS )
+    {
+      WriteUnaligned(uint16, (uaddr)&SetCameraBehindPlayerScript[0],  0x0221); // set_camera_behind_player
+      WriteUnaligned(uint16, (uaddr)&SetCameraBehindPlayerScript[2],  0x0023); // terminate_this_script
+    }
+
+    SetCameraBehindPlayerScriptSetupDone = true;
+  }
+
+  CustomScriptExecute(&SetCameraBehindPlayerScript);
 }

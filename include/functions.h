@@ -195,7 +195,7 @@ extern u8char *getSavedataKey();
 ////////////////////////////////////////////////////////////////////////
 
 extern void SetPlayerPosition(float x, float y, float z);
-extern void SetPlayerPositionFixForVehicle();
+extern void SetPlayerPositionFix();
 
 /// Player flags
 extern uint8 getMaxHealthMultiplier();
@@ -379,6 +379,9 @@ extern bool isPedInAir(uaddr ped_base_addr);
 extern bool isPedCrouching(uaddr ped_base_addr);
 extern void TaskDuck();
 
+uaddr getPedVehicle(uaddr ped_base_addr);
+bool isPedInVehicle(uaddr ped_base_addr);
+
 extern void setRandomPedCheat(int8 id);
 
 extern void SpawnVehicle(float x, float y, float z, float heading, uint16 vehicleID);
@@ -433,8 +436,18 @@ extern u8str getPedstatName(uint8 no);
 /// SCM
 extern void CustomScriptClear(uaddr address, usize size);
 extern void CustomScriptPlace(const byte *script, uaddr address, usize size);
-extern void CustomScriptExecute(uaddr address);
+extern void CustomScriptExecute(SCRIPT *script);
 
 extern int getScriptGlobalValue(uint32 var);
+
+extern uint16 SCM_ConvertGlobalValueIDToHex(uint16 globalValueID);
+extern uint16 SCM_ConvertHexToGlobalValueID(uint16 hexedGlobalValueID);
+extern byte SCM_ConvertLocalValueIDToHex(byte localValueID);
+extern uint16 SCM_GetPlayerActorGlobalValueID();
+extern uint16 SCM_GetPlayerCharGlobalValueID();
+
+extern void SCM_FadeIn(uint16 ms);
+extern void SCM_FadeOut(uint16 ms);
+extern void SCM_SetCameraBehindPlayer();
 
 #endif

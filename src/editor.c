@@ -2038,7 +2038,7 @@ const EditorItem vcs_empire_menu[] = {
   {NULL,NULL,0,0,0,0,0,0}
 };
 
-static byte empire_script[] = {
+SCMScript empire_script = {
   /// set_empire_xyz A value B
   0x5F, 0x04, 0x07, 0, 0x07, 0, //
 
@@ -2108,7 +2108,7 @@ void *empire_owner(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addre
       WriteUnaligned(uint16, (uaddr)&empire_script[0], 0x045F); // set opcode
       empire_script[3] = (byte)args.slot; // insert slot
       empire_script[5] = (byte)i; // insert value
-      CustomScriptExecute((uaddr)&empire_script); // make game execute it
+      CustomScriptExecute(&empire_script); // make game execute it
       break;
 
     default:
@@ -2168,7 +2168,7 @@ void *empire_type(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addres
       WriteUnaligned(uint16, (uaddr)&empire_script[0], 0x0460); // set opcode
       empire_script[3] = (byte)args.slot; // insert slot
       empire_script[5] = (byte)i; // insert value
-      CustomScriptExecute((uaddr)&empire_script); // make game execute it
+      CustomScriptExecute(&empire_script); // make game execute it
       break;
 
     default:
@@ -2215,7 +2215,7 @@ void *empire_state(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addre
       WriteUnaligned(uint16, (uaddr)&empire_script[0], 0x0464); // set opcode
       empire_script[3] = (byte)args.slot; // insert slot
       empire_script[5] = (byte)i; // insert value
-      CustomScriptExecute((uaddr)&empire_script); // make game execute it
+      CustomScriptExecute(&empire_script); // make game execute it
       break;
 
     default:
@@ -2266,7 +2266,7 @@ void *empire_scale(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr addre
       WriteUnaligned(uint16, (uaddr)&empire_script[0], 0x0461); // set opcode
       empire_script[3] = (byte)args.slot; // insert slot
       empire_script[5] = (byte)i; // insert value
-      CustomScriptExecute((uaddr)&empire_script); // make game execute it
+      CustomScriptExecute(&empire_script); // make game execute it
       break;
 
     default:
@@ -2297,7 +2297,7 @@ void *empire_condition(MenuItemFuncCallInfo callInfo, uaddr baseAddress, uaddr a
       WriteUnaligned(uint16, (uaddr)&empire_script[0], 0x0462); // set opcode
       empire_script[3] = (byte)args.slot; // insert slot
       empire_script[5] = (byte)i; // insert value
-      CustomScriptExecute((uaddr)&empire_script); // make game execute it
+      CustomScriptExecute(&empire_script); // make game execute it
       break;
 
     default:
