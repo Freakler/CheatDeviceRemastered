@@ -101,6 +101,8 @@ extern void (* DoHoverSuspensionRatios)(int handle);
 extern int (* IsPlayerOnAMission)(void);
 extern void (* SetBridgeState)(int state);
 
+extern float (*CWorld_FindGroundZFor3DCoord)(float x, float y, float z, bool *found);
+
 extern wstr (*CText_Get)(void *this, char *key);
 extern wstr CText_GetPatched(void *this, char *key);
 
