@@ -210,7 +210,7 @@ const GTAWorldLocation vcs_teleports[] = { // z value + 0.20
   {"Downtown Ammu-Nation",              {  -679.f,   1195.f,    12.f } },
   {"Downtown Hospital",                 {  -822.f,   1162.f,    12.f } },
   {"Hyman Memorial Stadium",            { -1044.f,   1313.f,     9.f } },
-  {"Hyman Memorial Stadium Stage",      { -1569.f,   1335.f,  -228.f } }, // +
+  {"Hyman Memorial Stadium Stage",      { -1554.f,   1335.f,  -234.f } }, // +
   {"8 Ball's Bomb Shop",                {  -909.f,   1116.f,    12.f } },
   {"Lance's Hotel",                     {  -842.f,   1038.f,    16.f } },
   {"Inside Skyscraper",                 {  -526.f,    949.f,    69.f } }, // +
@@ -1536,6 +1536,7 @@ void SetPlayerPosition(float x, float y, float z)
   SetPositionTargetY = y; // Save y for SetPlayerPositionFix
   SetPositionTargetZ = z; // Save z for SetPlayerPositionFix
 
+  SCM_SetFadeColor(BLACK); // Might be overwritten by the respawn white fade, so we always set it black
   SCM_FadeIn(FadeTimeWait);
   CustomScriptExecute(&SetPositionScript);
   FixPlayerPositionVehicleTimer = getGametime();
@@ -3530,6 +3531,43 @@ uint16 SCM_GetPlayerActorGlobalValueID()
     default:
       return SCM_GetPlayerCharGlobalValueID(); // There's no PLAYER_ACTOR in VCS and PLAYER_CHAR is used instead
   }
+}
+
+void SCM_SetFadeColor(CRGBA color)
+{
+  /*** LCS ***************************************************
+  * 016E: set_fading_colour r g b
+  * 004E: terminate_this_script
+  **** VCS ***************************************************
+  * 00C8: set_fading_colour r g b
+  * 0023: terminate_this_script
+  ***********************************************************/
+  SCMScript SetFadeColorScript =
+  {
+    0x6E, 0x01,       // 016E / 00C8: set_fading_colour
+    0x08, 0x00, 0x00, // short, r
+    0x08, 0x00, 0x00, // short, g
+    0x08, 0x00, 0x00, // short, b
+
+    0x4E, 0x00  // 004E / 0023: terminate_this_script
+  }; static bool SetFadeColorScriptSetupDone = false;
+
+  if ( !SetFadeColorScriptSetupDone )
+  {
+    if ( GameManager.game == GTA_VCS )
+    {
+      WriteUnaligned(uint16, (uaddr)&SetFadeColorScript[0],   0x00C8); // set_fading_colour
+      WriteUnaligned(uint16, (uaddr)&SetFadeColorScript[11],  0x0023); // terminate_this_script
+    }
+
+    SetFadeColorScriptSetupDone = true;
+  }
+
+  WriteUnaligned(uint16, (uaddr)&SetFadeColorScript[3], (uint16)color.r); // write r
+  WriteUnaligned(uint16, (uaddr)&SetFadeColorScript[6], (uint16)color.g); // write g
+  WriteUnaligned(uint16, (uaddr)&SetFadeColorScript[9], (uint16)color.b); // write b
+
+  CustomScriptExecute(&SetFadeColorScript);
 }
 
 void SCM_FadeIn(uint16 ms)
