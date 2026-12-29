@@ -24,6 +24,9 @@
 #ifndef GAME_H_
 #define GAME_H_
 
+#include <string.h>
+#include <storiesrwsdk.h>
+
 #include "mctypes.h"
 
 typedef enum GTAEbootID : int8
@@ -115,6 +118,19 @@ typedef byte SByte;
 typedef SByte SCRIPT[];
 #define SCMScript static SCRIPT
 #define SCMScriptBytes static SByte
+
+// TODO: Add this to StoriesRWSDK
+typedef struct
+{
+	CVector point;
+	float depth;
+	// the surface normal on the surface of point
+	CVector normal;
+	uint8 surfaceA;
+	uint8 pieceA;
+	uint8 surfaceB;
+	uint8 pieceB;
+} CColPoint;
 
 #define TEXTADDR(addr) (uaddr)(GameManager.modInfo.TextAddr + (addr))
 #define FROMTEXTADDR(addr) (uaddr)((addr) - GameManager.modInfo.TextAddr)

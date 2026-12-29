@@ -72,7 +72,10 @@ void  (*BlowupVehiclesInPath)(int handle);
 void  (*DoHoverSuspensionRatios)(int handle);
 int   (*IsPlayerOnAMission)(void);
 void  (*SetBridgeState)(int state);
-float (*CWorld_FindGroundZFor3DCoord)(float x, float y, float z, bool *found);
+
+bool (*CWorld_ProcessVerticalLine)(const CVector *point1, float z2, void *point, CEntity **entity, bool checkBuildings,
+                                    bool checkVehicles, bool checkPeds, bool checkObjects, bool checkDummies,
+                                    bool ignoreSeeThrough, CStoredCollPoly *poly, bool unk);
 
 /* FUNCTIONS ****************************************************************************/
 
@@ -2272,26 +2275,28 @@ bool PatchLCS(uaddr addr) { //Liberty City Stories
   }
 
   /**************************************
-   * CWorld::FindGroundZFor3DCoord
+   * CWorld::ProcessVerticalLine
    **************************************
-   * ULUS-10041 v1.05 | 0x000BF00C | OK!
-   * ULUS-10041 v3.00 | 0x000BEF84 | OK!
+   * ULUS-10041 v1.05 | Unknown    | Not Tested
+   * ULUS-10041 v3.00 | 0x000BC6D4 | OK!
    * ULES-00182 v1.00 | Unknown    | Not Tested
    * ULES-00182 v2.00 | Unknown    | Not Tested
    * ULES-00151 v1.05 | Unknown    | Not Tested
    * ULES-00151 v2.00 | Unknown    | Not Tested
    * ULES-00151 v3.00 | Unknown    | Not Tested
    * ULES-00151 v4.00 | Unknown    | Not Tested
-   * ULJM-05255 v1.01 | 0x000C1B54 | OK!
+   * ULJM-05255 v1.01 | 0x000BF2A8 | OK!
    * ULET-00361 v0.02 | Unknown    | Not Tested
    * ULET-00362 v0.01 | Unknown    | Not Tested
    * ULUX-80142 v0.02 | Unknown    | Not Tested
-   * ULUX-80146 v0.02 | 0x001EB5E4 | OK!
+   * ULUX-80146 v0.02 | Unknown    | Not Tested
    **************************************/
-  if ( !CWorld_FindGroundZFor3DCoord && _lw(addr + 0x1C) == 0x3C02447A && _lw(addr + 0x78) == 0x3C0408B1 )
+  if ( !CWorld_ProcessVerticalLine && _lw(addr + 0x4C) == 0x3C074220 && _lw(addr + 0x5C) == 0x3C074248 )
   {
-    PATCH_LOG("0x%08X (0x%08X) -> CWorld::FindGroundZFor3DCoord", FROMTEXTADDR(addr), addr);
-    CWorld_FindGroundZFor3DCoord = (float(*)(float x, float y, float z, bool *found))(addr);
+    PATCH_LOG("0x%08X (0x%08X) -> CWorld::ProcessVerticalLine", FROMTEXTADDR(addr), addr);
+    CWorld_ProcessVerticalLine = (bool (*)(const CVector *point1, float z2, void *point, CEntity **entity, bool checkBuildings,
+                                  bool checkVehicles, bool checkPeds, bool checkObjects, bool checkDummies,
+                                  bool ignoreSeeThrough, CStoredCollPoly *poly, bool unk))(addr);
     return true;
   }
 
@@ -3635,13 +3640,12 @@ bool PatchVCS(uaddr addr) { // Vice City Stories
     return true;
   }
 
-  /**************************************
-   * CWorld::FindGroundZFor3DCoord
-   **************************************/
-  if ( !CWorld_FindGroundZFor3DCoord && _lw(addr + 0x1C) == 0x3C02447A && _lw(addr + 0x30) == 0x27A60040 && _lw(addr + 0x48) == 0xAFBF0048 )
+  if ( !CWorld_ProcessVerticalLine && _lw(addr + 0x30) == 0xAFA50064 && _lw(addr + 0x34) == 0x3407FFFF && _lw(addr + 0x38) == 0x3C0542A0 )
   {
-    PATCH_LOG("0x%08X (0x%08X) -> CWorld::FindGroundZFor3DCoord", FROMTEXTADDR(addr), addr);
-    CWorld_FindGroundZFor3DCoord = (float(*)(float x, float y, float z, bool *found))(addr);
+    PATCH_LOG("0x%08X (0x%08X) -> CWorld::ProcessVerticalLine", FROMTEXTADDR(addr), addr);
+    CWorld_ProcessVerticalLine = (bool (*)(const CVector *point1, float z2, void *point, CEntity **entity, bool checkBuildings,
+                                  bool checkVehicles, bool checkPeds, bool checkObjects, bool checkDummies,
+                                  bool ignoreSeeThrough, CStoredCollPoly *poly, bool unk))(addr);
     return true;
   }
 
@@ -10626,8 +10630,8 @@ static void teleport_marker() {
       float xCoord = Read(float, GTA_ADDR(base, 0xC, 0x10));
       float yCoord = Read(float, GTA_ADDR(base, 0x10, 0x14));
       // you can also pass -100.0f to z coord for vcs (i think)
-      float zCoord = CWorld_FindGroundZFor3DCoord(xCoord, yCoord, 0.0f, NULL) + 2.0f;
-      SetPlayerPosition(xCoord, yCoord, zCoord);
+      float zCoord = CWorld_FindRoofZForCoord(xCoord, yCoord);
+      SetPlayerPosition(xCoord, yCoord, zCoord + 2.0f);
     }
   }
 }

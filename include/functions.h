@@ -194,6 +194,7 @@ extern u8char *getSavedataKey();
 
 ////////////////////////////////////////////////////////////////////////
 
+extern uint16 SetPlayerPositionFadeTimeWait;
 extern void SetPlayerPosition(float x, float y, float z);
 extern void SetPlayerPositionFix();
 
@@ -306,6 +307,9 @@ extern void setWindClipped(float wind);
 extern float getWind();
 extern bool getWorldObjectIsActive(uaddr worldobjs_base_adr);
 extern usize getWorldActiveObjects(uaddr worldobjs_base, usize worldobjs_max, usize worldobjs_size);
+
+extern float CWorld_FindGroundZForCoord(float x, float y);
+extern float CWorld_FindRoofZForCoord(float x, float y);
 
 /// pickups
 extern bool getPickupIsActive(uaddr pickup_base_adr);

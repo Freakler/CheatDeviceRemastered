@@ -1466,7 +1466,7 @@ static float  SetPositionTargetX             = 0.0f;
 static float  SetPositionTargetY             = 0.0f;
 static float  SetPositionTargetZ             = 0.0f;
 
-static const uint16 FadeTimeWait             = 300;
+uint16 SetPlayerPositionFadeTimeWait         = 300;
 
 /** Will teleport the player (or vehicle player is in) to coordinates
  *
@@ -1515,7 +1515,7 @@ void SetPlayerPosition(float x, float y, float z)
     WriteUnaligned(uint16, (uaddr)&SetPositionScript[7],  SWAP16(playerActorID));
 
     // Fill with Fade time
-    WriteUnaligned(uint16, (uaddr)&SetPositionScript[3],  FadeTimeWait);
+    WriteUnaligned(uint16, (uaddr)&SetPositionScript[3],  SetPlayerPositionFadeTimeWait);
 
     SetPositionScriptSetupDone = true;
   }
@@ -1538,9 +1538,14 @@ void SetPlayerPosition(float x, float y, float z)
 
   // This needs to be this order as the scripts are actually run from last to first
   CustomScriptExecute(&SetPositionScript);
-  SCM_FadeIn(FadeTimeWait);
-  SCM_SetFadeColor(BLACK); // Might be overwritten by the respawn white fade, so we always set it black
-  SCM_SetMusicFades(false);
+
+  if ( SetPlayerPositionFadeTimeWait > 0 )
+  {
+    SCM_FadeIn(SetPlayerPositionFadeTimeWait);
+    SCM_SetFadeColor(BLACK); // Might be overwritten by the respawn white fade, so we always set it black
+    SCM_SetMusicFades(false);
+  }
+    
   FixPlayerPositionVehicleTimer = getGametime();
 }
 
@@ -1580,7 +1585,7 @@ void SetPlayerPositionFix()
   if ( FixPlayerPositionVehicleTimer == 0 )
     return;
 
-  if ( getGametime() < FixPlayerPositionVehicleTimer + FadeTimeWait + 100 ) // Give a leeway
+  if ( getGametime() < FixPlayerPositionVehicleTimer + SetPlayerPositionFadeTimeWait + 100 ) // Give a leeway
     return;
 
   // Hold the height (if player teleports to a not yet streamed area, it'll get teleported back up, so this holds it)
@@ -1595,9 +1600,12 @@ void SetPlayerPositionFix()
 
   if ( !pcar )
   {
-    SCM_SetCameraBehindPlayer();
-    SCM_FadeOut(FadeTimeWait);
-    SCM_SetMusicFades(true);
+    if ( SetPlayerPositionFadeTimeWait > 0 )
+    {
+      SCM_SetCameraBehindPlayer();
+      SCM_FadeOut(SetPlayerPositionFadeTimeWait);
+      SCM_SetMusicFades(true);
+    }
     return;
   }
 
@@ -1626,8 +1634,11 @@ void SetPlayerPositionFix()
   // This needs to be this order as the scripts are actually run from last to first
   SCM_SetCameraBehindPlayer();
   CustomScriptExecute(&SetPositionScriptFixVehicle);
-  SCM_FadeOut(FadeTimeWait);
-  SCM_SetMusicFades(true); // Reset to default
+  if ( SetPlayerPositionFadeTimeWait > 0 )
+  {
+    SCM_FadeOut(SetPlayerPositionFadeTimeWait);
+    SCM_SetMusicFades(true); // Reset to default
+  }
 }
 
 /// Pedestrian ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -3781,4 +3792,26 @@ void SCM_SetMusicFades(bool fades)
   Write(bool, (uaddr)&SetMusicFadesScript[3], fades);
 
   CustomScriptExecute(&SetMusicFadesScript);
+}
+
+float CWorld_FindGroundZForCoord(float x, float y)
+{
+  CColPoint point;
+  CEntity *ent = NULL;
+
+  if ( CWorld_ProcessVerticalLine(&(CVector){x, y, -1000.0f}, 1000.0f, &point, &ent, true, false, false, false, true, false, NULL, false) ) 
+    return point.point.z;
+
+  return 0.0f;
+}
+
+float CWorld_FindRoofZForCoord(float x, float y)
+{
+  CColPoint point;
+  CEntity *ent = NULL;
+  
+  if ( CWorld_ProcessVerticalLine(&(CVector){x, y, 1000.0f}, -1000.0f, &point, &ent, true, false, false, false, true, false, NULL, false) ) 
+    return point.point.z;
+
+  return 20.0f;
 }
