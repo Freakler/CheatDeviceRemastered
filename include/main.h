@@ -59,7 +59,7 @@
 #define LOGGING             ON // General Logging (DEBUG, INFO, WARNING, ERROR)
 
 #if LOGGING
-#define PATCH_LOGGING       OFF // Debug logging for detected patch locations only
+#define PATCH_LOGGING       ON // Debug logging for detected patch locations only
 #define MEMORY_LOGGING      OFF // Log bad memory accesses to console
 #define USERSCRIPT_LOGGING  OFF // Debug logging for userscripts only
 #define GAME_LOGGING        OFF  // Display developer logs on screen + to console (LCS US v3.00 only)

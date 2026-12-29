@@ -3538,6 +3538,81 @@ uint16 SCM_GetPlayerActorGlobalValueID()
   }
 }
 
+uint16 SCM_GetPlayerSkinGlobalValueID()
+{
+  switch (GameManager.gameEboot)
+  {
+    // LCS
+    case GTA_LCS_ULUS10041_1_02:
+      return 0; // TODO: Find out (533?)
+    
+    case GTA_LCS_ULUX80146_0_02:
+      return 0; // TODO: Find out
+
+    case GTA_LCS_ULUX80146_0_03:
+      return 0; // TODO: Find out
+
+    case GTA_LCS_ULUS10041_1_04:
+    case GTA_LCS_ULUS10041_1_05:
+    case GTA_LCS_ULUS10041_3_00:
+    case GTA_LCS_ULES00182_1_00:
+    case GTA_LCS_ULES00182_2_00:
+    case GTA_LCS_ULES00151_1_05:
+    case GTA_LCS_ULES00151_3_00:
+    case GTA_LCS_ULJM05255_1_01:
+      return 533;
+    
+    default: // This is a LCS only label
+      return 0;
+  }
+}
+
+uint16 SCM_GetOnMissionGlobalValueID()
+{
+  switch (GameManager.gameEboot)
+  {
+    // LCS
+    case GTA_LCS_ULUS10041_1_02:
+      return 558;
+    
+    case GTA_LCS_ULUX80146_0_02:
+      return 0; // TODO: Find out
+
+    case GTA_LCS_ULUX80146_0_03:
+      return 0; // TODO: Find out
+
+    case GTA_LCS_ULUS10041_1_04:
+    case GTA_LCS_ULUS10041_1_05:
+    case GTA_LCS_ULUS10041_3_00:
+    case GTA_LCS_ULES00182_1_00:
+    case GTA_LCS_ULES00182_2_00:
+    case GTA_LCS_ULES00151_1_05:
+    case GTA_LCS_ULES00151_3_00:
+    case GTA_LCS_ULJM05255_1_01:
+      return 560;
+
+    // VCS
+    case GTA_VCS_ULUS10160_1_01:
+      return 766;
+
+    case GTA_VCS_ULUX80212_X_XX:
+    case GTA_VCS_ULET00417_0_01:
+      return 0; // TODO: Find out
+    
+    case GTA_VCS_ULUS10160_1_02:
+    case GTA_VCS_ULUS10160_1_03:
+    case GTA_VCS_ULES00503_1_02:
+    case GTA_VCS_ULES00502_1_02:
+    case GTA_VCS_ULJM05297_1_01:
+    case GTA_VCS_ULET00417_0_06:
+    case GTA_VCS_ULET00417_0_07:
+      return 789;
+
+    default:
+      return 0;
+  }
+}
+
 void SCM_SetFadeColor(CRGBA color)
 {
   /*** LCS ***************************************************

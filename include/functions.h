@@ -445,6 +445,8 @@ extern uint16 SCM_ConvertHexToGlobalValueID(uint16 hexedGlobalValueID);
 extern byte SCM_ConvertLocalValueIDToHex(byte localValueID);
 extern uint16 SCM_GetPlayerActorGlobalValueID();
 extern uint16 SCM_GetPlayerCharGlobalValueID();
+extern uint16 SCM_GetPlayerSkinGlobalValueID();
+extern uint16 SCM_GetOnMissionGlobalValueID();
 
 extern void SCM_SetFadeColor(CRGBA color);
 extern void SCM_FadeIn(uint16 ms);

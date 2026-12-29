@@ -1390,17 +1390,13 @@ static void userscript_run(u8str currentfile)
               if( STR_STARTSWITH_CHAR(token, '_') ) token++;
 
               if( !strcmp(token, "PLAYER_SKIN") ) { // LCS only
-                tempint = 533;
+                tempint = (int)SCM_GetPlayerSkinGlobalValueID();
               } else if( !strcmp(token, "PLAYER_CHAR") ) {
-                tempint = (GameManager.game == GTA_LCS ? 536 : 782);
-                if( GameManager.gameEboot == GTA_VCS_ULUS10160_1_01 ) tempint = 759;
-                else if( GameManager.gameEboot == GTA_LCS_ULUS10041_1_02 ) tempint = 534;
+                tempint = (int)SCM_GetPlayerCharGlobalValueID();
               } else if( !strcmp(token, "PLAYER_ACTOR") ) { // LCS only
-                tempint = 540;
+                tempint = (int)SCM_GetPlayerActorGlobalValueID();
               } else if( !strcmp(token, "ONMISSION") ) {
-                tempint = (GameManager.game == GTA_LCS ? 560 : 789);
-                if( GameManager.gameEboot == GTA_VCS_ULUS10160_1_01 ) tempint = 766; // for ULUS v1.01
-                else if( GameManager.gameEboot == GTA_LCS_ULUS10041_1_02 ) tempint = 558; // for ULUS v1.02
+                tempint = (int)SCM_GetOnMissionGlobalValueID();
               } else {
                 tempint = strtol(token, NULL, 0); // convert
               }
