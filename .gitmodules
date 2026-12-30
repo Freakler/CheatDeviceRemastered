@@ -1,6 +1,6 @@
 [submodule "assets/userscripts"]
 	path = assets/userscripts
-	url = https://github.com/Freakler/CheatDeviceRemastered-UserScripts
+	url = https://github.com/CheatDevice/CheatDeviceRemastered-UserScripts
 
 [submodule "lib/minIni-PSP"]
 	path = lib/minIni-PSP
@@ -10,6 +10,6 @@
 	path = lib/StoriesRWSDK
 	url = https://codeberg.org/StoriesPatch/StoriesRWSDK
 
-[submodule "ext/CDRLoader"]
-	path = ext/CDRLoader
-	url = https://codeberg.org/daniemun/CDRLoader
+[submodule "ext/loader"]
+	path = ext/loader
+	url = https://github.com/CheatDevice/CheatDeviceRemastered-Loader
