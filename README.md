@@ -26,7 +26,7 @@ Move the `cheatdevice_remastered` folder to `ms0:/PSP/PLUGINS/` _(create directo
 
 #### Using _PRO_, _(L)ME_, _Adrenaline 7_ or some older CFW
 
-For these classic CFWs, it's recommended you use **CDR Loader**. (_[Why?](loader/README.md#why)_)
+For these classic CFWs, it's recommended you use **CDR Loader**. (_[Why?](https://github.com/CheatDevice/CheatDeviceRemastered-Loader#why)_)
 
 - Append the following line to `ms0:/seplugins/GAME.TXT`
 

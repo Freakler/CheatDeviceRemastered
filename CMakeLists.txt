@@ -8,7 +8,7 @@ project(
   CheatDeviceRemastered
   VERSION 1.8.4 # v1.0h4
   DESCRIPTION "A Cheat Device for Grand Theft Auto Liberty & Vice City Stories for PlayStation Portable."
-  HOMEPAGE_URL "http://cheatdeviceremastered.com"
+  HOMEPAGE_URL "http://cheatdevice.github.io/remastered"
   LANGUAGES C ASM
 )
 
